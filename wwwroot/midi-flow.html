@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MPC Sample 如何讓網頁 Pad 亮起來？</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #edede7; color: #222321; font: 1rem/1.6 "Segoe UI", "Microsoft JhengHei", sans-serif; }
+    main { max-width: 46rem; margin: auto; padding: 2rem 1rem; }
+    h1 { font-size: clamp(1.55rem, 5vw, 2.4rem); line-height: 1.2; margin: .25rem 0 1rem; }
+    .eyebrow { color: #9a2c24; font: 700 .85rem Consolas, monospace; letter-spacing: .08em; }
+    ol { list-style: none; padding: 0; margin: 1.5rem 0; }
+    li { background: #faf9f4; border: 1px solid #cecec5; border-radius: 10px; padding: .85rem 1rem; }
+    li strong { display: block; }
+    li + li { margin-top: 1.7rem; position: relative; }
+    li + li::before { content: "↓"; position: absolute; top: -1.65rem; left: 1rem; color: #9a2c24; font-weight: 700; }
+    li:last-child { background: #19282a; color: #c2f8eb; }
+    aside { border-left: 4px solid #9a2c24; padding-left: 1rem; }
+    code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">MPC SAMPLE / USB MIDI</div>
+    <h1>敲下實體 Pad，網頁為什麼會亮？</h1>
+    <p><strong>這個功能不需要 Akai SDK。</strong> MPC 已經會送標準 MIDI，瀏覽器有內建的 <strong>Web MIDI API</strong> 可以接收。</p>
+    <ol aria-label="MIDI 訊號流程" role="list">
+      <li><strong>01｜MPC Sample：敲一下 Pad</strong>機器送出 MIDI Note On。例如「通道 1、音符 36、力度 100」。數字是示例，實際以你的設定為準。</li>
+      <li><strong>02｜USB-C → Windows：接收訊息</strong>可傳資料的 USB-C 線把訊息送到 HP。Windows 要先辨識 MPC 為 MIDI 輸入裝置。</li>
+      <li><strong>03｜Chrome / Edge：把訊息交給網頁</strong>你按「連接 USB MIDI」並授權，網頁透過 <code>navigator.requestMIDIAccess()</code> 選擇裝置並監聽敲擊。</li>
+      <li><strong>04｜練習站：找出配對並讓 Pad 亮起來</strong>「配對下一次敲擊」讓網頁記住通道＋音符對應哪個鼓聲。之後收到同一組訊息，就亮起對應的 Pad、顯示力度。</li>
+    </ol>
+    <aside><strong>訊息去哪裡？</strong> 初版在 HP 瀏覽器內處理。ASP.NET 只提供頁面；敲擊資料不必送到伺服器。MIDI 傳的是演奏指令，像是「哪顆被敲、多大力」，不是鼓聲錄音。</aside>
+  </main>
+</body>
+</html>

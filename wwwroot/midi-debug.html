@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MIDI Debug Mode</title>
+  <link rel="stylesheet" href="style.css?v=midi-debug">
+</head>
+<body>
+  <main>
+    <header class="intro">
+      <p class="eyebrow">MPC SAMPLE / DEBUG MODE</p>
+      <h1>MIDI 監看</h1>
+      <p>連接 MPC 後，敲 Pad、按按鈕或轉旋鈕，查看瀏覽器收到的訊息。</p>
+      <p><a href="./">返回練習站</a></p>
+    </header>
+    <section class="course" aria-label="MIDI 訊息監看">
+      <div class="midi-actions">
+        <button id="midi-usb" type="button">連接 USB MIDI</button>
+        <label>輸入裝置 <select id="midi-input" disabled></select></label>
+        <button id="midi-clear" type="button">清除紀錄</button>
+      </div>
+      <p id="midi-status" role="status">尚未連線</p>
+      <p>顯示最近 200 筆，新訊息在上方。Timestamp 為頁面時間基準下的毫秒數。</p>
+      <div class="midi-log" role="region" aria-label="MIDI 監看紀錄" tabindex="0">
+        <table aria-label="收到的 MIDI 訊息">
+          <thead><tr>
+            <th scope="col">Timestamp (ms)</th><th scope="col">Channel</th><th scope="col">Status</th>
+            <th scope="col">Note / CC</th><th scope="col">Value</th><th scope="col">原始位元組</th>
+          </tr></thead>
+          <tbody id="midi-log"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script type="module">
+    import { setupMidiMonitor } from "./midi.js?v=auto-connect";
+    setupMidiMonitor();
+  </script>
+</body>
+</html>
