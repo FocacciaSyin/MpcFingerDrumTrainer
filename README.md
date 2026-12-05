@@ -30,6 +30,19 @@ npm run dev
 
 正式部署時，執行 `npm run build` 後以 HTTPS 提供 `dist/`。練習、MIDI Debug 和流程圖都包含在產物內。可用 `npm run preview` 預覽正式版。
 
+## 用 Git tag 部署到 Cloudflare
+
+先在 GitHub 儲存庫的 **Settings → Secrets and variables → Actions** 新增 `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID` 兩個 secrets。API token 使用目標帳號的 **Workers Scripts: Edit** 權限。
+
+在準備發布的 commit 上建立並推送版本 tag，例如：
+
+```powershell
+git tag -a v0.1.0 -m "Release v0.1.0"
+git push origin v0.1.0
+```
+
+[部署流程](.github/workflows/deploy-cloudflare.yml)只在推送 `v` 開頭的 tag 時觸發，會先跑測試，再建置並將 `dist/` 部署到 Cloudflare Workers Static Assets，Worker 名稱為 `mpc-finger-drum-trainer`。
+
 ## 第一堂
 
 1. 在 MPC 的同一個 Pad Bank 找到大鼓、小鼓和閉合 Hi-hat。在網頁展開「對照實機 Pad 編號」選擇它們的位置。

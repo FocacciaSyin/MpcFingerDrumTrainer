@@ -3,6 +3,7 @@ obj/
 .vs/
 node_modules/
 dist/
+/.cloudflare/
 /findings.md
 /progress.md
 /task_plan.md
