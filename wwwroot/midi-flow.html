@@ -27,11 +27,11 @@
     <p><strong>這個功能不需要 Akai SDK。</strong> MPC 已經會送標準 MIDI，瀏覽器有內建的 <strong>Web MIDI API</strong> 可以接收。</p>
     <ol aria-label="MIDI 訊號流程" role="list">
       <li><strong>01｜MPC Sample：敲一下 Pad</strong>機器送出 MIDI Note On。例如「通道 1、音符 36、力度 100」。數字是示例，實際以你的設定為準。</li>
-      <li><strong>02｜USB-C → Windows：接收訊息</strong>可傳資料的 USB-C 線把訊息送到 HP。Windows 要先辨識 MPC 為 MIDI 輸入裝置。</li>
+      <li><strong>02｜USB-C → 電腦：接收訊息</strong>電腦透過可傳資料的 USB-C 線接收訊息，並將 MPC 辨識為 MIDI 輸入裝置。</li>
       <li><strong>03｜Chrome / Edge：把訊息交給網頁</strong>你按「連接 USB MIDI」並授權，網頁透過 <code>navigator.requestMIDIAccess()</code> 選擇裝置並監聽敲擊。</li>
       <li><strong>04｜練習站：找出配對並讓 Pad 亮起來</strong>「配對下一次敲擊」讓網頁記住通道＋音符對應哪個鼓聲。之後收到同一組訊息，就亮起對應的 Pad、顯示力度。</li>
     </ol>
-    <aside><strong>訊息去哪裡？</strong> 初版在 HP 瀏覽器內處理。ASP.NET 只提供頁面；敲擊資料不必送到伺服器。MIDI 傳的是演奏指令，像是「哪顆被敲、多大力」，不是鼓聲錄音。</aside>
+    <aside><strong>訊息去哪裡？</strong> 敲擊在接著 MPC 的電腦上由瀏覽器處理。靜態網站只提供頁面；敲擊資料不必送到伺服器。MIDI 傳的是演奏指令，像是「哪顆被敲、多大力」，不是鼓聲錄音。</aside>
   </main>
 </body>
 </html>

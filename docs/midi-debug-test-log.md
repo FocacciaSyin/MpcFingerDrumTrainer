@@ -1,6 +1,6 @@
 # MPC Sample MIDI 實機測試紀錄
 
-來源：HP 的 Edge「MIDI Debug Mode」，輸入裝置為 MPC Sample。監看表最多保留 200 筆；本次擷取時共有 **24 筆**。時間以 Debug 頁面時間基準為起點，單位為毫秒。Pad 編號依本專案的 Bank A 對照判定。
+來源：Edge 的「MIDI Debug Mode」，輸入裝置為 MPC Sample。監看表最多保留 200 筆；本次擷取時共有 **24 筆**。時間以 Debug 頁面時間基準為起點，單位為毫秒。Pad 編號依本專案的 Bank A 對照判定。
 
 ## 結果
 
@@ -35,7 +35,7 @@
 
 ## 追加測試：實機 PLAY／STOP
 
-在 `MIDI Sync Out` 改為 `Midi Clock` 後，HP 上的 Debug 頁實際收到兩組 `Start → Stop`，其中共有 99 筆 `Timing Clock (0xF8)`，另有 2 筆 `Song Position (0xF2)`。
+在 `MIDI Sync Out` 改為 `Midi Clock` 後，Debug 頁實際收到兩組 `Start → Stop`，其中共有 99 筆 `Timing Clock (0xF8)`，另有 2 筆 `Song Position (0xF2)`。
 
 | 次序 | PLAY：Start `0xFA`（ms） | STOP：Stop `0xFC`（ms） | 同時間收到的 CC |
 | ---: | ---: | ---: | --- |

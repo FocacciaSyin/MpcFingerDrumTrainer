@@ -15,7 +15,7 @@ window.mpc = {
 };
 window.midiAccess = { inputs: new Map([[mpc.id, mpc]]) };
 Object.defineProperty(navigator, "requestMIDIAccess", { value: async () => midiAccess });
-window.sendMidi = (...data) => mpc.onmidimessage({ data: Uint8Array.from(data), timeStamp: 123.45 });
+window.sendMidi = (...data) => mpc.onmidimessage({ data: Uint8Array.from(data), timeStamp: window.midiTimeStamp ?? 123.45 });
 '@
 
 try {
@@ -30,6 +30,10 @@ try {
     Browser wait --fn 'document.querySelector("#playhead").textContent.startsWith("預備 · 2")' --timeout 3000
     Browser eval 'sendMidi(0xfa); if (!document.querySelector("#playhead").textContent.startsWith("預備 · 2")) throw new Error("重複 Start 不應重置拍點"); sendMidi(0xfc); sendMidi(0xfc);'
     Browser wait --fn '!document.querySelector("#play").disabled && document.querySelector("#stop").disabled && document.querySelector("#playhead").textContent === "準備跟打"' --timeout 3000
+    Browser eval 'window.midiTimeStamp = performance.now(); sendMidi(0xfa); sendMidi(0x90, 36, 100);'
+    Browser wait --fn 'document.querySelector("#playhead").textContent.startsWith("預備") && document.querySelector("#hit-feedback").textContent.includes("待四拍")' --timeout 3000
+    Browser wait --fn '(() => { if (document.querySelector("#playhead").textContent !== "第 1 小節 · 1") return false; window.midiTimeStamp = performance.now(); sendMidi(0x90, 37, 100); return true; })()' --timeout 6000
+    Browser eval 'const feedback = document.querySelector("#hit-feedback").textContent; if (!feedback.includes("打錯 Pad；應打 Pad 01")) throw new Error(feedback); sendMidi(0xfc); delete window.midiTimeStamp;'
     Browser eval 'async () => {
       const state = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, "state");
       const resume = AudioContext.prototype.resume;

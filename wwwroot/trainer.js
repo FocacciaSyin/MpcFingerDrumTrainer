@@ -1,6 +1,8 @@
-import { sounds, counts, padNumbers, weeks, lessons, getBar } from "./lessons.js";
-import { setupMidi } from "./midi.js?v=transport";
+import { challengeTarget, createChallenge, sounds, padNumbers, lessons, getBar, judgeHit } from "./lessons.js";
+import { flashPad, setupMidi } from "./midi.js";
+import { mountPractice } from "./practice.jsx";
 
+const view = mountPractice();
 const byId = (id) => document.getElementById(id);
 const storageKey = "mpc-finger-drums-v1";
 const storageError = byId("storage-error");
@@ -23,8 +25,13 @@ const stepStrip = byId("steps");
 const tempo = byId("tempo");
 const play = byId("play");
 const stop = byId("stop");
+const hitFeedback = byId("hit-feedback");
 const previousLesson = byId("previous-lesson");
 const nextLesson = byId("next-lesson");
+const challengeNext = byId("challenge-next");
+const challengeResult = byId("challenge-result");
+const challengeProgress = byId("challenge-progress");
+const challengeCount = byId("challenge-count");
 const lessonDisplay = byId("lesson-display");
 const volume = byId("volume");
 const metronome = byId("click");
@@ -33,11 +40,6 @@ let master;
 let noise;
 let run;
 let pendingStart;
-
-for (const count of counts) {
-  stepStrip.append(document.createElement("span"));
-  stepStrip.lastElementChild.textContent = count;
-}
 
 function save() {
   try {
@@ -48,11 +50,23 @@ function save() {
   }
 }
 
+function renderChallenge(streak = 0) {
+  const passed = completed.has(current);
+  challengeProgress.value = passed ? challengeTarget : streak;
+  challengeCount.textContent = passed ? "本關已完成" : `連續達標：${streak} / ${challengeTarget} 輪`;
+}
+
 function renderProgress() {
   const total = lessons.filter((_, index) => completed.has(index)).length;
+  const passed = completed.has(current);
   byId("progress").value = total;
   byId("progress-label").textContent = `${total} / ${lessons.length} 堂`;
-  byId("complete").checked = completed.has(current);
+  byId("complete").checked = passed;
+  renderChallenge();
+  challengeResult.textContent = passed
+    ? (total === lessons.length ? "全關通過！" : `本關通過！已完成 ${total} / ${lessons.length} 關。`)
+    : "";
+  challengeNext.hidden = !passed || total === lessons.length || current === lessons.length - 1;
   for (const [index, button] of [...byId("weeks").querySelectorAll("button")].entries()) {
     button.setAttribute("aria-current", String(index === current));
     button.lastElementChild.textContent = completed.has(index) ? "已完成" : "";
@@ -60,54 +74,11 @@ function renderProgress() {
 }
 
 function renderPads() {
-  const pads = byId("pads");
-  pads.replaceChildren();
-  for (const number of padNumbers) {
-    const soundIndex = padMap.indexOf(number);
-    const sound = sounds[soundIndex];
-    const pad = document.createElement(sound ? "button" : "div");
-    pad.className = sound ? `pad ${sound.id}` : "pad";
-    pad.dataset.pad = number;
-    const label = document.createElement("span");
-    label.textContent = String(number).padStart(2, "0");
-    pad.append(label);
-    if (sound) {
-      pad.type = "button";
-      pad.setAttribute("aria-label", `Pad ${number} ${sound.name}`);
-      const name = document.createElement("strong");
-      name.textContent = sound.label;
-      pad.append(name);
-      pad.addEventListener("click", () => withAudio(() => playSound(soundIndex, audio.currentTime, master)));
-    }
-    pads.append(pad);
-  }
-}
-
-function appendNotation(bar, title) {
-  const table = document.createElement("table");
-  table.createCaption().textContent = title;
-  const header = table.createTHead().insertRow();
-  const body = table.createTBody();
-  for (const text of ["拍子", ...counts]) {
-    const cell = document.createElement("th");
-    cell.scope = "col";
-    cell.textContent = text;
-    header.append(cell);
-  }
-  for (const [soundIndex, sound] of sounds.entries()) {
-    const row = body.insertRow();
-    const label = document.createElement("th");
-    label.scope = "row";
-    label.textContent = sound.label;
-    row.append(label);
-    for (const step of counts.keys()) {
-      const cell = row.insertCell();
-      const hit = bar[soundIndex].includes(step);
-      cell.textContent = hit ? "●" : "·";
-      cell.classList.toggle("note", hit);
-    }
-  }
-  byId("notation").append(table);
+  view.renderPads(padMap, (soundIndex, pad, timeStamp) => {
+    flashPad(pad);
+    showHitFeedback(Number(pad.dataset.pad), timeStamp);
+    withAudio(() => playSound(soundIndex, audio.currentTime, master));
+  });
 }
 
 function selectLesson(index) {
@@ -119,35 +90,16 @@ function selectLesson(index) {
   byId("weeks").children[Math.floor(index / 3)].open = true;
   byId("lesson-number").textContent = `LESSON ${String(index + 1).padStart(2, "0")}`;
   byId("lesson-title").textContent = lesson.title;
+  hitFeedback.textContent = "跟打判定：開始後會顯示敲擊結果。";
   byId("instruction").textContent = lesson.tip;
-  byId("goal").textContent = index === lessons.length - 1
-    ? "過關：回聽一段自己錄的四小節，能指出過門落在哪一拍。"
-    : "過關：連續跟打四小節，中間不斷拍。";
   tempo.value = lesson.bpm;
-  byId("notation").replaceChildren();
-  appendNotation(lesson.beat, lesson.fill ? "第 1～3 小節" : "單小節循環");
-  if (lesson.fill) appendNotation(lesson.fill, "第 4 小節 · 過門");
+  view.renderNotation(lesson);
   renderProgress();
 }
 
-for (const [week, title] of weeks.entries()) {
-  const group = document.createElement("details");
-  group.className = "week";
-  const summary = document.createElement("summary");
-  summary.textContent = `第 ${week + 1} 週｜${title}`;
-  group.append(summary);
-  for (const [offset, lesson] of lessons.slice(week * 3, week * 3 + 3).entries()) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = lesson.title;
-    const status = document.createElement("span");
-    status.className = "lesson-done";
-    button.append(status);
-    button.addEventListener("click", () => switchLesson(week * 3 + offset));
-    group.append(button);
-  }
-  byId("weeks").append(group);
-}
+byId("weeks").querySelectorAll("button").forEach((button, index) => {
+  button.addEventListener("click", () => switchLesson(index));
+});
 
 function switchLesson(index) {
   if (index === current || !lessons[index]) return;
@@ -157,6 +109,10 @@ function switchLesson(index) {
 
 previousLesson.addEventListener("click", () => switchLesson(current - 1));
 nextLesson.addEventListener("click", () => switchLesson(current + 1));
+challengeNext.addEventListener("click", () => {
+  switchLesson(current + 1);
+  byId("exercise-title").focus();
+});
 
 let swipeStart;
 lessonDisplay.addEventListener("pointerdown", (event) => {
@@ -173,17 +129,8 @@ lessonDisplay.addEventListener("pointerup", (event) => {
   }
 });
 
-const mappingFields = byId("mapping-fields");
-const selects = sounds.map((sound, index) => {
-  const label = document.createElement("label");
-  label.textContent = sound.name;
-  const select = document.createElement("select");
-  for (let number = 1; number <= 16; number++) {
-    const option = document.createElement("option");
-    option.value = number;
-    option.textContent = `Pad ${number}`;
-    select.append(option);
-  }
+const selects = [...byId("mapping-fields").querySelectorAll("select")];
+selects.forEach((select, index) => {
   select.value = padMap[index];
   select.addEventListener("change", () => {
     const newPad = Number(select.value);
@@ -197,9 +144,6 @@ const selects = sounds.map((sound, index) => {
     if (run) showStep(run, run.visibleStep);
     save();
   });
-  label.append(select);
-  mappingFields.append(label);
-  return select;
 });
 
 function setTempo(value) {
@@ -218,6 +162,7 @@ metronome.addEventListener("change", () => {
 byId("complete").addEventListener("change", (event) => {
   if (event.target.checked) completed.add(current);
   else completed.delete(current);
+  stopRun();
   renderProgress();
   save();
 });
@@ -299,8 +244,10 @@ function startRun(focusStop) {
   const state = {
     lesson: lessons[current], output, clickOutput, start: audio.currentTime + 0.06,
     duration: 30 / tempo.valueAsNumber, next: 0, visibleStep: -1,
+    challenge: createChallenge(lessons[current]),
   };
   run = state;
+  hitFeedback.textContent = "跟打判定：待四拍預備結束後開始。";
   for (const control of [play, tempo, byId("slower"), byId("faster")]) control.disabled = true;
   stop.disabled = false;
   if (focusStop) stop.focus();
@@ -326,6 +273,21 @@ function startRun(focusStop) {
   const draw = () => {
     const position = Math.floor((audio.currentTime - state.start) / state.duration);
     if (position !== state.visibleStep) {
+      const result = !completed.has(current) && state.challenge.finish(position - 8);
+      if (result) {
+        if (result.streak === challengeTarget) {
+          completed.add(current);
+          renderProgress();
+          challengeResult.textContent += `最後一輪準確率 ${result.accuracy}%。`;
+          save();
+        } else {
+          renderChallenge(result.streak);
+          challengeResult.textContent = `上一輪準確率 ${result.accuracy}%${result.streak ? "，達標！" : "，連續進度歸零。"}`;
+        }
+      }
+      if (position >= 8 && state.visibleStep < 8 && !state.hasHit) {
+        hitFeedback.textContent = "跟打判定：等待敲擊。";
+      }
       state.visibleStep = position;
       showStep(state, position);
     }
@@ -336,6 +298,28 @@ function startRun(focusStop) {
   state.frame = requestAnimationFrame(draw);
 }
 
+function showHitFeedback(pad, timeStamp) {
+  if (!run) return;
+  const receivedAt = audio.currentTime - (performance.now() - timeStamp) / 1000;
+  const elapsed = receivedAt - run.start - 8 * run.duration;
+  const hit = judgeHit(run.lesson, padMap, pad, elapsed, run.duration);
+  if (!hit || (elapsed < 0 && hit.result !== "correct")) return;
+  if (!completed.has(current) && hit.result !== "early" && hit.result !== "late") {
+    run.challenge.record(Math.round(elapsed / run.duration), pad, hit.result === "correct");
+  }
+  run.hasHit = true;
+  const padLabel = (number) => `Pad ${String(number).padStart(2, "0")}`;
+  const messages = {
+    correct: "打對了",
+    early: `太早 ${Math.abs(hit.offsetMs)} ms`,
+    late: `太晚 ${hit.offsetMs} ms`,
+    "wrong-pad": "打錯 Pad",
+    rest: "這個拍點不用敲",
+  };
+  const expected = hit.expected?.length ? `；應打 ${hit.expected.map(padLabel).join("、")}` : "";
+  hitFeedback.textContent = `${padLabel(pad)}：${messages[hit.result]}${expected}`;
+}
+
 function stopRun() {
   pendingStart = undefined;
   if (run) {
@@ -344,6 +328,10 @@ function stopRun() {
     run.output.disconnect();
     showStep(run, -1);
     run = undefined;
+    if (!completed.has(current)) {
+      renderChallenge();
+      challengeResult.textContent = "";
+    }
   }
   for (const control of [play, tempo, byId("slower"), byId("faster")]) control.disabled = false;
   stop.disabled = true;
@@ -375,5 +363,5 @@ stop.addEventListener("click", () => {
 
 renderPads();
 selectLesson(current);
-setupMidi(sounds, { start: () => requestStart(true), stop: stopRun });
+setupMidi(sounds, { start: () => requestStart(true), stop: stopRun }, showHitFeedback);
 byId("midi-usb").addEventListener("click", () => withAudio(() => {}));

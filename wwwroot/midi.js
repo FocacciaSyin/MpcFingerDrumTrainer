@@ -8,6 +8,17 @@ const systemStatuses = {
   0xfa: "Start", 0xfb: "Continue", 0xfc: "Stop", 0xfe: "Active Sensing", 0xff: "Reset",
 };
 
+export function flashPad(pad) {
+  for (const animation of pad.getAnimations()) {
+    if (animation.id === "midi-hit") animation.cancel();
+  }
+  const flash = pad.animate({
+    background: ["#126148", "#126148"],
+    boxShadow: ["inset 0 0 0 4px #9beacd", "inset 0 0 0 4px #9beacd"],
+  }, 440);
+  flash.id = "midi-hit";
+}
+
 function hex(byte) {
   return byte.toString(16).padStart(2, "0").toUpperCase();
 }
@@ -78,7 +89,7 @@ function connectMidi(receive, onPortChange, connectedSuffix = () => "") {
   async function connectInput() {
     if (connect.disabled) return;
     if (!window.isSecureContext || !navigator.requestMIDIAccess) {
-      status.textContent = "無法使用 Web MIDI。請在 HP 上用 Chrome 或 Edge 開啟本機版。";
+      status.textContent = "無法使用 Web MIDI。請在接著 MPC 的電腦用 Chrome 或 Edge 開啟本機版。";
       return;
     }
     connect.disabled = true;
@@ -107,7 +118,7 @@ function connectMidi(receive, onPortChange, connectedSuffix = () => "") {
   }
 }
 
-export function setupMidi(sounds, transport) {
+export function setupMidi(sounds, transport, onPadHit) {
   const soundSelect = document.getElementById("midi-sound");
   const learn = document.getElementById("midi-learn");
   const manual = document.getElementById("midi-manual");
@@ -171,14 +182,8 @@ export function setupMidi(sounds, transport) {
     const location = bank ? ` · Bank ${bank} / Pad ${String(number).padStart(2, "0")}` : "";
     lastHit.textContent = `收到：通道 ${channel} · Note ${note} · 力度 ${velocity}${location}${sound ? ` · ${sound.name}` : ""}`;
     if (pad) {
-      pad.getAnimations().forEach((animation) => {
-        if (animation.id === "midi-hit") animation.cancel();
-      });
-      const flash = pad.animate({
-        background: ["#126148", "#126148"],
-        boxShadow: ["inset 0 0 0 4px #9beacd", "inset 0 0 0 4px #9beacd"],
-      }, 440);
-      flash.id = "midi-hit";
+      onPadHit(Number(pad.dataset.pad), message.timeStamp);
+      flashPad(pad);
     }
   }
 
