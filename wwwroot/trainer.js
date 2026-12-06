@@ -39,7 +39,10 @@ const volume = byId("volume");
 const metronome = byId("click");
 let audio;
 let master;
-let noise;
+let soundBank;
+let soundBankPreparation;
+const soundSlot = 0.25;
+const soundDurations = [0.19, 0.13, 0.045, 0.045, 0.045];
 let run;
 let pendingStart;
 
@@ -181,6 +184,14 @@ async function withAudio(action) {
       master.connect(audio.destination);
     }
     if (audio.state !== "running") await audio.resume();
+    if (!soundBank) {
+      await (soundBankPreparation ??= renderSoundBank(audio.sampleRate).then((buffer) => {
+        soundBank = buffer;
+        diagnostics.record("audio-sound-bank", { ready: true });
+      }).finally(() => {
+        soundBankPreparation = undefined;
+      }));
+    }
     byId("audio-error").textContent = "";
     action();
   } catch (error) {
@@ -190,19 +201,33 @@ async function withAudio(action) {
 }
 
 function playSound(soundIndex, time, output) {
-  const gain = audio.createGain();
+  const source = audio.createBufferSource();
+  source.buffer = soundBank;
+  source.connect(output);
+  source.addEventListener("ended", () => source.disconnect(), { once: true });
+  source.start(time, soundIndex * soundSlot, soundDurations[soundIndex]);
+}
+
+async function renderSoundBank(sampleRate) {
+  // 播放與敲擊只讀取預先合成的音色，不反覆建立即時濾波器與音量包絡。
+  const context = new OfflineAudioContext(1, Math.ceil(sampleRate * soundSlot * soundDurations.length), sampleRate);
+  const noise = context.createBuffer(1, Math.ceil(sampleRate * soundSlot), sampleRate);
+  const samples = noise.getChannelData(0);
+  for (let index = 0; index < samples.length; index++) samples[index] = Math.random() * 2 - 1;
+  soundDurations.forEach((duration, soundIndex) => {
+    renderSound(context, noise, soundIndex, soundIndex * soundSlot, duration);
+  });
+  return context.startRendering();
+}
+
+function renderSound(context, noise, soundIndex, time, duration) {
+  const gain = context.createGain();
   const useNoise = soundIndex === 1 || soundIndex === 2;
-  const source = useNoise ? audio.createBufferSource() : audio.createOscillator();
-  const duration = [0.19, 0.13, 0.045, 0.045, 0.045][soundIndex];
+  const source = useNoise ? context.createBufferSource() : context.createOscillator();
   const volume = [0.54, 0.32, 0.22, 0.09, 0.15][soundIndex];
   if (useNoise) {
-    if (!noise) {
-      noise = audio.createBuffer(1, Math.ceil(audio.sampleRate / 4), audio.sampleRate);
-      const samples = noise.getChannelData(0);
-      for (let index = 0; index < samples.length; index++) samples[index] = Math.random() * 2 - 1;
-    }
     source.buffer = noise;
-    const filter = audio.createBiquadFilter();
+    const filter = context.createBiquadFilter();
     filter.type = "highpass";
     filter.frequency.value = soundIndex === 1 ? 950 : 6200;
     source.connect(filter).connect(gain);
@@ -213,7 +238,7 @@ function playSound(soundIndex, time, output) {
   }
   gain.gain.setValueAtTime(volume, time);
   gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
-  gain.connect(output);
+  gain.connect(context.destination);
   source.start(time);
   source.stop(time + duration);
 }
