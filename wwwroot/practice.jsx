@@ -55,6 +55,11 @@ function MidiControls() {
 function Machine() {
   return (
     <section className="machine" aria-label="MPC 練習面板">
+      <div className="practice-toolbar">
+        <span className="wordmark" aria-hidden="true">MPC <span>sample</span></span>
+        <span className="speaker" aria-hidden="true" />
+        <button id="practice-fullscreen" type="button">全螢幕練習</button>
+      </div>
       <div className="faceplate">
         <div className="wordmark">MPC <span>sample</span><small>FINGER DRUM TRAINER</small></div>
         <LessonDisplay />
@@ -115,6 +120,12 @@ function Machine() {
         </div>
       </details>
       <MidiControls />
+      <details className="mapping">
+        <summary>診斷紀錄</summary>
+        <p>最近 200 筆事件只存在這個瀏覽器，不會上傳。若跟打時頁面關閉，重開後可匯出。</p>
+        <p id="diagnostics-storage-note" role="status" hidden>無法保存到本機，重新開頁前請先匯出。</p>
+        <div className="midi-actions"><button id="export-diagnostics" type="button">匯出診斷紀錄</button></div>
+      </details>
     </section>
   );
 }
@@ -217,6 +228,58 @@ export function mountPractice() {
   const pads = document.getElementById("pads");
   const faceplate = document.querySelector(".faceplate");
   const compactWordmark = document.getElementById("compact-wordmark");
+  const machine = pads.closest(".machine");
+  const fullscreenButton = document.getElementById("practice-fullscreen");
+  const outsidePractice = document.querySelectorAll(".intro, .exercise, .course");
+  let nativeFullscreen = false;
+  let changingFullscreen = false;
+
+  function setPracticeFocus(focused) {
+    machine.classList.toggle("practice-focus", focused);
+    fullscreenButton.textContent = focused ? "退出全螢幕" : "全螢幕練習";
+    for (const section of outsidePractice) section.inert = focused;
+    fullscreenButton.focus({ preventScroll: true });
+  }
+
+  fullscreenButton.addEventListener("click", async () => {
+    if (changingFullscreen) return;
+    changingFullscreen = true;
+    try {
+      if (machine.classList.contains("practice-focus")) {
+        if (document.fullscreenElement === machine) {
+          await document.exitFullscreen().catch(() => {});
+          if (document.fullscreenElement === machine) return;
+        }
+        nativeFullscreen = false;
+        setPracticeFocus(false);
+      } else {
+        if (document.fullscreenEnabled) {
+          try {
+            await machine.requestFullscreen();
+            nativeFullscreen = document.fullscreenElement === machine;
+          } catch {
+            // 瀏覽器拒絕原生全螢幕時，仍可使用填滿視窗的練習版面。
+          }
+        }
+        setPracticeFocus(true);
+      }
+    } finally {
+      changingFullscreen = false;
+    }
+  });
+
+  document.addEventListener("fullscreenchange", () => {
+    if (nativeFullscreen && document.fullscreenElement !== machine) {
+      nativeFullscreen = false;
+      setPracticeFocus(false);
+    }
+  });
+  machine.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !nativeFullscreen && machine.classList.contains("practice-focus")) {
+      setPracticeFocus(false);
+    }
+  });
+
   const visible = new Set();
   const observer = new IntersectionObserver((entries) => {
     for (const { target, isIntersecting } of entries) {

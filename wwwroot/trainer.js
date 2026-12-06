@@ -1,9 +1,11 @@
 import { challengeTarget, createChallenge, sounds, padNumbers, lessons, getBar, judgeHit } from "./lessons.js";
 import { flashPad, setupMidi } from "./midi.js";
 import { mountPractice } from "./practice.jsx";
+import { setupDiagnostics } from "./diagnostics.js";
 
 const view = mountPractice();
 const byId = (id) => document.getElementById(id);
+const diagnostics = setupDiagnostics(byId("pads"), byId("export-diagnostics"), byId("diagnostics-storage-note"));
 const storageKey = "mpc-finger-drums-v1";
 const storageError = byId("storage-error");
 let saved = {};
@@ -111,7 +113,8 @@ previousLesson.addEventListener("click", () => switchLesson(current - 1));
 nextLesson.addEventListener("click", () => switchLesson(current + 1));
 challengeNext.addEventListener("click", () => {
   switchLesson(current + 1);
-  byId("exercise-title").focus();
+  const exerciseTitle = byId("exercise-title");
+  (exerciseTitle.closest(".exercise").inert ? play : exerciseTitle).focus();
 });
 
 let swipeStart;
@@ -158,7 +161,9 @@ volume.addEventListener("input", () => {
 });
 metronome.addEventListener("change", () => {
   if (run) run.clickOutput.gain.value = Number(metronome.checked);
+  diagnostics.record("metronome", { enabled: metronome.checked });
 });
+byId("demo").addEventListener("change", (event) => diagnostics.record("demo", { enabled: event.target.checked }));
 byId("complete").addEventListener("change", (event) => {
   if (event.target.checked) completed.add(current);
   else completed.delete(current);
@@ -171,6 +176,7 @@ async function withAudio(action) {
   try {
     if (!audio) {
       audio = new AudioContext();
+      audio.addEventListener("statechange", () => diagnostics.record("audio-state", { state: audio.state }));
       master = audio.createGain();
       master.gain.value = volume.valueAsNumber / 100;
       master.connect(audio.destination);
@@ -178,7 +184,8 @@ async function withAudio(action) {
     if (audio.state !== "running") await audio.resume();
     byId("audio-error").textContent = "";
     action();
-  } catch {
+  } catch (error) {
+    diagnostics.recordError("audio-error", error);
     byId("audio-error").textContent = "無法啟動音訊。請確認瀏覽器允許音訊後再按一次。";
   }
 }
@@ -247,6 +254,9 @@ function startRun(focusStop) {
     challenge: createChallenge(lessons[current]),
   };
   run = state;
+  diagnostics.record("play", {
+    lesson: current + 1, bpm: tempo.valueAsNumber, demo: byId("demo").checked, metronome: metronome.checked,
+  }, true);
   hitFeedback.textContent = "跟打判定：待四拍預備結束後開始。";
   for (const control of [play, tempo, byId("slower"), byId("faster")]) control.disabled = true;
   stop.disabled = false;
@@ -275,6 +285,7 @@ function startRun(focusStop) {
     if (position !== state.visibleStep) {
       const result = !completed.has(current) && state.challenge.finish(position - 8);
       if (result) {
+        diagnostics.record("round", result);
         if (result.streak === challengeTarget) {
           completed.add(current);
           renderProgress();
@@ -323,6 +334,7 @@ function showHitFeedback(pad, timeStamp) {
 function stopRun() {
   pendingStart = undefined;
   if (run) {
+    diagnostics.record("stop", { step: run.visibleStep }, true);
     clearInterval(run.timer);
     cancelAnimationFrame(run.frame);
     run.output.disconnect();
