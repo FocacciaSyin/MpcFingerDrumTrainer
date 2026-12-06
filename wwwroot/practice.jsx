@@ -163,16 +163,19 @@ function PracticePage() {
       <div className="workspace">
         <Machine />
         <div id="compact-wordmark" className="wordmark" aria-hidden="true" hidden>MPC <span>sample</span></div>
-        <section className="exercise" aria-labelledby="exercise-title">
-          <div>
-            <p className="eyebrow">ON YOUR MPC</p>
+        <details className="exercise" open>
+          <summary>
             <h2 id="exercise-title" tabIndex={-1}>這堂怎麼練</h2>
-            <p id="instruction" />
-            <label className="complete"><input id="complete" type="checkbox" /> 手動標記這堂已完成</label>
-            <p id="storage-error" className="notice" role="status" />
+          </summary>
+          <div className="exercise-content">
+            <div>
+              <p id="instruction" />
+              <label className="complete"><input id="complete" type="checkbox" /> 手動標記這堂已完成</label>
+              <p id="storage-error" className="notice" role="status" />
+            </div>
+            <div id="notation" />
           </div>
-          <div id="notation" />
-        </section>
+        </details>
         <Course />
       </div>
     </main>
@@ -229,13 +232,19 @@ export function mountPractice() {
   const faceplate = document.querySelector(".faceplate");
   const compactWordmark = document.getElementById("compact-wordmark");
   const machine = pads.closest(".machine");
+  const workspace = machine.closest(".workspace");
+  const exercise = workspace.querySelector(".exercise");
   const fullscreenButton = document.getElementById("practice-fullscreen");
-  const outsidePractice = document.querySelectorAll(".intro, .exercise, .course");
+  const outsidePractice = document.querySelectorAll(".intro, .course");
   let nativeFullscreen = false;
   let changingFullscreen = false;
+  let exerciseWasOpen;
 
   function setPracticeFocus(focused) {
+    if (focused === machine.classList.contains("practice-focus")) return;
+    if (focused) exerciseWasOpen = exercise.open;
     machine.classList.toggle("practice-focus", focused);
+    exercise.open = focused ? false : exerciseWasOpen;
     fullscreenButton.textContent = focused ? "退出全螢幕" : "全螢幕練習";
     for (const section of outsidePractice) section.inert = focused;
     fullscreenButton.focus({ preventScroll: true });
@@ -246,17 +255,17 @@ export function mountPractice() {
     changingFullscreen = true;
     try {
       if (machine.classList.contains("practice-focus")) {
-        if (document.fullscreenElement === machine) {
+        if (document.fullscreenElement === workspace) {
           await document.exitFullscreen().catch(() => {});
-          if (document.fullscreenElement === machine) return;
+          if (document.fullscreenElement === workspace) return;
         }
         nativeFullscreen = false;
         setPracticeFocus(false);
       } else {
         if (document.fullscreenEnabled) {
           try {
-            await machine.requestFullscreen();
-            nativeFullscreen = document.fullscreenElement === machine;
+            await workspace.requestFullscreen();
+            nativeFullscreen = document.fullscreenElement === workspace;
           } catch {
             // 瀏覽器拒絕原生全螢幕時，仍可使用填滿視窗的練習版面。
           }
@@ -269,12 +278,12 @@ export function mountPractice() {
   });
 
   document.addEventListener("fullscreenchange", () => {
-    if (nativeFullscreen && document.fullscreenElement !== machine) {
+    if (nativeFullscreen && document.fullscreenElement !== workspace) {
       nativeFullscreen = false;
       setPracticeFocus(false);
     }
   });
-  machine.addEventListener("keydown", (event) => {
+  workspace.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !nativeFullscreen && machine.classList.contains("practice-focus")) {
       setPracticeFocus(false);
     }

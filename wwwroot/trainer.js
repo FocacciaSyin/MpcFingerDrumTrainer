@@ -113,8 +113,7 @@ previousLesson.addEventListener("click", () => switchLesson(current - 1));
 nextLesson.addEventListener("click", () => switchLesson(current + 1));
 challengeNext.addEventListener("click", () => {
   switchLesson(current + 1);
-  const exerciseTitle = byId("exercise-title");
-  (exerciseTitle.closest(".exercise").inert ? play : exerciseTitle).focus();
+  byId("exercise-title").closest("summary").focus();
 });
 
 let swipeStart;
