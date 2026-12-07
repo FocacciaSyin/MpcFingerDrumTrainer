@@ -1,4 +1,4 @@
-import { challengeTarget, createChallenge, sounds, padNumbers, lessons, getBar, judgeHit } from "./lessons.js";
+import { challengeTarget, createChallenge, sounds, padNumbers, lessons, counts, getBar, judgeHit } from "./lessons.js";
 import { flashPad, setupMidi } from "./midi.js";
 import { mountPractice } from "./practice.jsx";
 import { setupDiagnostics } from "./diagnostics.js";
@@ -62,8 +62,14 @@ function save() {
 
 function renderChallenge(streak = 0) {
   const passed = completed.has(current);
-  challengeProgress.value = passed ? challengeTarget : streak;
-  challengeCount.textContent = passed ? "本關已完成" : `連續達標：${streak} / ${challengeTarget} 輪`;
+  const reached = passed ? challengeTarget : streak;
+  // 五顆燈表示連續達標輪數；文字只留給輔助技術。
+  for (const [index, light] of [...challengeProgress.children].entries()) {
+    light.classList.toggle("on", index < reached);
+  }
+  const label = passed ? "本關已完成" : `連續達標：${reached} / ${challengeTarget} 輪`;
+  challengeProgress.setAttribute("aria-label", label);
+  challengeCount.textContent = label;
 }
 
 function renderProgress() {
@@ -267,7 +273,7 @@ function startRun(focusStop) {
     lesson: lessons[current], output, clickOutput, start: audio.currentTime + 0.06,
     duration: 30 / tempo.valueAsNumber, next: 0, visibleStep: -1, cuePosition: -1,
     challenge: createChallenge(lessons[current]),
-    status: { position: -1, correct: new Set(), wrong: new Set() },
+    bars: new Map(), currentBar: -1,
   };
   // 每個拍點只亮前半拍或 150 ms，連打同一顆 Pad 時也能分辨。
   const cueDuration = Math.min(state.duration / 2, 0.15);
@@ -333,8 +339,9 @@ function startRun(focusStop) {
           challengeResult.textContent = `上一輪準確率 ${result.accuracy}%${result.streak ? "，達標！" : "，連續進度歸零。"}`;
         }
       }
-      if (position >= 8 && state.visibleStep < 8 && !state.hasHit) {
-        hitFeedback.textContent = "跟打判定：等待敲擊。";
+      if (position >= 8) {
+        barEntry(state, position);
+        renderBars(state, position % 8);
       }
       state.visibleStep = position;
       showStep(state, position);
@@ -361,42 +368,95 @@ function showHitFeedback(pad, timeStamp, source) {
     run.challenge.record(Math.round(elapsed / run.duration), pad, hit.result === "correct");
   }
   run.hasHit = true;
-  if (hit.result === "rest") {
-    hitFeedback.textContent = "這個拍點不用敲";
-    hitFeedback.removeAttribute("aria-label");
-    return;
-  }
+  // 預備拍與休止拍不記結果，等正式小節開始再逐拍填。
+  if (hit.result === "rest") return;
   const position = Math.round(elapsed / run.duration);
-  if (position !== run.status.position) run.status = { position, correct: new Set(), wrong: new Set() };
-  if (hit.result === "correct") run.status.correct.add(pad);
-  if (hit.result === "wrong-pad") run.status.wrong.add(pad);
-  const timing = hit.result === "early" ? `太早 ${Math.abs(hit.offsetMs)} ms`
-    : hit.result === "late" ? `太晚 ${hit.offsetMs} ms` : "";
-  renderStepStatus(hit.expected, run.status, timing);
+  if (position < 8) return;
+  const entry = barEntry(run, position);
+  if (hit.result === "correct") entry.correct.add(pad);
+  if (hit.result === "wrong-pad") entry.wrong.add(pad);
+  entry.note = hit.result === "early" ? `太早 ${Math.abs(hit.offsetMs)}ms`
+    : hit.result === "late" ? `太晚 ${hit.offsetMs}ms` : "";
+  renderBars(run, position % 8);
 }
 
 const statusSymbols = { correct: "✓", pending: "–", wrong: "×" };
-const statusWords = { correct: "打對", pending: "還沒打對", wrong: "打錯" };
+const statusWords = { correct: "打對", pending: "未打對", wrong: "打錯" };
 
-// 同一拍的多顆 Pad 固定順序顯示，先打哪顆都不影響位置；顏色之外另有符號可辨識。
-function renderStepStatus(expected, status, timing) {
-  const chips = expected.map((number) => [number, status.correct.has(number) ? "correct" : "pending"]);
-  for (const number of status.wrong) chips.push([number, "wrong"]);
-  hitFeedback.replaceChildren(...chips.map(([number, state]) => {
-    const chip = document.createElement("span");
-    chip.className = `chip ${state}`;
-    chip.textContent = `${String(number).padStart(2, "0")} ${statusSymbols[state]}`;
-    return chip;
-  }));
-  if (timing) {
-    const note = document.createElement("span");
-    note.className = "chip-note";
-    note.textContent = timing;
-    hitFeedback.append(note);
+function createBar() {
+  return Array.from({ length: 8 }, () => ({ correct: new Set(), wrong: new Set(), note: "" }));
+}
+
+// 只保留目前與前一個小節，畫面同時看得到這一輪的預示和上一輪的結果。
+function barEntry(state, position) {
+  const barIndex = Math.floor((position - 8) / 8);
+  if (!state.bars.has(barIndex)) {
+    state.bars.set(barIndex, createBar());
+    for (const key of [...state.bars.keys()]) if (key < barIndex - 1) state.bars.delete(key);
   }
-  hitFeedback.setAttribute("aria-label", chips
-    .map(([number, state]) => `Pad ${String(number).padStart(2, "0")} ${statusWords[state]}`)
-    .join("，") + (timing ? `，${timing}` : ""));
+  state.currentBar = Math.max(state.currentBar, barIndex);
+  return state.bars.get(barIndex)[position % 8];
+}
+
+function statusChip(number, state) {
+  const chip = document.createElement("span");
+  chip.className = `chip ${state}`;
+  chip.textContent = `${String(number).padStart(2, "0")} ${statusSymbols[state]}`;
+  return chip;
+}
+
+// 整個小節事先以灰色列出要打的 Pad，打到的覆蓋成結果；下方小節是上一輪紀錄。
+function renderBars(state, activeStep) {
+  const grid = document.createElement("div");
+  grid.className = "bars";
+  for (const barIndex of [...state.bars.keys()].sort((a, b) => a - b)) {
+    const pattern = getBar(state.lesson, barIndex);
+    const bar = state.bars.get(barIndex);
+    const row = document.createElement("div");
+    row.className = "bar";
+    const label = document.createElement("span");
+    label.className = "bar-label";
+    label.textContent = `小節 ${barIndex + 1}`;
+    row.append(label);
+    for (let step = 0; step < 8; step++) {
+      const cell = document.createElement("div");
+      cell.className = "step";
+      if (barIndex === state.currentBar && step === activeStep) cell.classList.add("current");
+      const head = document.createElement("span");
+      head.className = "step-head";
+      head.textContent = counts[step];
+      cell.append(head);
+      const expected = padMap.filter((_, index) => pattern[index].includes(step));
+      const entry = bar[step];
+      if (!expected.length) {
+        const rest = document.createElement("span");
+        rest.className = "step-rest";
+        rest.textContent = "·";
+        cell.append(rest);
+      }
+      for (const number of expected) {
+        cell.append(statusChip(number, entry.correct.has(number) ? "correct" : "pending"));
+      }
+      for (const number of entry.wrong) cell.append(statusChip(number, "wrong"));
+      if (entry.note) {
+        const note = document.createElement("span");
+        note.className = "chip-note";
+        note.textContent = entry.note;
+        cell.append(note);
+      }
+      row.append(cell);
+    }
+    grid.append(row);
+  }
+  hitFeedback.replaceChildren(grid);
+  const entry = state.bars.get(state.currentBar)?.[activeStep];
+  if (entry) {
+    const pattern = getBar(state.lesson, state.currentBar);
+    const expected = padMap.filter((_, index) => pattern[index].includes(activeStep));
+    hitFeedback.setAttribute("aria-label", `第 ${state.currentBar + 1} 小節第 ${activeStep + 1} 個八分音符：` + expected
+      .map((number) => `Pad ${String(number).padStart(2, "0")} ${statusWords[entry.correct.has(number) ? "correct" : "pending"]}`)
+      .join("，"));
+  }
 }
 
 function stopRun() {

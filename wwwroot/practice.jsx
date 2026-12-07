@@ -97,9 +97,14 @@ function Machine() {
       <p id="audio-error" className="notice" role="alert" />
       <div className="challenge">
         <h2>過關挑戰</h2>
-        <p>每 4 小節算一輪，連續 {challengeTarget} 輪準確率達 90% 即過關。</p>
-        <p id="challenge-count">連續達標：0 / {challengeTarget} 輪</p>
-        <progress id="challenge-progress" aria-labelledby="challenge-count" max={challengeTarget} value={0} />
+        <div id="challenge-progress" className="lights" role="img" aria-label={`連續達標：0 / ${challengeTarget} 輪`}>
+          {Array.from({ length: challengeTarget }, (_, index) => <span key={index} className="light" />)}
+        </div>
+        <p id="challenge-count" className="sr-only">連續達標：0 / {challengeTarget} 輪</p>
+        <details className="challenge-help">
+          <summary>過關條件</summary>
+          <p>每 4 小節算一輪，連續 {challengeTarget} 輪準確率達 90% 即過關。</p>
+        </details>
         <p id="challenge-result" role="status" />
         <button id="challenge-next" type="button" hidden>挑戰下一關 ›</button>
       </div>
@@ -156,10 +161,18 @@ function PracticePage() {
   return (
     <main>
       <header className="intro">
-        <p className="eyebrow">MUSIC WORKSTATION / 02</p>
+        <div className="intro-top">
+          <p className="eyebrow">MUSIC WORKSTATION / 02</p>
+          <a className="repo-link" href="https://github.com/FocacciaSyin/MpcFingerDrumTrainer"
+            aria-label="GitHub 專案原始碼" title="GitHub 專案原始碼">
+            <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656" />
+            </svg>
+          </a>
+        </div>
         <h1>MPC 手指鼓練習站</h1>
         <p>聽節拍、看亮燈，在你的 MPC Sample 上跟著打。</p>
-        <p><a href="./learn.html">第一次操作機器？走「教學模式」→</a></p>
+        <p><a className="learn-link" href="./learn.html">第一次操作機器？<span>走「教學模式」→</span></a></p>
       </header>
       <div className="workspace">
         <Machine />
