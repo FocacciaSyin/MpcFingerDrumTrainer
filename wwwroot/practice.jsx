@@ -108,7 +108,7 @@ function Machine() {
         <p id="challenge-result" role="status" />
         <button id="challenge-next" type="button" hidden>挑戰下一關 ›</button>
       </div>
-      <p id="hit-feedback">跟打判定：開始後會顯示敲擊結果。</p>
+      <div id="hit-feedback" role="group" aria-label="跟打判定">開始後會顯示敲擊結果。</div>
       <details className="mapping">
         <summary>對照實機 Pad 編號</summary>
         <p>在 MPC 上找出三種鼓聲，選擇對應編號。畫面的亮燈會跟著換位置。</p>

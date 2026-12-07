@@ -152,8 +152,8 @@ progress { display: block; width: 100%; height: 8px; margin: 12px 0; accent-colo
 #hit-feedback { margin-block: 14px 8px; padding-inline: 4px; line-height: 1.5; }
 /* 整小節預示：灰色是待打，打對覆蓋勾、打錯另加叉。 */
 .bars { display: grid; gap: 6px; }
-.bar { display: grid; grid-template-columns: 3.4rem repeat(8, minmax(0, 1fr)); gap: 4px; align-items: start; }
-.bar-label { padding-top: 16px; font: 700 .7rem var(--mono); color: var(--muted); }
+.bar { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; align-items: start; }
+.bar-label { grid-column: 1 / -1; font: 700 .7rem var(--mono); color: var(--muted); }
 .step { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 0 1px 2px; border-radius: 4px; }
 .step.current { background: #f0eee8; }
 .step-head { text-align: center; font: 700 .68rem var(--mono); color: var(--muted); }
