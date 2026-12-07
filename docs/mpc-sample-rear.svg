@@ -49,7 +49,8 @@
         <path d="M-11 0h22" stroke="#aaaead" stroke-width="2" stroke-linecap="round"/>
       </g>
       <g id="power" transform="translate(644 104)">
-        <text y="-51">POWER</text><circle r="24" fill="#aaaead" stroke="#323636" stroke-width="2"/>
+        <text y="-51">POWER</text>
+        <circle r="24" fill="#aaaead" stroke="var(--control-outline, #323636)" stroke-width="var(--control-outline-width, 2)"/>
         <circle r="18" fill="#202528" stroke="#14191c" stroke-width="2"/>
         <path d="M0-8v7m-5-4a7 7 0 1 0 10 0" stroke="#e1e4df" stroke-width="1.5" fill="none" stroke-linecap="round"/>
       </g>

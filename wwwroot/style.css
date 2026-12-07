@@ -92,7 +92,7 @@ input[type="checkbox"] { accent-color: var(--red); inline-size: 1.1rem; block-si
 .pad.hit::after { content: "●"; position: absolute; right: 5px; top: 5px; }
 .transport { display: grid; gap: 6px; margin-top: 14px; }
 .transport button { padding-inline: 12px; }
-#play { background: var(--red); color: white; border-color: #822219; box-shadow: 0 2px #76251e; }
+.transport button#play { background: var(--red); color: white; border-color: #822219; box-shadow: 0 2px #76251e; }
 .play-caption { font-family: "Segoe UI", "Microsoft JhengHei", sans-serif; margin-left: 3px; }
 .mapping { border-top: 1px solid #b9bab1; margin-top: 16px; font-size: .93rem; }
 .mapping summary { line-height: 44px; font-weight: 650; }
@@ -191,8 +191,8 @@ body:has(.practice-focus) { overflow: hidden; }
 .mp { display: grid; gap: 8px; margin: 0; }
 .mp svg { display: block; width: 100%; height: auto; }
 .mp .is-lit {
-  filter: drop-shadow(3px 0 #d0342a) drop-shadow(-3px 0 #d0342a)
-    drop-shadow(0 3px #d0342a) drop-shadow(0 -3px #d0342a);
+  --control-outline: #d0342a;
+  --control-outline-width: 4;
 }
 .mp figcaption { color: var(--muted); font-size: .9rem; }
 

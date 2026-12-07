@@ -24,19 +24,20 @@
       <circle cx="1.75" cy="1.5" r="1.25" fill="#191c1e"/>
       <circle cx="5.25" cy="4.5" r="1.25" fill="#191c1e"/>
     </pattern>
-    <rect id="key-face" x=".75" y=".75" width="54.5" height="31.5" rx="5" fill="currentColor" stroke="#272b2c" stroke-width="1.5"/>
-    <rect id="transport-face" x=".75" y=".75" width="54.5" height="40.5" rx="5" fill="currentColor" stroke="#272b2c" stroke-width="1.5"/>
-    <rect id="soft-key-face" width="43" height="22" rx="4" fill="#4a5156" stroke="#171a1c"/>
+    <!-- 高亮只改操作面的描邊，機身印字與刻度保留原色。 -->
+    <rect id="key-face" x=".75" y=".75" width="54.5" height="31.5" rx="5" fill="currentColor" stroke="var(--control-outline, #272b2c)" stroke-width="var(--control-outline-width, 1.5)"/>
+    <rect id="transport-face" x=".75" y=".75" width="54.5" height="40.5" rx="5" fill="currentColor" stroke="var(--control-outline, #272b2c)" stroke-width="var(--control-outline-width, 1.5)"/>
+    <rect id="soft-key-face" width="43" height="22" rx="4" fill="#4a5156" stroke="var(--control-outline, #171a1c)" stroke-width="var(--control-outline-width, 1)"/>
     <g id="knob-scale">
       <path d="M-26 27a37 37 0 1 1 52 0" fill="none" stroke="#29323d" stroke-width="2"/>
       <circle cx="-26" cy="27" r="3" fill="#29323d"/><circle cx="26" cy="27" r="3" fill="#29323d"/>
     </g>
     <g id="knob-cap">
-      <circle r="29" fill="url(#metal-tone)" stroke="#999e9b"/>
+      <circle r="29" fill="url(#metal-tone)" stroke="var(--control-outline, #999e9b)" stroke-width="var(--control-outline-width, 1)"/>
       <circle r="21" fill="#6e777d" stroke="#f8f6ea" stroke-width="2"/>
       <path d="M0-26v23" stroke="#faf9ee" stroke-width="4" stroke-linecap="round"/>
     </g>
-    <rect id="pad-face" x=".75" y=".75" width="76.5" height="77.5" rx="6" fill="url(#pad-tone)" stroke="#313b48" stroke-width="1.5"/>
+    <rect id="pad-face" x=".75" y=".75" width="76.5" height="77.5" rx="6" fill="url(#pad-tone)" stroke="var(--control-outline, #313b48)" stroke-width="var(--control-outline-width, 1.5)"/>
   </defs>
 
   <g id="case">
@@ -154,7 +155,7 @@
       </g>
       <g id="play" transform="translate(630 677)" color="#606667">
         <title>PLAY</title><use href="#transport-face"/>
-        <path d="m23 8 13 8-13 8Z" fill="#f2f2ec"/><rect x="6" y="30" width="44" height="6" rx="1.5" fill="#659d50"/>
+        <path d="m23 8 13 8-13 8Z" fill="#babbc1"/><rect x="6" y="30" width="44" height="6" rx="1.5" fill="#659d50"/>
         <text x="28" y="52" fill="#252932">CONTINUE</text>
       </g>
     </g>
@@ -176,7 +177,7 @@
     </g>
     <g id="encoder" transform="translate(621 495)">
       <title>ENCODER</title>
-      <circle r="43" fill="#a8aaa4" stroke="#373b3d" stroke-width="1.5"/>
+      <circle r="43" fill="#a8aaa4" stroke="var(--control-outline, #373b3d)" stroke-width="var(--control-outline-width, 1.5)"/>
       <g id="encoder-cap">
         <circle r="38" fill="none" stroke="#5a5f5f" stroke-width="4" stroke-dasharray="1 3"/>
         <circle r="33" fill="url(#metal-tone)" stroke="#f4f3eb" stroke-width="2"/>
