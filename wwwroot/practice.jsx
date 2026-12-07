@@ -122,7 +122,7 @@ function Machine() {
       <MidiControls />
       <details className="mapping">
         <summary>診斷紀錄</summary>
-        <p>最近 200 筆事件只存在這個瀏覽器，不會上傳。若跟打時頁面關閉，重開後可匯出。</p>
+        <p>最近 1,000 筆 MIDI、Pad 敲擊、判定、亮燈和音訊事件只存在這個瀏覽器，不會上傳。若跟打時頁面關閉，重開後可匯出。</p>
         <p id="diagnostics-storage-note" role="status" hidden>無法保存到本機，重新開頁前請先匯出。</p>
         <div className="midi-actions"><button id="export-diagnostics" type="button">匯出診斷紀錄</button></div>
       </details>

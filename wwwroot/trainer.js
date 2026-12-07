@@ -38,12 +38,18 @@ const challengeCount = byId("challenge-count");
 const lessonDisplay = byId("lesson-display");
 const volume = byId("volume");
 const metronome = byId("click");
+const debugFlags = import.meta.env.DEV
+  ? (new URLSearchParams(location.search).get("debug") ?? "").split(",")
+  : [];
+const pauseStepDisplay = debugFlags.includes("static-steps");
+if (debugFlags.length) byId("playhead").textContent = `診斷模式：${debugFlags.join(", ")}`;
 let audio;
 let master;
 let soundBank;
 let soundBankPreparation;
 let run;
 let pendingStart;
+let runId = 0;
 
 function save() {
   try {
@@ -79,9 +85,12 @@ function renderProgress() {
 
 function renderPads() {
   view.renderPads(padMap, (soundIndex, pad, timeStamp) => {
+    const number = Number(pad.dataset.pad);
+    diagnostics.record("screen-hit", { pad: number, inputMs: timeStamp, runId: run?.id });
     flashPad(pad);
-    showHitFeedback(Number(pad.dataset.pad), timeStamp);
-    withAudio(() => playSound(soundIndex, audio.currentTime, master));
+    diagnostics.record("pad-flash", { source: "screen", pad: number, inputMs: timeStamp });
+    showHitFeedback(number, timeStamp, "screen");
+    withAudio(() => playSound(soundIndex, audio.currentTime, master, "preview"));
   });
 }
 
@@ -177,19 +186,30 @@ async function withAudio(action) {
   try {
     if (!audio) {
       audio = new AudioContext();
-      audio.addEventListener("statechange", () => diagnostics.record("audio-state", { state: audio.state }));
+      diagnostics.record("audio-context", {
+        state: audio.state, sampleRate: audio.sampleRate,
+        baseLatency: audio.baseLatency, outputLatency: audio.outputLatency,
+      }, true);
+      audio.addEventListener("statechange", () => diagnostics.record("audio-state", {
+        state: audio.state, audioMs: Math.round(audio.currentTime * 1000),
+      }, true));
       master = audio.createGain();
       master.gain.value = volume.valueAsNumber / 100;
       master.connect(audio.destination);
     }
     if (audio.state !== "running") await audio.resume();
     if (!soundBank) {
-      await (soundBankPreparation ??= renderSoundBank(audio.sampleRate).then((buffer) => {
-        soundBank = buffer;
-        diagnostics.record("audio-sound-bank", { ready: true });
-      }).finally(() => {
-        soundBankPreparation = undefined;
-      }));
+      if (!soundBankPreparation) {
+        diagnostics.record("audio-sound-bank-start", { sampleRate: audio.sampleRate });
+        const started = performance.now();
+        soundBankPreparation = renderSoundBank(audio.sampleRate).then((buffer) => {
+          soundBank = buffer;
+          diagnostics.record("audio-sound-bank", { ready: true, durationMs: Math.round(performance.now() - started) });
+        }).finally(() => {
+          soundBankPreparation = undefined;
+        });
+      }
+      await soundBankPreparation;
     }
     byId("audio-error").textContent = "";
     action();
@@ -199,7 +219,11 @@ async function withAudio(action) {
   }
 }
 
-function playSound(soundIndex, time, output) {
+function playSound(soundIndex, time, output, source, position) {
+  diagnostics.record("audio-cue", {
+    runId: run?.id, source, position, soundIndex,
+    scheduledAudioMs: Math.round(time * 1000), audioMs: Math.round(audio.currentTime * 1000),
+  });
   playDrumSound(audio, soundBank, soundIndex, time, output);
 }
 
@@ -213,6 +237,7 @@ function showPadCues(state, position) {
 }
 
 function showStep(state, position) {
+  if (pauseStepDisplay) return;
   const countIn = position < 8;
   const step = position < 0 ? -1 : position % 8;
   const measure = countIn ? 0 : Math.floor((position - 8) / 8);
@@ -238,6 +263,7 @@ function startRun(focusStop) {
   clickOutput.gain.value = Number(metronome.checked);
   clickOutput.connect(output);
   const state = {
+    id: ++runId,
     lesson: lessons[current], output, clickOutput, start: audio.currentTime + 0.06,
     duration: 30 / tempo.valueAsNumber, next: 0, visibleStep: -1, cuePosition: -1,
     challenge: createChallenge(lessons[current]),
@@ -246,7 +272,10 @@ function startRun(focusStop) {
   const cueDuration = Math.min(state.duration / 2, 0.15);
   run = state;
   diagnostics.record("play", {
+    runId: state.id, source: focusStop ? "screen" : "midi",
     lesson: current + 1, bpm: tempo.valueAsNumber, demo: byId("demo").checked, metronome: metronome.checked,
+    startAudioMs: Math.round(state.start * 1000), padMap: [...padMap], stepDisplay: !pauseStepDisplay,
+    debug: debugFlags.join(","),
   }, true);
   hitFeedback.textContent = "跟打判定：待四拍預備結束後開始。";
   for (const control of [play, tempo, byId("slower"), byId("faster")]) control.disabled = true;
@@ -255,24 +284,34 @@ function startRun(focusStop) {
   const schedule = () => {
     // 音訊時鐘負責節拍；跳過延遲時已經錯過的拍，避免背景切回時一次發聲。
     const now = audio.currentTime;
-    state.next = Math.max(state.next, Math.ceil((now - state.start - 0.02) / state.duration));
+    const next = Math.ceil((now - state.start - 0.02) / state.duration);
+    if (next > state.next) {
+      diagnostics.record("schedule-skip", { runId: state.id, from: state.next, to: next });
+      state.next = next;
+    }
     while (state.start + state.next * state.duration < now + 0.09) {
       const position = state.next++;
       const step = position % 8;
       const time = Math.max(now, state.start + position * state.duration);
       if (step % 2 === 0 && metronome.checked) {
-        playSound(step === 0 ? 4 : 3, time, clickOutput);
+        playSound(step === 0 ? 4 : 3, time, clickOutput, "metronome", position);
       }
       if (position >= 8 && byId("demo").checked) {
         const barIndex = Math.floor((position - 8) / 8);
         for (const [soundIndex, hits] of getBar(state.lesson, barIndex).entries()) {
-          if (hits.includes(step)) playSound(soundIndex, time, output);
+          if (hits.includes(step)) playSound(soundIndex, time, output, "demo", position);
         }
       }
     }
   };
-  const draw = () => {
-    const elapsed = audio.currentTime - state.start;
+  let lastFrame;
+  const draw = (frameTime) => {
+    if (lastFrame !== undefined && frameTime - lastFrame >= 100) {
+      diagnostics.record("frame-gap", { runId: state.id, gapMs: Math.round(frameTime - lastFrame) });
+    }
+    lastFrame = frameTime;
+    const audioTime = audio.currentTime;
+    const elapsed = audioTime - state.start;
     const position = Math.floor(elapsed / state.duration);
     const cuePosition = position >= 8 && elapsed - position * state.duration < cueDuration ? position : -1;
     if (cuePosition !== state.cuePosition) {
@@ -282,7 +321,7 @@ function startRun(focusStop) {
     if (position !== state.visibleStep) {
       const result = !completed.has(current) && state.challenge.finish(position - 8);
       if (result) {
-        diagnostics.record("round", result);
+        diagnostics.record("round", { runId: state.id, position, ...result }, true);
         if (result.streak === challengeTarget) {
           completed.add(current);
           renderProgress();
@@ -298,6 +337,7 @@ function startRun(focusStop) {
       }
       state.visibleStep = position;
       showStep(state, position);
+      diagnostics.record("playback-step", { runId: state.id, position, audioMs: Math.round(audioTime * 1000) });
     }
     state.frame = requestAnimationFrame(draw);
   };
@@ -306,11 +346,15 @@ function startRun(focusStop) {
   state.frame = requestAnimationFrame(draw);
 }
 
-function showHitFeedback(pad, timeStamp) {
+function showHitFeedback(pad, timeStamp, source) {
   if (!run) return;
   const receivedAt = audio.currentTime - (performance.now() - timeStamp) / 1000;
   const elapsed = receivedAt - run.start - 8 * run.duration;
   const hit = judgeHit(run.lesson, padMap, pad, elapsed, run.duration);
+  diagnostics.record("hit-judge", {
+    runId: run.id, source, pad, inputMs: timeStamp, position: run.visibleStep,
+    playbackMs: Math.round(elapsed * 1000), result: hit?.result ?? null, offsetMs: hit?.offsetMs,
+  });
   if (!hit || (elapsed < 0 && hit.result !== "correct")) return;
   if (!completed.has(current) && hit.result !== "early" && hit.result !== "late") {
     run.challenge.record(Math.round(elapsed / run.duration), pad, hit.result === "correct");
@@ -331,7 +375,7 @@ function showHitFeedback(pad, timeStamp) {
 function stopRun() {
   pendingStart = undefined;
   if (run) {
-    diagnostics.record("stop", { step: run.visibleStep }, true);
+    diagnostics.record("stop", { runId: run.id, step: run.visibleStep }, true);
     clearInterval(run.timer);
     cancelAnimationFrame(run.frame);
     run.output.disconnect();
@@ -349,7 +393,11 @@ function stopRun() {
 
 async function requestStart(fromMidi = false) {
   if (run || pendingStart) return;
+  diagnostics.record("play-request", {
+    source: fromMidi ? "midi" : "screen", audioState: audio?.state ?? "not-created",
+  }, true);
   if (fromMidi && audio?.state !== "running" && !navigator.userActivation?.hasBeenActive) {
+    diagnostics.record("play-blocked", { reason: "audio-activation-required" }, true);
     byId("audio-error").textContent = "請先在本頁按一次「連接 USB MIDI」開啟音訊，再按 MPC 的 PLAY。";
     return;
   }
@@ -373,5 +421,5 @@ stop.addEventListener("click", () => {
 
 renderPads();
 selectLesson(current);
-setupMidi(sounds, { start: () => requestStart(true), stop: stopRun }, showHitFeedback);
+setupMidi(sounds, { start: () => requestStart(true), stop: stopRun }, showHitFeedback, diagnostics);
 byId("midi-usb").addEventListener("click", () => withAudio(() => {}));
