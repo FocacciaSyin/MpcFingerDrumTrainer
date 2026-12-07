@@ -267,6 +267,7 @@ function startRun(focusStop) {
     lesson: lessons[current], output, clickOutput, start: audio.currentTime + 0.06,
     duration: 30 / tempo.valueAsNumber, next: 0, visibleStep: -1, cuePosition: -1,
     challenge: createChallenge(lessons[current]),
+    status: { position: -1, correct: new Set(), wrong: new Set() },
   };
   // 每個拍點只亮前半拍或 150 ms，連打同一顆 Pad 時也能分辨。
   const cueDuration = Math.min(state.duration / 2, 0.15);
@@ -360,16 +361,42 @@ function showHitFeedback(pad, timeStamp, source) {
     run.challenge.record(Math.round(elapsed / run.duration), pad, hit.result === "correct");
   }
   run.hasHit = true;
-  const padLabel = (number) => `Pad ${String(number).padStart(2, "0")}`;
-  const messages = {
-    correct: "打對了",
-    early: `太早 ${Math.abs(hit.offsetMs)} ms`,
-    late: `太晚 ${hit.offsetMs} ms`,
-    "wrong-pad": "打錯 Pad",
-    rest: "這個拍點不用敲",
-  };
-  const expected = hit.expected?.length ? `；應打 ${hit.expected.map(padLabel).join("、")}` : "";
-  hitFeedback.textContent = `${padLabel(pad)}：${messages[hit.result]}${expected}`;
+  if (hit.result === "rest") {
+    hitFeedback.textContent = "這個拍點不用敲";
+    hitFeedback.removeAttribute("aria-label");
+    return;
+  }
+  const position = Math.round(elapsed / run.duration);
+  if (position !== run.status.position) run.status = { position, correct: new Set(), wrong: new Set() };
+  if (hit.result === "correct") run.status.correct.add(pad);
+  if (hit.result === "wrong-pad") run.status.wrong.add(pad);
+  const timing = hit.result === "early" ? `太早 ${Math.abs(hit.offsetMs)} ms`
+    : hit.result === "late" ? `太晚 ${hit.offsetMs} ms` : "";
+  renderStepStatus(hit.expected, run.status, timing);
+}
+
+const statusSymbols = { correct: "✓", pending: "–", wrong: "×" };
+const statusWords = { correct: "打對", pending: "還沒打對", wrong: "打錯" };
+
+// 同一拍的多顆 Pad 固定順序顯示，先打哪顆都不影響位置；顏色之外另有符號可辨識。
+function renderStepStatus(expected, status, timing) {
+  const chips = expected.map((number) => [number, status.correct.has(number) ? "correct" : "pending"]);
+  for (const number of status.wrong) chips.push([number, "wrong"]);
+  hitFeedback.replaceChildren(...chips.map(([number, state]) => {
+    const chip = document.createElement("span");
+    chip.className = `chip ${state}`;
+    chip.textContent = `${String(number).padStart(2, "0")} ${statusSymbols[state]}`;
+    return chip;
+  }));
+  if (timing) {
+    const note = document.createElement("span");
+    note.className = "chip-note";
+    note.textContent = timing;
+    hitFeedback.append(note);
+  }
+  hitFeedback.setAttribute("aria-label", chips
+    .map(([number, state]) => `Pad ${String(number).padStart(2, "0")} ${statusWords[state]}`)
+    .join("，") + (timing ? `，${timing}` : ""));
 }
 
 function stopRun() {

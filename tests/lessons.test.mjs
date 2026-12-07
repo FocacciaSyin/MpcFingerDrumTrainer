@@ -3,16 +3,18 @@ import { integrationLessons, machineControls, practiceBlocks } from "../wwwroot/
 import { challengeSteps, createChallenge, getBar, judgeHit, lessons, sounds, weeks } from "../wwwroot/lessons.js";
 
 const pads = [1, 2, 5];
-assert.deepEqual(judgeHit(lessons[0], pads, 1, 0.1, 0.5), { result: "correct", offsetMs: 100 });
-assert.deepEqual(judgeHit(lessons[0], pads, 2, 0.8, 0.5), { result: "correct", offsetMs: -200 });
-assert.deepEqual(judgeHit(lessons[0], pads, 2, 1.2, 0.5), { result: "correct", offsetMs: 200 });
-assert.deepEqual(judgeHit(lessons[0], pads, 2, 0.79, 0.5), { result: "early", offsetMs: -210 });
-assert.deepEqual(judgeHit(lessons[0], pads, 2, 1.21, 0.5), { result: "late", offsetMs: 210 });
-assert.equal(judgeHit(lessons[0], pads, 1, -0.18, 0.5).result, "correct");
+assert.deepEqual(judgeHit(lessons[0], pads, 1, 0.1, 0.5), { result: "correct", offsetMs: 100, expected: [1] });
+assert.deepEqual(judgeHit(lessons[0], pads, 2, 0.8, 0.5), { result: "correct", offsetMs: -200, expected: [2] });
+assert.deepEqual(judgeHit(lessons[0], pads, 2, 1.2, 0.5), { result: "correct", offsetMs: 200, expected: [2] });
+assert.deepEqual(judgeHit(lessons[0], pads, 2, 0.79, 0.5), { result: "early", offsetMs: -210, expected: [2] });
+assert.deepEqual(judgeHit(lessons[0], pads, 2, 1.21, 0.5), { result: "late", offsetMs: 210, expected: [2] });
+assert.deepEqual(judgeHit(lessons[0], pads, 1, -0.18, 0.5), { result: "correct", offsetMs: -180, expected: [1] });
 assert.equal(judgeHit(lessons[4], pads, 5, 0.106, 30 / 140).result, "late");
+// 同一拍要多打一顆時，判定結果要帶回整拍應打的 Pad，畫面才能顯示還差哪一顆。
+assert.deepEqual(judgeHit(lessons[4], pads, 5, 0.106, 30 / 140).expected, [1, 5]);
 assert.deepEqual(judgeHit(lessons[0], pads, 2, 0.05, 0.5), { result: "wrong-pad", expected: [1] });
 assert.deepEqual(judgeHit(lessons[0], pads, 1, 0.5, 0.5), { result: "rest", expected: [] });
-assert.equal(judgeHit(lessons[4], pads, 5, 0, 0.5).result, "correct");
+assert.deepEqual(judgeHit(lessons[4], pads, 5, 0, 0.5).expected, [1, 5]);
 assert.equal(judgeHit(lessons[10], pads, 2, 15.5, 0.5).result, "correct");
 
 const challenge = createChallenge({ beat: ["0", "2", ""], fill: ["0", "26", ""] });

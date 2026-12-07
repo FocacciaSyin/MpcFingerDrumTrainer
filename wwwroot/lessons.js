@@ -75,5 +75,5 @@ export function judgeHit(lesson, padMap, pad, elapsed, stepDuration) {
   // 快速曲目仍保留相鄰拍點的界線。
   const tolerance = Math.min(200, stepDuration * 490);
   const result = offsetMs < -tolerance ? "early" : offsetMs > tolerance ? "late" : "correct";
-  return { result, offsetMs };
+  return { result, offsetMs, expected };
 }

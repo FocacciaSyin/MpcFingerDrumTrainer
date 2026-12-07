@@ -133,7 +133,18 @@ progress { display: block; width: 100%; height: 8px; margin: 12px 0; accent-colo
 #instruction { margin-top: 8px; }
 .challenge { margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: #f5f4ee; }
 .challenge h2 { margin-bottom: 4px; font-size: 1rem; }
-#hit-feedback { margin-block: 14px 8px; padding-inline: 4px; line-height: 1.5; }
+#hit-feedback { margin-block: 14px 8px; padding-inline: 4px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* 跟打結果用液晶面板配色的狀態格；✓／–／× 除了顏色也能辨識。 */
+#hit-feedback .chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px;
+  border: 1px solid #3a4f4c; border-radius: 4px;
+  background: #19282a; color: #a0d5ca;
+  font: 700 .82rem var(--mono); letter-spacing: .04em;
+}
+#hit-feedback .chip.correct { color: #9beacd; border-color: #4b8f78; }
+#hit-feedback .chip.pending { color: #7e9a94; }
+#hit-feedback .chip.wrong { color: #ff9a90; border-color: #8f5148; }
+#hit-feedback .chip-note { color: var(--muted); font-size: .8rem; }
 #challenge-result { color: #35644b; font-weight: 800; }
 #challenge-next { min-height: 44px; margin-top: 6px; padding: 6px 12px; border: 0; border-radius: 5px; background: #35644b; color: white; font-weight: 700; }
 .complete { font-weight: 700; }
