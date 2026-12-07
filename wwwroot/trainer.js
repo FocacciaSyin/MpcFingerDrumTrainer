@@ -145,7 +145,7 @@ selects.forEach((select, index) => {
     }
     padMap[index] = newPad;
     renderPads();
-    if (run) showStep(run, run.visibleStep);
+    if (run) showPadCues(run, run.cuePosition);
     save();
   });
 });
@@ -203,6 +203,15 @@ function playSound(soundIndex, time, output) {
   playDrumSound(audio, soundBank, soundIndex, time, output);
 }
 
+function showPadCues(state, position) {
+  const bar = position >= 8 ? getBar(state.lesson, Math.floor((position - 8) / 8)) : null;
+  const step = position % 8;
+  const pads = byId("pads").children;
+  for (const [soundIndex, padNumber] of padMap.entries()) {
+    pads[padNumbers.indexOf(padNumber)].classList.toggle("hit", bar !== null && bar[soundIndex].includes(step));
+  }
+}
+
 function showStep(state, position) {
   const countIn = position < 8;
   const step = position < 0 ? -1 : position % 8;
@@ -210,10 +219,6 @@ function showStep(state, position) {
   const bar = getBar(state.lesson, measure);
   for (const [index, cell] of [...stepStrip.children].entries()) {
     cell.classList.toggle("current", index === step);
-  }
-  const pads = byId("pads").children;
-  for (const [soundIndex, padNumber] of padMap.entries()) {
-    pads[padNumbers.indexOf(padNumber)].classList.toggle("hit", !countIn && bar[soundIndex].includes(step));
   }
   const tables = byId("notation").querySelectorAll("table");
   for (const [index, table] of tables.entries()) {
@@ -234,9 +239,11 @@ function startRun(focusStop) {
   clickOutput.connect(output);
   const state = {
     lesson: lessons[current], output, clickOutput, start: audio.currentTime + 0.06,
-    duration: 30 / tempo.valueAsNumber, next: 0, visibleStep: -1,
+    duration: 30 / tempo.valueAsNumber, next: 0, visibleStep: -1, cuePosition: -1,
     challenge: createChallenge(lessons[current]),
   };
+  // 每個拍點只亮前半拍或 150 ms，連打同一顆 Pad 時也能分辨。
+  const cueDuration = Math.min(state.duration / 2, 0.15);
   run = state;
   diagnostics.record("play", {
     lesson: current + 1, bpm: tempo.valueAsNumber, demo: byId("demo").checked, metronome: metronome.checked,
@@ -265,7 +272,13 @@ function startRun(focusStop) {
     }
   };
   const draw = () => {
-    const position = Math.floor((audio.currentTime - state.start) / state.duration);
+    const elapsed = audio.currentTime - state.start;
+    const position = Math.floor(elapsed / state.duration);
+    const cuePosition = position >= 8 && elapsed - position * state.duration < cueDuration ? position : -1;
+    if (cuePosition !== state.cuePosition) {
+      state.cuePosition = cuePosition;
+      showPadCues(state, cuePosition);
+    }
     if (position !== state.visibleStep) {
       const result = !completed.has(current) && state.challenge.finish(position - 8);
       if (result) {
@@ -322,6 +335,7 @@ function stopRun() {
     clearInterval(run.timer);
     cancelAnimationFrame(run.frame);
     run.output.disconnect();
+    showPadCues(run, -1);
     showStep(run, -1);
     run = undefined;
     if (!completed.has(current)) {
