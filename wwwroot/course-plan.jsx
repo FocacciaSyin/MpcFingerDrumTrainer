@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { integrationLessons, practiceBlocks } from "./course-plan.js";
+import { padNumbers } from "./lessons.js";
 import "./style.css";
 
 const storageKey = "mpc-learn-v1";
@@ -16,6 +17,51 @@ function readProgress() {
     // 讀不到就從第一堂第一步開始。
   }
   return { step: 0, done: [] };
+}
+
+// 機身示意圖：紅色的鍵就是這一步要按的位置。
+function Machine({ lesson, step }) {
+  const current = lesson.steps[step];
+  const lit = new Set(current.targets);
+  const key = (id, label, className = "") =>
+    <span key={id} className={`mp-key ${className} ${lit.has(id) ? "is-lit" : ""}`}>{label}</span>;
+
+  return (
+    <figure className="mp">
+      <div className="mp-head">
+        <span className="mp-brand">MPC <em>sample</em></span>
+        <span className="mp-speaker" aria-hidden="true" />
+      </div>
+      <div className="mp-screen" aria-hidden="true">
+        <span>{lesson.title}</span>
+        <strong>{current.press}</strong>
+      </div>
+      <div className="mp-row">
+        {["B1", "B2", "B3"].map((label) => key(label.toLowerCase(), label))}
+      </div>
+      <div className="mp-row">
+        {["K1", "K2", "K3"].map((label) => key(label.toLowerCase(), label, "mp-knob"))}
+      </div>
+      <div className="mp-pads">
+        {padNumbers.map((number) => (
+          <span key={number}
+            className={`mp-pad ${lit.has("pads") || lit.has(`pad-${number}`) ? "is-lit" : ""}`}>
+            {number}
+          </span>
+        ))}
+      </div>
+      <div className="mp-row">
+        {key("sample", "SAMPLE")}{key("seq", "SEQ")}{key("pad-bank", "BANK")}
+      </div>
+      <div className="mp-row">
+        {key("seq-record", "REC")}{key("play", "PLAY", "mp-play")}{key("stop", "STOP")}
+      </div>
+      <div className="mp-foot">
+        {key("shift", "SHIFT")}{key("erase", "ERASE")}{key("encoder", "ENCODER")}{key("power", "POWER")}
+      </div>
+      <figcaption>紅色的位置就是這一步要按的鍵。</figcaption>
+    </figure>
+  );
 }
 
 function Teaches() {
@@ -67,7 +113,9 @@ function Teaches() {
         ))}
       </nav>
 
-      <section className="learn-card" aria-live="polite" aria-label="目前步驟">
+      <section className="learn-stage">
+        <Machine lesson={lesson} step={step} />
+        <div className="learn-card" aria-live="polite" aria-label="目前步驟">
         <p className="eyebrow">
           整合練習 {String(lessonIndex + 1).padStart(2, "0")} ・ 第 {step + 1} / {lesson.steps.length} 步
         </p>
@@ -93,6 +141,7 @@ function Teaches() {
           已完成 {taught.filter(({ id }) => done.has(id)).length} / {taught.length} 堂
           {"・"}<a href="./index.html">回手指鼓練習</a>
         </p>
+        </div>
       </section>
 
       <section className="learn-blocks" aria-label="分塊練習">

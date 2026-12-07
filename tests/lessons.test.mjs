@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { integrationLessons, practiceBlocks } from "../wwwroot/course-plan.js";
+import { integrationLessons, machineControls, practiceBlocks } from "../wwwroot/course-plan.js";
 import { challengeSteps, createChallenge, getBar, judgeHit, lessons, sounds, weeks } from "../wwwroot/lessons.js";
 
 const pads = [1, 2, 5];
@@ -50,6 +50,14 @@ for (const lesson of integrationLessons) {
   assert.ok(lesson.steps.length >= 3);
   assert.ok(lesson.steps.every(({ press, expect }) => press && expect));
   assert.match(lesson.video, /^https:\/\//);
+}
+
+// 機身示意圖只認得 machineControls 內的 id，避免步驟標到不存在的按鍵。
+for (const lesson of integrationLessons) {
+  for (const { targets } of lesson.steps) {
+    assert.ok(Array.isArray(targets) && targets.length, `${lesson.id} 步驟缺少 targets`);
+    assert.ok(targets.every((id) => machineControls.includes(id)), `${lesson.id} 標到未知控制項`);
+  }
 }
 assert.equal(new Set(practiceBlocks.map(({ id }) => id)).size, practiceBlocks.length);
 for (const block of practiceBlocks) {
