@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { integrationLessons, practiceBlocks } from "../wwwroot/course-plan.js";
 import { challengeSteps, createChallenge, getBar, judgeHit, lessons, sounds, weeks } from "../wwwroot/lessons.js";
 
 const pads = [1, 2, 5];
@@ -39,4 +40,20 @@ for (const lesson of lessons) {
   const twoRounds = Array.from({ length: 8 }, (_, index) => getBar(lesson, index));
   assert.deepEqual(twoRounds, Array.from({ length: 8 }, (_, index) =>
     lesson.fill && (index === 3 || index === 7) ? lesson.fill : lesson.beat));
+}
+
+// 課綱資料：每堂都有可照做的按鍵步驟與過關條件，分塊練習各有三個難度。
+assert.equal(new Set(integrationLessons.map(({ id }) => id)).size, integrationLessons.length);
+for (const lesson of integrationLessons) {
+  assert.match(lesson.id, /^i\d\d$/);
+  assert.ok(lesson.title && lesson.goal && lesson.check);
+  assert.ok(lesson.steps.length >= 3);
+  assert.ok(lesson.steps.every(({ press, expect }) => press && expect));
+  assert.match(lesson.video, /^https:\/\//);
+}
+assert.equal(new Set(practiceBlocks.map(({ id }) => id)).size, practiceBlocks.length);
+for (const block of practiceBlocks) {
+  assert.ok(block.title);
+  assert.equal(block.levels.length, 3);
+  assert.ok(block.levels.every(Boolean));
 }

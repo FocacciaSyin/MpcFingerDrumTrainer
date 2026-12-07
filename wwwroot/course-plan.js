@@ -1,0 +1,145 @@
+// MPC Sample 實機課綱。網站尚未使用，先固定資料格式，之後接介面時直接讀取。
+// 每堂固定三段：按哪顆鍵（press）、照著做會看到什麼（expect）、怎麼算過關（check）。
+
+export const integrationLessons = [
+  {
+    id: "i01",
+    title: "第一次操作",
+    goal: "知道開機後怎麼播放、停止、敲 Pad 聽音色。",
+    steps: [
+      { press: "PLAY", expect: "內建 Demo 專案開始播放。" },
+      { press: "STOP", expect: "播放停下，畫面停在第 1 拍。" },
+      { press: "SAMPLE", expect: "進入 Sample Mode，敲 Pad 會發出對應音色。" },
+      { press: "PAD BANK", expect: "Bank 從 A 依序換到 H，同一顆 Pad 換成另一組音色。" },
+    ],
+    check: "不看筆記也能播出 Demo、停下來，並敲出四顆不同音色。",
+    video: "https://www.youtube.com/watch?v=Q3DzJ2t6p68",
+  },
+  {
+    id: "i02",
+    title: "換音色與存檔",
+    goal: "能換鼓組、另存專案，重開後找回同一份作品。",
+    steps: [
+      { press: "SHIFT + PAD 16 – PROJECT", expect: "開啟 Project 選單，看到 Load Project、Save Project、New Project。" },
+      { press: "Load Project → Kits", expect: "選一組 Kit，按 B3 Load Kit 只換鼓組；按 ENCODER 會連四段預設 Sequence 一起載入。" },
+      { press: "敲幾顆 Pad", expect: "每顆 Pad 都換成新鼓組的音色。" },
+      { press: "SHIFT + PAD 16 → Save Project", expect: "轉 ENCODER 輸入名稱，按 B3 Do It! 完成另存。" },
+      { press: "關機再開", expect: "專案自動回到上次狀態；在 Project → User 也找得到剛才另存的名稱。" },
+    ],
+    check: "重開機後能自己找到並載入剛才存的專案。",
+    video: "https://www.youtube.com/playlist?list=PLyawkFIWnO1N7khexebKN0vxrlPsi3MsF",
+  },
+  {
+    id: "i03",
+    title: "錄製與變奏",
+    goal: "錄一段四小節，複製成 A、B 兩段。",
+    steps: [
+      { press: "SEQ", expect: "進入 Sequence Mode，螢幕顯示 Sequence 名稱、速度與小節數。" },
+      { press: "K1 轉到 4 Bars，B1 設 BPM", expect: "螢幕顯示 4 Bars 與你要的速度。" },
+      { press: "SHIFT + PAD 4 – COUNT-IN", expect: "1234 圖示變紅，表示錄音前會先數一小節。" },
+      { press: "SEQ RECORD → PLAY", expect: "四拍預備後開始錄；敲 Pad 會被記下，播完自動進入疊錄。" },
+      { press: "選好 A 段 → SHIFT + ERASE（COPY）→ 按目的 Pad", expect: "B 段拿到一份相同的內容。" },
+      { press: "在 B 段只改一處，例如 4-and 補一下小鼓", expect: "A、B 交替播放時聽得出差異。" },
+    ],
+    check: "A、B 兩段來回播放，你能指出自己改了哪一下。",
+    video: "https://www.youtube.com/watch?v=1vMGz735pe8",
+  },
+  {
+    id: "i04",
+    title: "取樣與修剪",
+    goal: "錄一聲拍手，修掉開頭空白，放到 Pad。",
+    steps: [
+      { press: "SAMPLE RECORD → K1 選 Mic", expect: "對著內建麥克風講話，螢幕看到輸入音量跳動。" },
+      { press: "拍一下手 → STOP", expect: "錄到一段帶前後空白的波形，並被指定到一顆 Pad。" },
+      { press: "SHIFT + PAD 13 – TRIM SAMPLE", expect: "起點前與終點後的空白被移除。" },
+      { press: "敲那顆 Pad", expect: "聲音立刻出來，結尾沒有多餘空白。" },
+    ],
+    check: "新錄的拍手聲一敲就響，結尾沒有多餘空白。",
+    video: "https://www.youtube.com/playlist?list=PLyawkFIWnO1N7khexebKN0vxrlPsi3MsF",
+  },
+  {
+    id: "i05",
+    title: "切歌與重組",
+    goal: "把一段短旋律切成四片，換順序彈出自己的版本。",
+    steps: [
+      { press: "載入一段含旋律的 Sample", expect: "整段聲音放在一顆 Pad 上。" },
+      { press: "選那顆 Pad → CHOP", expect: "Sample 依切片類型自動切開，每顆 Pad 對應一片。" },
+      { press: "逐一試聽 → 修切點", expect: "每片結尾不拖到下一個音。" },
+      { press: "照 1–3–2–4 的順序敲，再 REC 成 Sequence", expect: "播放時是新的旋律，不是原本順序。" },
+    ],
+    check: "你能指出哪一片換過位置，並說出改成什麼順序。",
+    video: "https://www.youtube.com/playlist?list=PLyawkFIWnO1N7khexebKN0vxrlPsi3MsF",
+  },
+  {
+    id: "i06",
+    title: "組歌與匯出",
+    goal: "用 Song Mode 把 A、B 段排成約 30 秒作品並匯出。",
+    steps: [
+      { press: "SHIFT + PAD 12 – SONG", expect: "開啟 Song Mode，看到可組合的 Sequence 清單。" },
+      { press: "依序插入 A、A、B、A", expect: "播放時段落照順序接起來，沒有中斷。" },
+      { press: "設定重複次數到約 30 秒", expect: "總長度符合目標，結尾不突然被切掉。" },
+      { press: "匯出成新的音檔", expect: "存出的檔案能在電腦或手機播放。" },
+    ],
+    check: "匯出的檔案從頭聽到尾，段落順序和你排的一樣。",
+    video: "https://www.youtube.com/playlist?list=PLyawkFIWnO1N7khexebKN0vxrlPsi3MsF",
+  },
+];
+
+// 分塊練習：卡在哪個動作就回哪一塊重練，不必重跑整條整合練習。
+// levels 依序是入門、熟練、深入。
+export const practiceBlocks = [
+  {
+    id: "device",
+    title: "實機操作",
+    levels: [
+      "播放與停止，敲 Pad 聽每一顆音色。",
+      "分辨 SAMPLE 與 SEQ 兩個模式在做什麼。",
+      "換 Bank、換 Kit，另存專案後重開找回。",
+    ],
+  },
+  {
+    id: "fingers",
+    title: "手指鼓",
+    levels: [
+      "單手每拍一下，跟節拍器不搶拍。",
+      "雙手合奏：一手 Hi-hat、一手大鼓與小鼓。",
+      "反拍、重音與過門後的第 1 拍。",
+    ],
+  },
+  {
+    id: "record",
+    title: "錄製與編輯",
+    levels: [
+      "錄一段四小節，停下來能重播。",
+      "疊錄、復原，比較量化前後的差別。",
+      "複製出 A、B 兩種變奏，只改一處。",
+    ],
+  },
+  {
+    id: "sample",
+    title: "取樣與修剪",
+    levels: [
+      "錄一聲拍手，放到 Pad 上敲得出來。",
+      "修起點與終點，去掉多餘空白。",
+      "把一段聲音剪成能順暢循環的 Loop。",
+    ],
+  },
+  {
+    id: "chop",
+    title: "切歌與重組",
+    levels: [
+      "把一段旋律切成四片，逐一試聽。",
+      "修切點，讓每片結尾不拖音。",
+      "換順序彈出新旋律，再錄進 Sequence。",
+    ],
+  },
+  {
+    id: "arrange",
+    title: "組歌與匯出",
+    levels: [
+      "在 A、B 兩個 Sequence 之間切換播放。",
+      "設定重複次數，排出前奏、主段與結尾。",
+      "匯出成品，回聽段落順序與長度。",
+    ],
+  },
+];

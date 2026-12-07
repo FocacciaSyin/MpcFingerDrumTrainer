@@ -159,6 +159,7 @@ function PracticePage() {
         <p className="eyebrow">MUSIC WORKSTATION / 02</p>
         <h1>MPC 手指鼓練習站</h1>
         <p>聽節拍、看亮燈，在你的 MPC Sample 上跟著打。</p>
+        <p><a href="./learn.html">第一次操作機器？走「教學模式」→</a></p>
       </header>
       <div className="workspace">
         <Machine />

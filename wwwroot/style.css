@@ -185,6 +185,42 @@ body:has(.practice-focus) { overflow: hidden; }
 .practice-focus .challenge { border-inline-start: 3px solid var(--red); }
 .practice-focus #hit-feedback { margin-block: 8px 4px; }
 
+.learn-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.learn-nav button {
+  min-height: 44px; padding: 6px 12px; border: 1px solid #b9bab1; border-radius: 6px;
+  background: #f5f4ee; color: inherit;
+}
+.learn-nav button[aria-current="true"] { border-color: #d9a59d; background: #f5e6e1; color: #7f271f; font-weight: 700; }
+.learn-card {
+  padding: clamp(16px, 3vw, 24px); border: 2px solid #3b4a48; border-radius: 14px;
+  background: linear-gradient(160deg, #233936, #132826); color: #e8f3ef;
+}
+.learn-card .eyebrow { color: #a0d5ca; }
+.learn-card h2 { margin: 6px 0 8px; font-size: clamp(1.25rem, 3vw, 1.6rem); }
+.learn-goal { color: #cfe6df; line-height: 1.6; }
+.learn-press {
+  margin-top: 14px; padding: 12px; border: 1px solid #3b4a48; border-radius: 8px; background: #0e1c1a;
+  font: 700 clamp(1.05rem, 3.5vw, 1.45rem)/1.4 Consolas, monospace; letter-spacing: .02em;
+}
+.learn-expect { margin-top: 12px; line-height: 1.7; }
+.learn-check { margin-top: 12px; padding-top: 12px; border-top: 1px solid #3b4a48; line-height: 1.7; }
+.learn-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.learn-actions button {
+  min-height: 44px; padding: 8px 16px; border: 1px solid #b9bab1; border-radius: 6px;
+  background: #f5f4ee; color: #222321; font-weight: 700;
+}
+.learn-actions .primary { border-color: var(--red); background: var(--red); color: #fff; }
+.learn-progress { margin-top: 12px; color: #a0d5ca; font-size: .85rem; }
+.learn-progress a { color: inherit; }
+.learn-blocks { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 24px; }
+.learn-block { padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #f7f6f0; }
+.learn-block h2 { font-size: 1rem; }
+.learn-block ol { margin: 8px 0 0; padding-left: 20px; color: var(--muted); line-height: 1.6; }
+
+@media (max-width: 620px), (max-width: 960px) and (pointer: coarse) {
+  .learn-blocks { grid-template-columns: minmax(0, 1fr); }
+}
+
 @media (max-width: 620px), (max-width: 960px) and (pointer: coarse) {
   .practice-toolbar { display: flex; justify-content: end; margin-bottom: 8px; }
 }
