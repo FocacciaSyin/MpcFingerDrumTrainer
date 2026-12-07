@@ -1,0 +1,211 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 876" width="720" height="876" role="img" aria-labelledby="title">
+  <title id="title">MPC Sample 上面板零件圖</title>
+  <desc>依 Akai 官方手冊俯視線圖繪製。上方黑色區是螢幕和音量；中央是三顆旋鈕和十六顆 Pad；左側有模式鍵、SHIFT 和推桿，右側有取樣、錄製和播放控制。</desc>
+  <!-- 外框比例取自官方規格 19.4 × 23.6 cm；鍵位對照 Features 的上面板線圖。 -->
+  <defs>
+    <style>
+      #bank-indicators [data-active="true"] { fill: #fbfaf3; }
+      #meters [data-active="false"] { fill: #717476; }
+    </style>
+    <linearGradient id="body-tone" x2="0" y2="100%">
+      <stop stop-color="#f7f4e9"/><stop offset="1" stop-color="#ded9cc"/>
+    </linearGradient>
+    <linearGradient id="bezel-tone" x2="0" y2="100%">
+      <stop stop-color="#26282a"/><stop offset="1" stop-color="#141618"/>
+    </linearGradient>
+    <linearGradient id="pad-tone" x2="0" y2="100%">
+      <stop stop-color="#939796"/><stop offset="1" stop-color="#767b7b"/>
+    </linearGradient>
+    <linearGradient id="metal-tone" x2="0" y2="100%">
+      <stop stop-color="#f3f1e8"/><stop offset=".5" stop-color="#dadad2"/><stop offset="1" stop-color="#aaaead"/>
+    </linearGradient>
+    <pattern id="speaker-holes" width="7" height="6" patternUnits="userSpaceOnUse">
+      <rect width="7" height="6" fill="#555a5c"/>
+      <circle cx="1.75" cy="1.5" r="1.25" fill="#191c1e"/>
+      <circle cx="5.25" cy="4.5" r="1.25" fill="#191c1e"/>
+    </pattern>
+    <rect id="key-face" x=".75" y=".75" width="54.5" height="31.5" rx="5" fill="currentColor" stroke="#272b2c" stroke-width="1.5"/>
+    <rect id="transport-face" x=".75" y=".75" width="54.5" height="40.5" rx="5" fill="currentColor" stroke="#272b2c" stroke-width="1.5"/>
+    <rect id="soft-key-face" width="43" height="22" rx="4" fill="#4a5156" stroke="#171a1c"/>
+    <g id="knob-scale">
+      <path d="M-26 27a37 37 0 1 1 52 0" fill="none" stroke="#29323d" stroke-width="2"/>
+      <circle cx="-26" cy="27" r="3" fill="#29323d"/><circle cx="26" cy="27" r="3" fill="#29323d"/>
+    </g>
+    <g id="knob-cap">
+      <circle r="29" fill="url(#metal-tone)" stroke="#999e9b"/>
+      <circle r="21" fill="#6e777d" stroke="#f8f6ea" stroke-width="2"/>
+      <path d="M0-26v23" stroke="#faf9ee" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <rect id="pad-face" x=".75" y=".75" width="76.5" height="77.5" rx="6" fill="url(#pad-tone)" stroke="#313b48" stroke-width="1.5"/>
+  </defs>
+
+  <g id="case">
+    <rect x="1" y="1" width="718" height="874" rx="27" fill="url(#body-tone)" stroke="#535451" stroke-width="2"/>
+    <rect x="7" y="7" width="706" height="862" rx="22" fill="none" stroke="#fdfcf4" stroke-width="2"/>
+    <path d="M28 12h664a16 16 0 0 1 16 16v205H12V28a16 16 0 0 1 16-16Z" fill="url(#bezel-tone)" stroke="#37383a"/>
+    <path d="M13 244h694" stroke="#a5a39b"/>
+    <rect id="palm-rest" x="13" y="744" width="694" height="119" rx="17" fill="#7d8283" stroke="#555959" stroke-width="2"/>
+    <path d="M32 748h656" stroke="#9fa3a3" stroke-linecap="round"/>
+  </g>
+
+  <g font-family="Segoe UI,Arial,sans-serif" font-weight="700">
+    <g id="wordmarks" fill="#db393b">
+      <text x="40" y="55" font-family="Georgia,serif" font-size="33" letter-spacing="2">AKAI</text>
+      <text x="61" y="72" font-family="Georgia,serif" font-size="15" font-style="italic">professional</text>
+      <text x="686" y="50" font-size="23" letter-spacing="1" text-anchor="end">MPC SAMPLE</text>
+    </g>
+    <g id="main-volume" transform="translate(97 129)">
+      <use href="#knob-scale"/>
+      <use id="main-volume-cap" href="#knob-cap"/>
+      <text y="56" fill="#bfc4c6" text-anchor="middle" font-size="9">MAIN</text>
+      <text y="67" fill="#bfc4c6" text-anchor="middle" font-size="9">VOLUME</text>
+    </g>
+    <g id="bank-indicators" font-size="12" letter-spacing="4" fill="#858a8c">
+      <!-- 鎖定原圖的字元起點，避免拆成獨立元素後重新排字。 -->
+      <text y="126"><tspan id="bank-e" x="166">E</tspan><tspan id="bank-f" x="176.375">F</tspan><tspan id="bank-g" x="186.625">G</tspan><tspan id="bank-h" x="199.15625">H</tspan></text>
+      <text y="145"><tspan id="bank-a" x="166" data-active="true">A</tspan><tspan id="bank-b" x="178.4375">B</tspan><tspan id="bank-c" x="190.125">C</tspan><tspan id="bank-d" x="201.609375">D</tspan></text>
+    </g>
+    <g id="battery-indicator" fill="#75be65">
+      <rect x="171" y="196" width="19" height="8" rx="2"/><path d="M190 198h2v4h-2Z"/>
+    </g>
+    <g id="charging-indicator">
+      <rect x="201" y="196" width="19" height="8" rx="2" fill="#c3c8c7"/>
+      <path d="m212 196-5 5h4l-2 4 6-6h-4Z" fill="#25292a"/>
+    </g>
+    <g id="b1" transform="translate(275 29)"><title>B1</title><use href="#soft-key-face"/></g>
+    <g id="b2" transform="translate(337 29)"><title>B2</title><use href="#soft-key-face"/></g>
+    <g id="b3" transform="translate(399 29)"><title>B3</title><use href="#soft-key-face"/></g>
+    <g id="display">
+      <rect x="267" y="71" width="184" height="145" rx="3" fill="#0b0f12" stroke="#424649" stroke-width="2"/>
+      <rect x="274" y="78" width="48" height="13" rx="1" fill="#e5e8e3"/>
+      <g font-size="8" text-anchor="middle">
+        <text x="298" y="87" fill="#20272a">Trim</text>
+        <text x="359" y="87" fill="#e5e8e3">Tune</text>
+        <text x="421" y="87" fill="#e5e8e3">Filter</text>
+      </g>
+      <text x="276" y="107" font-size="9" fill="#f3cf62">A01</text>
+      <g fill="none" stroke-width="1">
+        <path d="M276 115h166v66H276Zm0 33h166" stroke="#41494e"/>
+        <path id="waveform" d="M277 132h5l2-4 3 8 3-18 3 28 3-19 3 7 4-2h5l2 3 4-12 3 18 4-14 3 6h7l3-3 4 7 3-18 4 26 4-21 3 10h6l3-4 3 7 4-16 4 21 4-17 4 9h7l3-2 4 5 4-10 4 11 3-5h8l4-3 3 15 4-25 3 22 4-8h4l3 2 4-4 3 2" stroke="#f1c44f"/>
+        <use href="#waveform" transform="translate(0 33)"/>
+        <path d="M280 115v66m158-66v66" stroke="#83c7dc"/>
+        <path d="M276 204h45m16 0h45m16 0h43" stroke="#8bc7da"/>
+      </g>
+      <g font-size="8" fill="#e5e8e3">
+        <text x="276" y="198">Start</text><text x="337" y="198">End</text><text x="398" y="198">Loop</text>
+      </g>
+    </g>
+    <g id="meters">
+      <!-- 每聲道由下往上編號 1–5；data-active 控制各段的亮滅。 -->
+      <g id="meter-left">
+        <rect id="meter-left-1" x="486" y="192" width="8" height="19" fill="#72b66b" data-active="true"/>
+        <rect id="meter-left-2" x="486" y="163" width="8" height="19" fill="#72b66b" data-active="true"/>
+        <rect id="meter-left-3" x="486" y="134" width="8" height="19" fill="#72b66b" data-active="true"/>
+        <rect id="meter-left-4" x="486" y="104" width="8" height="19" fill="#d6bd51" data-active="true"/>
+        <rect id="meter-left-5" x="486" y="74" width="8" height="19" fill="#db393b" data-active="false"/>
+      </g>
+      <g id="meter-right">
+        <rect id="meter-right-1" x="504" y="192" width="8" height="19" fill="#72b66b" data-active="true"/>
+        <rect id="meter-right-2" x="504" y="163" width="8" height="19" fill="#72b66b" data-active="true"/>
+        <rect id="meter-right-3" x="504" y="134" width="8" height="19" fill="#72b66b" data-active="true"/>
+        <rect id="meter-right-4" x="504" y="104" width="8" height="19" fill="#d6bd51" data-active="true"/>
+        <rect id="meter-right-5" x="504" y="74" width="8" height="19" fill="#db393b" data-active="false"/>
+      </g>
+    </g>
+    <rect id="speaker" x="549" y="69" width="126" height="130" rx="7" fill="url(#speaker-holes)" stroke="#85898b" stroke-width="2"/>
+
+    <g fill="#303237" font-size="9" text-anchor="middle">
+      <path d="M32 254h45m37 0h46m398 0h36m57 0h35M32 365h128m398 0h128" stroke="#686964"/>
+      <text x="96" y="257">MODE</text><text x="622" y="257">PAD PLAY</text>
+    </g>
+
+    <g fill="#fff" font-size="9" text-anchor="middle">
+      <g id="sample" transform="translate(32 261)" color="#606667"><use href="#key-face"/><text x="28" y="20">SAMPLE</text><text x="28" y="43" fill="#252932">INPUT CONFIG</text></g>
+      <g id="seq" transform="translate(104 261)" color="#606667"><use href="#key-face"/><text x="28" y="20">SEQ</text><text x="28" y="43" fill="#252932">STEP EDIT</text></g>
+      <g id="pad-fx" transform="translate(32 308)" color="#c94d1b"><use href="#key-face"/><text x="28" y="20">PAD FX</text><text x="28" y="43" fill="#252932">FLEX BEAT</text></g>
+      <g id="knob-fx" transform="translate(104 308)" color="#c94d1b"><use href="#key-face"/><text x="28" y="20">KNOB FX</text><text x="28" y="43" fill="#252932">FX SELECT</text></g>
+      <g id="shift" transform="translate(31 373)" color="#606667">
+        <rect width="58" height="51" rx="6" fill="#242d3c"/>
+        <use href="#key-face" x="1" y="1"/><text x="29" y="47">SHIFT</text>
+      </g>
+      <g id="pad-bank" transform="translate(104 373)" color="#606667"><use href="#key-face"/><text x="28" y="14">PAD<tspan x="28" dy="10">BANK</tspan></text></g>
+      <g id="erase" transform="translate(32 686)" color="#606667"><use href="#key-face"/><text x="28" y="20">ERASE</text><text x="28" y="43" fill="#252932">COPY</text></g>
+      <g id="note-repeat" transform="translate(104 686)" color="#606667"><use href="#key-face"/><text x="28" y="14">NOTE<tspan x="28" dy="10">REPEAT</tspan></text><text x="28" y="43" fill="#252932">TRIPLET</text></g>
+
+      <g id="chop" transform="translate(558 261)" color="#006f9b"><use href="#key-face"/><text x="28" y="20">CHOP</text><text x="28" y="43" fill="#252932">NOTE ON</text></g>
+      <g id="mute" transform="translate(630 261)" color="#006f9b"><use href="#key-face"/><text x="28" y="20">MUTE</text><text x="28" y="43" fill="#252932">UNMUTE ALL</text></g>
+      <g id="loop" transform="translate(558 308)" color="#006f9b"><use href="#key-face"/><text x="28" y="20">LOOP</text><text x="28" y="43" fill="#252932">REVERSE</text></g>
+      <g id="sixteen-levels" transform="translate(630 308)" color="#006f9b"><use href="#key-face"/><text x="28" y="14">16<tspan x="28" dy="10">LEVELS</tspan></text><text x="28" y="43" fill="#252932">TYPE</text></g>
+      <g id="sample-select" transform="translate(558 373)" color="#606667"><use href="#key-face"/><text x="28" y="14">SAMPLE<tspan x="28" dy="10">SELECT</tspan></text><text x="28" y="43" fill="#252932">SAVE SAMPLE</text></g>
+      <g id="tap-tempo" transform="translate(630 373)" color="#606667"><use href="#key-face"/><text x="28" y="14">TAP<tspan x="28" dy="10">TEMPO</tspan></text><text x="28" y="43" fill="#252932">METRO</text></g>
+      <g id="minus" transform="translate(558 558)" color="#606667"><use href="#key-face"/><text x="28" y="22" font-size="16">−</text><text x="28" y="43" fill="#252932">UNDO</text></g>
+      <g id="plus" transform="translate(630 558)" color="#606667"><use href="#key-face"/><text x="28" y="22" font-size="16">+</text><text x="28" y="43" fill="#252932">REDO</text></g>
+      <g id="sample-record" transform="translate(558 619)" color="#606667">
+        <use href="#transport-face"/><text x="28" y="15">SAMPLE<tspan x="28" dy="10">RECORD</tspan></text>
+        <rect x="6" y="30" width="44" height="6" rx="1.5" fill="#bc2541"/><text x="28" y="52" fill="#252932">RECALL</text>
+      </g>
+      <g id="seq-record" transform="translate(630 619)" color="#606667">
+        <use href="#transport-face"/><text x="28" y="15">SEQ<tspan x="28" dy="10">RECORD</tspan></text>
+        <rect x="6" y="30" width="44" height="6" rx="1.5" fill="#bc2541"/><text x="28" y="52" fill="#252932">RECALL</text>
+      </g>
+      <g id="stop" transform="translate(558 677)" color="#606667">
+        <title>STOP</title><use href="#transport-face"/>
+        <rect x="21" y="9" width="14" height="14" rx="1" fill="#f2f2ec"/><rect x="6" y="30" width="44" height="6" rx="1.5" fill="#e6e5de"/>
+      </g>
+      <g id="play" transform="translate(630 677)" color="#606667">
+        <title>PLAY</title><use href="#transport-face"/>
+        <path d="m23 8 13 8-13 8Z" fill="#f2f2ec"/><rect x="6" y="30" width="44" height="6" rx="1.5" fill="#659d50"/>
+        <text x="28" y="52" fill="#252932">CONTINUE</text>
+      </g>
+    </g>
+
+    <g fill="#252932" font-size="11" text-anchor="middle">
+      <g id="k1" transform="translate(225 296)"><use href="#knob-scale"/><use id="k1-cap" href="#knob-cap"/><text y="51">K1</text></g>
+      <g id="k2" transform="translate(360 296)"><use href="#knob-scale"/><use id="k2-cap" href="#knob-cap"/><text y="51">K2</text></g>
+      <g id="k3" transform="translate(493 296)"><use href="#knob-scale"/><use id="k3-cap" href="#knob-cap"/><text y="51">K3</text></g>
+    </g>
+    <g id="fader">
+      <title>Fader 推桿</title>
+      <rect x="72" y="446" width="48" height="196" rx="7" fill="#cfcec4" stroke="#737574"/>
+      <rect x="87" y="470" width="18" height="148" rx="1" fill="#212426"/>
+      <g id="fader-thumb">
+        <rect x="77" y="505" width="38" height="77" rx="6" fill="url(#metal-tone)" stroke="#4d5353" stroke-width="2"/>
+        <path d="M81 513h30m-30 5h30m-33 26h36m-33 26h30m-30 5h30" stroke="#606666"/>
+      </g>
+      <rect x="130" y="540" width="19" height="8" rx="2" fill="#a886b1" stroke="#66586a"/>
+    </g>
+    <g id="encoder" transform="translate(621 495)">
+      <title>ENCODER</title>
+      <circle r="43" fill="#a8aaa4" stroke="#373b3d" stroke-width="1.5"/>
+      <g id="encoder-cap">
+        <circle r="38" fill="none" stroke="#5a5f5f" stroke-width="4" stroke-dasharray="1 3"/>
+        <circle r="33" fill="url(#metal-tone)" stroke="#f4f3eb" stroke-width="2"/>
+      </g>
+    </g>
+    <g id="microphone" transform="translate(681 449)" fill="#333639">
+      <title>內建麥克風</title>
+      <circle cx="-4" cy="-5" r="2.3"/><circle cx="4" cy="-5" r="2.3"/><circle cx="-4" cy="2" r="2.3"/><circle cx="4" cy="2" r="2.3"/>
+      <path d="M-8-10q8-6 16 0m-10 15a3 3 0 0 0 6 0M-11 4a11 11 0 0 0 22 0M0 15v4m-5 0h10" fill="none" stroke="#333639" stroke-width="2" stroke-linecap="round"/>
+    </g>
+
+    <g id="pads" fill="#f0eee7" font-size="8.5">
+      <rect x="178" y="354" width="362" height="383" rx="2" fill="#202b3b"/>
+      <g id="pad-13" transform="translate(186 362)"><use href="#pad-face"/><text y="89">13<tspan x="77" text-anchor="end">TRIM SAMPLE</tspan></text></g>
+      <g id="pad-14" transform="translate(275 362)"><use href="#pad-face"/><text y="89">14<tspan x="77" text-anchor="end">TIME CORRECT</tspan></text></g>
+      <g id="pad-15" transform="translate(365 362)"><use href="#pad-face"/><text y="89">15<tspan x="77" text-anchor="end">WARP</tspan></text></g>
+      <g id="pad-16" transform="translate(455 362)"><use href="#pad-face"/><text y="89">16<tspan x="77" text-anchor="end">PROJECT</tspan></text></g>
+      <g id="pad-9" transform="translate(186 455)"><use href="#pad-face"/><text y="89">9<tspan x="77" text-anchor="end">FADER</tspan></text></g>
+      <g id="pad-10" transform="translate(275 455)"><use href="#pad-face"/><text y="89">10<tspan x="77" text-anchor="end">REC QUANTIZE</tspan></text></g>
+      <g id="pad-11" transform="translate(365 455)"><use href="#pad-face"/><text y="89">11<tspan x="77" text-anchor="end">RESAMPLE</tspan></text></g>
+      <g id="pad-12" transform="translate(455 455)"><use href="#pad-face"/><text y="89">12<tspan x="77" text-anchor="end">SONG</tspan></text></g>
+      <g id="pad-5" transform="translate(186 548)"><use href="#pad-face"/><text y="89">5<tspan x="77" text-anchor="end">COMPRESSOR</tspan></text></g>
+      <g id="pad-6" transform="translate(275 548)"><use href="#pad-face"/><text y="89">6<tspan x="77" text-anchor="end">HALF SPEED</tspan></text></g>
+      <g id="pad-7" transform="translate(365 548)"><use href="#pad-face"/><text y="89">7<tspan x="77" text-anchor="end">DOUBLE SPEED</tspan></text></g>
+      <g id="pad-8" transform="translate(455 548)"><use href="#pad-face"/><text y="89">8<tspan x="77" text-anchor="end">MIDI CONFIG</tspan></text></g>
+      <g id="pad-1" transform="translate(186 641)"><use href="#pad-face"/><text y="89">1<tspan x="77" text-anchor="end">FULL LEVEL</tspan></text></g>
+      <g id="pad-2" transform="translate(275 641)"><use href="#pad-face"/><text y="89">2<tspan x="77" text-anchor="end">HALF SEQ</tspan></text></g>
+      <g id="pad-3" transform="translate(365 641)"><use href="#pad-face"/><text y="89">3<tspan x="77" text-anchor="end">DOUBLE SEQ</tspan></text></g>
+      <g id="pad-4" transform="translate(455 641)"><use href="#pad-face"/><text y="89">4<tspan x="77" text-anchor="end">COUNT-IN</tspan></text></g>
+    </g>
+  </g>
+</svg>

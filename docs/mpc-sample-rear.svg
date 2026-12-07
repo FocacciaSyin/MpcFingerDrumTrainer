@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 240" width="720" height="240" role="img" aria-labelledby="rear-title">
+  <title id="rear-title">MPC Sample 背面端子與左側記憶卡槽</title>
+  <desc>從背面看，左到右是耳機、同步輸出、MIDI 輸出與輸入、左右聲道輸出與輸入、錄音增益、USB-C 和電源。下方另畫左側的 microSD 槽。</desc>
+  <!-- 背面端子的排列依官方 Features 背視線圖；microSD 獨立畫在左側視圖。 -->
+  <defs>
+    <linearGradient id="rear-tone" x2="0" y2="100%">
+      <stop stop-color="#f7f4e9"/><stop offset="1" stop-color="#d9d6ca"/>
+    </linearGradient>
+    <g id="jack-small">
+      <circle r="14" fill="#bbc0be" stroke="#292d30" stroke-width="2"/>
+      <circle r="10" fill="#171b1e" stroke="#767d7e" stroke-width="2"/>
+      <circle r="5" fill="#0c1013"/>
+    </g>
+    <g id="jack-large">
+      <circle r="18" fill="#bbc0be" stroke="#292d30" stroke-width="2"/>
+      <circle r="13" fill="#14191d" stroke="#7a8081" stroke-width="2"/>
+    </g>
+  </defs>
+  <g id="rear-case">
+    <path d="M19 2h682a17 17 0 0 1 17 17v129l-23 18H27L2 148V19A17 17 0 0 1 19 2Z" fill="url(#rear-tone)" stroke="#444747" stroke-width="2"/>
+    <path d="M3 148h714l-22 18H27Z" fill="#777d7d" stroke="#444747" stroke-width="2"/>
+    <rect x="26" y="58" width="668" height="80" rx="9" fill="#d1cec3" stroke="#4a4c4a" stroke-width="2"/>
+    <path d="M33 62h654" stroke="#eeeae0"/>
+  </g>
+  <g font-family="Segoe UI,Arial,sans-serif" font-weight="700">
+    <text x="35" y="33" fill="#ac2530" font-family="Georgia,serif" font-size="23" letter-spacing="1.6">AKAI</text>
+    <text x="686" y="33" fill="#ac2530" font-size="22" letter-spacing="1" text-anchor="end">MPC SAMPLE</text>
+    <g fill="#8e2630" font-size="9.5" text-anchor="middle">
+      <g id="phones" transform="translate(62 102)"><text y="-49">PHONES</text><use href="#jack-small"/></g>
+      <g id="sync-out" transform="translate(106 102)"><text y="-60">SYNC</text><text y="-49">OUT</text><use href="#jack-small"/></g>
+      <text x="173" y="42">MIDI</text>
+      <g id="midi-out" transform="translate(151 102)"><text y="-49">OUT</text><use href="#jack-small"/></g>
+      <g id="midi-in" transform="translate(195 102)"><text y="-49">IN</text><use href="#jack-small"/></g>
+      <text x="282" y="42">AUDIO OUT</text>
+      <g id="audio-out-right" transform="translate(251 102)"><text y="-49">2/R</text><use href="#jack-large"/></g>
+      <g id="audio-out-left" transform="translate(313 102)"><text y="-49">1/L</text><use href="#jack-large"/></g>
+      <text x="420" y="42">AUDIO IN</text>
+      <g id="audio-in-right" transform="translate(389 102)"><text y="-49">2/R</text><use href="#jack-large"/></g>
+      <g id="audio-in-left" transform="translate(451 102)"><text y="-49">1/L</text><use href="#jack-large"/></g>
+      <g id="rec-gain" transform="translate(518 102)">
+        <text y="-49">REC GAIN</text>
+        <g id="rec-gain-cap">
+          <circle r="22" fill="#292e30" stroke="#171a1c" stroke-width="2"/>
+          <circle r="17" fill="none" stroke="#5c6567"/><path d="M0-18v14" stroke="#f6f5eb" stroke-width="2.5" stroke-linecap="round"/>
+        </g>
+      </g>
+      <g id="usb-c" transform="translate(584 102)">
+        <text y="-49">USB</text><rect x="-18" y="-7" width="36" height="14" rx="6" fill="#1c2225" stroke="#454c4f" stroke-width="2"/>
+        <path d="M-11 0h22" stroke="#aaaead" stroke-width="2" stroke-linecap="round"/>
+      </g>
+      <g id="power" transform="translate(644 104)">
+        <text y="-51">POWER</text><circle r="24" fill="#aaaead" stroke="#323636" stroke-width="2"/>
+        <circle r="18" fill="#202528" stroke="#14191c" stroke-width="2"/>
+        <path d="M0-8v7m-5-4a7 7 0 1 0 10 0" stroke="#e1e4df" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      </g>
+    </g>
+    <g id="left-side">
+      <text x="6" y="194" fill="#434745" font-size="12">左側・卡槽位置示意</text>
+      <rect x="3" y="202" width="714" height="36" rx="8" fill="url(#rear-tone)" stroke="#585a57" stroke-width="2"/>
+      <g id="micro-sd">
+        <rect x="624" y="215" width="59" height="6" rx="2" fill="#22272b" stroke="#596065"/>
+        <text x="613" y="222" fill="#444847" font-size="10" text-anchor="end">microSD</text>
+      </g>
+    </g>
+  </g>
+</svg>
