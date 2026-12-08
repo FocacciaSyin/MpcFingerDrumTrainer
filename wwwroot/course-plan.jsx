@@ -98,7 +98,7 @@ function Machine({ targets, bank, onBankChange }) {
   }
 
   return (
-    <div>
+    <>
       <div className="learn-actions learn-panel-actions">
         <label>
           {t("panelBank")}{" "}
@@ -114,7 +114,7 @@ function Machine({ targets, bank, onBankChange }) {
         {showRear && <div dangerouslySetInnerHTML={rearMarkup} />}
         <figcaption>{t("highlightHint")}</figcaption>
       </figure>
-    </div>
+    </>
   );
 }
 

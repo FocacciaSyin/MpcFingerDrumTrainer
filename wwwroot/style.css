@@ -234,7 +234,8 @@ body:has(.practice-focus) { overflow: hidden; }
 .practice-focus .challenge { border-inline-start: 3px solid var(--red); }
 .practice-focus #hit-feedback { margin-block: 8px 4px; }
 
-.learn-stage { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; }
+.learn-stage { display: grid; gap: 8px 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; }
+.learn-stage > .learn-panel-actions, .learn-stage > [role="status"] { grid-column: 1 / -1; }
 .mp { display: grid; gap: 8px; margin: 0; }
 .mp svg { display: block; width: 100%; height: auto; }
 .mp .is-lit {
@@ -268,7 +269,7 @@ body:has(.practice-focus) { overflow: hidden; }
   background: #f5f4ee; color: #222321; font-weight: 700;
 }
 .learn-actions .primary { border-color: var(--red); background: var(--red); color: #fff; }
-.learn-panel-actions { align-items: center; margin: 0 0 8px; }
+.learn-panel-actions { align-items: center; margin: 0; }
 .learn-panel-actions select {
   min-height: 44px; padding-inline: 8px; border: 1px solid #b9bab1; border-radius: 6px;
   background: #f5f4ee; color: inherit;
@@ -282,6 +283,7 @@ body:has(.practice-focus) { overflow: hidden; }
 
 @media (max-width: 760px) {
   .learn-stage { grid-template-columns: minmax(0, 1fr); }
+  .learn-card { margin-block-start: 8px; }
 }
 
 @media (max-width: 620px), (max-width: 960px) and (pointer: coarse) {
