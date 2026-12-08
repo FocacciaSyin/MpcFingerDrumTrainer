@@ -5,8 +5,8 @@ import { integrationLessons, practiceBlocks } from "./course-plan.js";
 import { blocksEn, lessonsEn } from "./course-en.js";
 import { getLanguage, initLanguage, onLanguageChange, refreshCopy, t } from "./i18n.js";
 import { playMeterDemo } from "./learn-meter.js";
-import topPanel from "../docs/mpc-sample-top.svg?raw";
-import rearPanel from "../docs/mpc-sample-rear.svg?raw";
+import topPanel from "../docs/media/diagrams/mpc-sample-top.svg?raw";
+import rearPanel from "../docs/media/diagrams/mpc-sample-rear.svg?raw";
 import "./style.css";
 
 const storageKey = "mpc-learn-v1";

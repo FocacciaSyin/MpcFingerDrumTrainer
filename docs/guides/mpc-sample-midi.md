@@ -1,6 +1,6 @@
 # Akai MPC Sample：USB MIDI 與手指鼓練習站
 
-查證日期：2026-12-05。設定依官方文件；實機訊息另見 [MIDI 測試紀錄](midi-debug-test-log.md)。手機橋接未實測。
+查證日期：2026-12-05。設定依官方文件；實機訊息另見 [MIDI 測試紀錄](../troubleshooting/midi-debug-test-log.md)。手機橋接未實測。
 
 ## USB MIDI 直連
 
@@ -71,7 +71,7 @@ Akai 明確記載 USB MIDI 與 Pad 輸出開關；正常演奏時預期收到 MI
 
 ## 現有程式與可行橋接
 
-- React 頁面由 Vite 建置成 `dist/` 的靜態網站；[`midi.js`](../wwwroot/midi.js) 在瀏覽器接收 USB MIDI，[`trainer.js`](../wwwroot/trainer.js) 負責提示、敲擊回饋和過關進度。
+- React 頁面由 Vite 建置成 `dist/` 的靜態網站；[`midi.js`](../../wwwroot/midi.js) 在瀏覽器接收 USB MIDI，[`trainer.js`](../../wwwroot/trainer.js) 負責提示、敲擊回饋和過關進度。
 - **驗證 USB MIDI 訊號：** 使用 [Microsoft MIDI Console][ms-midi]（依 Windows 版本與是否裝工具）或 [MIDI-OX][midi-ox]（[inMusic 旗下 Alesis 的監聽操作指南][alesis-monitor]）。先確認出現 MPC 輸入端口；停播、關 Note Repeat，記下韌體、bank、設定的 channel，逐顆敲並放開，記錄 `Pad → channel / note number / velocity` 及放開訊息。再換 bank，確認同一物理 Pad 是否換 note。只看見端口不代表有收到敲擊；只看見 MIDI Clock 也不代表有 Pad Note On。
 - **將 MIDI 轉成滑鼠操作：** [Bome MIDI Translator Pro][bome] 可把 MIDI 轉成 Windows 滑鼠／鍵盤操作。可用實測 Note On 模擬點擊網頁的試音 Pad；座標依視窗和版面改變，多 Pad 或密集敲擊的效果需實測。轉成一般字母按鍵不會觸發本站的 Pad。這也不會控制手機上另外開的頁面。
 - **將敲擊事件轉送到手機：** 可由接著 MPC 的電腦讀取 MIDI，再用 WebSocket／[ASP.NET Core SignalR][signalr]把敲擊事件推送到手機頁面。手機接收一般網頁訊息，無需手機 Web MIDI，亦可涵蓋 iOS Safari；整條路徑需要新增 MIDI 接收、傳輸端點及前端事件處理，並實測網路與敲擊延遲。

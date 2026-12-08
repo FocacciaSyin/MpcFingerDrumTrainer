@@ -4,11 +4,12 @@
 
 - [線上手冊封面][index]：手機查單一主題時用這個。請加上 `index.htm`，只開目錄網址會回 404。
 - [官方 PDF v1.4.0 Rev A][pdf]：可下載離線閱讀；[官方下載頁][downloads]把線上版標為 v1.3。若機器畫面與線上說明不同，先確認韌體，再找相同版本的手冊。
+- [官方 Tutorial 四階段學習路線](mpc-sample-tutorial.md)：照順序跟做，從播放 Demo 練到錄製、取樣與即時效果。
 - [MPC Sample Academy][academy]：官方影片播放清單，適合配合機器跟做。
 
 ## 與專案課程的對照
 
-整合課程定義在 [`wwwroot/course-plan.js`](../wwwroot/course-plan.js)，[`/learn` 的頁面](../wwwroot/course-plan.jsx)目前開放 **01–03**。下表的 04–06 已有課綱，尚未開放逐步教學。
+整合課程定義在 [`wwwroot/course-plan.js`](../../wwwroot/course-plan.js)，[`/learn` 的頁面](../../wwwroot/course-plan.jsx)目前開放 **01–03**。下表的 04–06 已有課綱，尚未開放逐步教學。
 
 | 整合練習 | 先看手冊哪裡 | 在實機上練到什麼 |
 | --- | --- | --- |
