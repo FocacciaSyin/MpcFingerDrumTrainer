@@ -1,10 +1,19 @@
 import assert from "node:assert/strict";
 import { blocksEn, lessonsEn } from "../wwwroot/course-en.js";
-import { integrationLessons, machineControls, practiceBlocks } from "../wwwroot/course-plan.js";
+import { integrationLessons, machineControls, practiceBlocks, tutorialLessons, tutorialUrl } from "../wwwroot/course-plan.js";
+import { getDrumWaveforms } from "../wwwroot/drum-audio.js";
 import { messages } from "../wwwroot/messages.js";
 import { challengeSteps, createChallenge, getBar, judgeHit, lessons, sounds, weeks } from "../wwwroot/lessons.js";
 
 const pads = [1, 2, 5];
+const demoSamples = new Float32Array(1250);
+demoSamples[20] = 0.5;
+demoSamples[280] = 0.8;
+const demoWaveforms = getDrumWaveforms({ sampleRate: 1000, getChannelData: () => demoSamples });
+assert.equal(demoWaveforms.length, 5);
+assert.notEqual(demoWaveforms[0], demoWaveforms[1]);
+assert.ok(demoWaveforms.every((path) => !path.includes("NaN")));
+
 assert.deepEqual(judgeHit(lessons[0], pads, 1, 0.1, 0.5), { result: "correct", offsetMs: 100, expected: [1] });
 assert.deepEqual(judgeHit(lessons[0], pads, 2, 0.8, 0.5), { result: "correct", offsetMs: -200, expected: [2] });
 assert.deepEqual(judgeHit(lessons[0], pads, 2, 1.2, 0.5), { result: "correct", offsetMs: 200, expected: [2] });
@@ -56,8 +65,16 @@ for (const lesson of integrationLessons) {
   assert.match(lesson.video, /^https:\/\//);
 }
 
+assert.equal(new Set([...tutorialLessons, ...integrationLessons].map(({ id }) => id)).size, tutorialLessons.length + integrationLessons.length);
+assert.match(tutorialUrl, /^https:\/\/www\.akaipro\.com\/.*\/tutorial\.htm$/);
+assert.deepEqual(tutorialLessons.map(({ officialTitle }) => officialTitle), ["Playing Sounds", "Exploring Samples"]);
+for (const lesson of tutorialLessons) {
+  assert.match(lesson.guideUrl, /^https:\/\/www\.akaipro\.com\/guides\/mpc-sample\//);
+  assert.ok(lesson.steps.every(({ press, expect }) => press && expect), lesson.id);
+}
+
 // 機身示意圖只認得 machineControls 內的 id，避免步驟標到不存在的按鍵。
-for (const lesson of integrationLessons) {
+for (const lesson of [...tutorialLessons, ...integrationLessons]) {
   for (const { targets } of lesson.steps) {
     assert.ok(Array.isArray(targets) && targets.length, `${lesson.id} 步驟缺少 targets`);
     assert.ok(targets.every((id) => machineControls.includes(id)), `${lesson.id} 標到未知控制項`);
@@ -79,12 +96,13 @@ for (const [key, pair] of Object.entries(messages)) {
 }
 assert.ok(weeks.every(pairIsComplete));
 assert.ok(lessons.every(({ title, tip }) => pairIsComplete(title) && pairIsComplete(tip)));
-for (const lesson of integrationLessons) {
+for (const lesson of [...tutorialLessons, ...integrationLessons]) {
   const copy = lessonsEn[lesson.id];
   assert.ok(copy?.title && copy.goal && copy.check, lesson.id);
   assert.equal(copy.steps.length, lesson.steps.length, lesson.id);
-  copy.steps.forEach(({ expect, press }, index) => {
+  copy.steps.forEach(({ expect, press, detail }, index) => {
     assert.ok(expect && (press || !/\p{Script=Han}/u.test(lesson.steps[index].press)), `${lesson.id} step ${index + 1}`);
+    assert.equal(Boolean(detail), Boolean(lesson.steps[index].detail), `${lesson.id} step ${index + 1} detail`);
   });
 }
 for (const block of practiceBlocks) {

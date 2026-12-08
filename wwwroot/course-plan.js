@@ -1,5 +1,66 @@
-// MPC Sample 實機課綱。網站尚未使用，先固定資料格式，之後接介面時直接讀取。
+// MPC Sample 實機課綱。
 // 每堂固定三段：按哪顆鍵（press）、照著做會看到什麼（expect）、怎麼算過關（check）。
+
+export const tutorialUrl = "https://www.akaipro.com/guides/mpc-sample/tutorial.htm";
+
+export const tutorialLessons = [
+  {
+    id: "tutorial-01",
+    officialTitle: "Playing Sounds",
+    guideUrl: "https://www.akaipro.com/guides/mpc-sample/sample_mode.htm",
+    title: "播放 Demo 與單敲 Pad",
+    goal: "播停開機 Demo，並用 Pad 聽單一音色、看它的波形。",
+    steps: [
+      {
+        press: "按下背面的 POWER",
+        expect: "螢幕亮起。若保留原廠開機設定，會自動載入 Demo。",
+        detail: "若開機回到自己的作品，先用 Save Project 保留它，再按住 SHIFT 敲 PAD 16，選 Load Project → Demos 載入示範專案。",
+        guideUrl: "https://www.akaipro.com/guides/mpc-sample/project.htm",
+        targets: ["power"],
+      },
+      {
+        press: "慢慢轉高 MAIN VOLUME",
+        expect: "稍後播放時，可從內建喇叭、接上的耳機或外部音響聽到聲音。",
+        detail: "先從低音量開始。這顆旋鈕調整整體輸出音量。",
+        targets: ["main-volume"],
+      },
+      { press: "按一下 PLAY", expect: "聽到 Demo 節奏；每當一個音色出聲，對應的 Pad 就會亮起。", targets: ["play"] },
+      {
+        press: "按一下 STOP",
+        expect: "節奏停止播放。",
+        detail: "如果還有聲音在延續，快速按兩次 STOP 可以立即停止所有聲音。",
+        targets: ["stop"],
+      },
+      { press: "按一下 SAMPLE", expect: "進入 Sample Mode，Pad 用來觸發個別音色。", targets: ["sample"] },
+      { press: "敲幾顆不同的 Pad", expect: "每次只觸發敲到的音色，螢幕會顯示該取樣的波形。", targets: ["pads"] },
+    ],
+    check: "能播停 Demo，並在停播時敲兩顆不同的 Pad，聽出差別、看到波形跟著切換。",
+  },
+  {
+    id: "tutorial-02",
+    officialTitle: "Exploring Samples",
+    guideUrl: "https://www.akaipro.com/guides/mpc-sample/loading_and_saving_samples.htm",
+    title: "只換一顆 Pad 的音色",
+    goal: "練習素材：第 01 節的 Demo。先停播，留在 SAMPLE 模式。",
+    steps: [
+      { press: "敲一下 PAD 2", expect: "聽到 PAD 2 原來的聲音。先記住它，待會拿來比較。", targets: ["pad-2"] },
+      { press: "按一下 SAMPLE SELECT", expect: "螢幕打開取樣瀏覽器，可以替剛選的 PAD 2 換音色。", targets: ["sample-select"] },
+      { press: "轉動 ENCODER 找到 Snares", expect: "資料夾清單中的 Snares（小鼓）反白。", targets: ["encoder"] },
+      { press: "按下 ENCODER", expect: "打開 Snares 資料夾，看到小鼓音色清單。", targets: ["encoder"] },
+      {
+        press: "轉動 ENCODER 逐個試聽",
+        expect: "反白會移到不同音色；開啟 Preview 時，反白的音色就會出聲。",
+        detail: "沒有試聽聲時，確認螢幕上的 Preview 是否開啟；按 B3 可以切換。挑一個和原本差別明顯的音色，比較時更容易聽出來。",
+        targets: ["encoder"],
+      },
+      { press: "選定後按下 ENCODER", expect: "將反白的音色載入 PAD 2。轉動只是瀏覽，按下才會載入。", targets: ["encoder"] },
+      { press: "再按一次 SAMPLE SELECT", expect: "離開取樣瀏覽器，回到 Sample Mode。", targets: ["sample-select"] },
+      { press: "再敲一下 PAD 2", expect: "聽到剛載入的小鼓聲，螢幕顯示這個音色的波形。", targets: ["pad-2"] },
+      { press: "按 PLAY 回聽原本的節奏", expect: "節奏落點維持原樣，PAD 2 出聲的位置改用新的小鼓聲。聽完可以按 STOP。", targets: ["play"] },
+    ],
+    check: "單敲 PAD 2 聽得到新聲，重播時聽得出換音，但原來的節奏沒變。",
+  },
+];
 
 export const integrationLessons = [
   {
@@ -87,7 +148,7 @@ export const integrationLessons = [
 
 // 機身示意圖會標亮的控制項；步驟的 targets 只能從這裡挑。
 export const machineControls = [
-  "power", "play", "stop", "shift", "erase", "encoder",
+  "power", "main-volume", "play", "stop", "shift", "erase", "encoder",
   "b1", "b2", "b3", "k1", "k2", "k3",  "sample", "seq", "seq-record", "sample-select", "sample-record",
   "chop", "pad-bank", "pads",
   ...Array.from({ length: 16 }, (_, index) => `pad-${index + 1}`),

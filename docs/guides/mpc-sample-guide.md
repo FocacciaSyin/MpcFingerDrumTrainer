@@ -9,7 +9,7 @@
 
 ## 與專案課程的對照
 
-整合課程定義在 [`wwwroot/course-plan.js`](../../wwwroot/course-plan.js)，[`/learn` 的頁面](../../wwwroot/course-plan.jsx)目前開放 **01–03**。下表的 04–06 已有課綱，尚未開放逐步教學。
+`/learn` 的「官方 Tutorial」先開放 **01 Playing Sounds** 與 **02 Exploring Samples**，可對照主機按鍵逐步跟做。也能直接點網頁上的按鍵和 Pad、上下拖動音量或 ENCODER，先用本站示範音色試操作。下表是另外保留的「整合練習」：01–03 已開放逐步教學，04–06 目前只有課綱。
 
 | 整合練習 | 先看手冊哪裡 | 在實機上練到什麼 |
 | --- | --- | --- |

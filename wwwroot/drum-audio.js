@@ -1,12 +1,34 @@
 const soundSlot = 0.25;
 const soundDurations = [0.19, 0.13, 0.045, 0.045, 0.045];
 
-export function playDrumSound(audio, soundBank, soundIndex, time, output) {
+export function playDrumSound(audio, soundBank, soundIndex, time, output, rate = 1) {
   const source = audio.createBufferSource();
   source.buffer = soundBank;
+  source.playbackRate.value = rate;
   source.connect(output);
   source.addEventListener("ended", () => source.disconnect(), { once: true });
   source.start(time, soundIndex * soundSlot, soundDurations[soundIndex]);
+}
+
+export function getDrumWaveforms(soundBank) {
+  const samples = soundBank.getChannelData(0);
+  const columns = 40;
+  return soundDurations.map((duration, sound) => {
+    const start = Math.round(sound * soundSlot * soundBank.sampleRate);
+    const step = duration * soundBank.sampleRate / columns;
+    const peaks = Array.from({ length: columns }, (_, column) => {
+      let peak = 0;
+      for (let frame = start + Math.floor(column * step); frame < start + Math.floor((column + 1) * step); frame++) {
+        peak = Math.max(peak, Math.abs(samples[frame]));
+      }
+      return peak;
+    });
+    const max = Math.max(...peaks) || 1;
+    return peaks.map((peak, x) => {
+      const height = Math.max(0.5, Math.round(peak / max * 14));
+      return `M${x} ${15 - height}v${height * 2}`;
+    }).join(" ");
+  });
 }
 
 export async function renderSoundBank(sampleRate) {

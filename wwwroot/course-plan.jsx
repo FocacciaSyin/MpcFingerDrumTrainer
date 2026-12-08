@@ -1,10 +1,11 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
-import { integrationLessons, practiceBlocks } from "./course-plan.js";
+import { integrationLessons, practiceBlocks, tutorialLessons, tutorialUrl } from "./course-plan.js";
 import { blocksEn, lessonsEn } from "./course-en.js";
 import { getLanguage, initLanguage, onLanguageChange, refreshCopy, t } from "./i18n.js";
 import { playMeterDemo } from "./learn-meter.js";
+import { TutorialMachine } from "./learn-simulator.jsx";
 import topPanel from "../docs/media/diagrams/mpc-sample-top.svg?raw";
 import rearPanel from "../docs/media/diagrams/mpc-sample-rear.svg?raw";
 import "./style.css";
@@ -12,8 +13,10 @@ import "./style.css";
 const storageKey = "mpc-learn-v1";
 const banks = [..."ABCDEFGH"];
 const meterChannels = ["left", "right"];
-// 先只教已核對過按鍵的 01–03，其餘等實機確認再放進來。
-const taught = integrationLessons.slice(0, 3);
+const lessonGroups = [
+  { label: "officialTutorial", lessons: tutorialLessons },
+  { label: "guidedPractice", lessons: integrationLessons.slice(0, 3) },
+];
 const topMarkup = { __html: topPanel };
 const rearMarkup = { __html: rearPanel };
 
@@ -23,15 +26,16 @@ function readProgress() {
     if (stored && typeof stored === "object") {
       return {
         lesson: stored.lesson,
-        step: stored.step ?? 0,
-        done: stored.done ?? [],
+        step: stored.step,
+        steps: stored.steps && typeof stored.steps === "object" ? stored.steps : {},
+        done: Array.isArray(stored.done) ? stored.done : [],
         bank: banks.includes(stored.bank) ? stored.bank : "A",
       };
     }
   } catch {
     // 讀不到就從第一堂第一步開始。
   }
-  return { step: 0, done: [], bank: "A" };
+  return { step: 0, steps: {}, done: [], bank: "A" };
 }
 
 function Machine({ targets, bank, onBankChange }) {
@@ -120,10 +124,12 @@ function Machine({ targets, bank, onBankChange }) {
 
 function Teaches({ language }) {
   const [state, setState] = useState(readProgress);
-  const found = taught.findIndex(({ id }) => id === state.lesson);
-  const lessonIndex = found < 0 ? 0 : found;
-  const lesson = taught[lessonIndex];
-  const step = Math.min(state.step, lesson.steps.length - 1);
+  const group = lessonGroups.find(({ lessons }) => lessons.some(({ id }) => id === state.lesson));
+  const { lessons } = group ?? lessonGroups[0];
+  const lessonIndex = Math.max(0, lessons.findIndex(({ id }) => id === state.lesson));
+  const lesson = lessons[lessonIndex];
+  const tutorial = Boolean(lesson.officialTitle);
+  const step = group && Number.isInteger(state.step) ? Math.max(0, Math.min(state.step, lesson.steps.length - 1)) : 0;
   const current = lesson.steps[step];
   const english = language === "en";
   const copy = english ? lessonsEn[lesson.id] : lesson;
@@ -141,8 +147,13 @@ function Teaches({ language }) {
     }
   }
 
-  function selectLesson(index) {
-    save({ ...state, lesson: taught[index].id, step: 0 });
+  function selectLesson(id) {
+    save({
+      ...state,
+      lesson: id,
+      step: id === lesson.id ? 0 : state.steps[id],
+      steps: { ...state.steps, [lesson.id]: step },
+    });
   }
 
   function move(delta) {
@@ -150,7 +161,7 @@ function Teaches({ language }) {
   }
 
   function complete() {
-    save({ ...state, lesson: lesson.id, step: 0, done: [...done, lesson.id] });
+    save({ ...state, lesson: lesson.id, step: tutorial ? step : 0, done: [...done, lesson.id] });
   }
 
   return (
@@ -164,43 +175,64 @@ function Teaches({ language }) {
         <p>{t("learnIntro")}</p>
       </header>
 
-      <nav className="learn-nav" aria-label={t("guidedPractice")}>
-        {taught.map((item, index) => (
-          <button key={item.id} type="button" aria-current={index === lessonIndex}
-            onClick={() => selectLesson(index)}>
-            {String(index + 1).padStart(2, "0")} {english ? lessonsEn[item.id].title : item.title}{done.has(item.id) ? " ✓" : ""}
-          </button>
-        ))}
-      </nav>
+      {lessonGroups.map(({ label, lessons: options }) => (
+        <nav key={label} className="learn-nav" aria-label={t(label)}>
+          <p>{t(label)}</p>
+          {options.map((item, index) => (
+            <button key={item.id} type="button" aria-current={item.id === lesson.id}
+              onClick={() => selectLesson(item.id)}>
+              {String(index + 1).padStart(2, "0")} {english ? lessonsEn[item.id].title : item.title}{done.has(item.id) ? " ✓" : ""}
+            </button>
+          ))}
+        </nav>
+      ))}
 
-      <section className="learn-stage">
-        <Machine targets={current.targets} bank={state.bank} onBankChange={(bank) => save({ ...state, bank })} />
-        <div className="learn-card" aria-live="polite" aria-label={t("currentStep")}>
-        <p className="eyebrow">
-          {t("stepProgress", { lesson: String(lessonIndex + 1).padStart(2, "0"), step: step + 1, count: lesson.steps.length })}
-        </p>
-        <h2>{copy.title}</h2>
-        <p className="learn-goal">{copy.goal}</p>
-        <p className="learn-press">{stepCopy.press ?? current.press}</p>
-        <p className="learn-expect">{t("expectedResult", { result: stepCopy.expect })}</p>
-        {last && <p className="learn-check">{t("lessonCheck", { check: copy.check })}</p>}
+      <section className={tutorial ? "learn-stage learn-tutorial" : "learn-stage"}>
+        {tutorial
+          ? <TutorialMachine targets={current.targets} topMarkup={topMarkup} rearMarkup={rearMarkup} />
+          : <Machine targets={current.targets} bank={state.bank} onBankChange={(bank) => save({ ...state, bank })} />}
+        <div className="learn-card" id="learn-instruction" tabIndex={tutorial ? -1 : undefined} aria-label={t("currentStep")}>
+          <div aria-live="polite">
+            <p className="eyebrow">
+              {t(tutorial ? "tutorialStepProgress" : "stepProgress", { lesson: String(lessonIndex + 1).padStart(2, "0"), step: step + 1, count: lesson.steps.length })}
+            </p>
+            <h2>{copy.title}</h2>
+            {tutorial && <p className="learn-source-title" lang="en">{lesson.officialTitle}</p>}
+            <p className="learn-goal">{copy.goal}</p>
+            <p className="learn-press">
+              {tutorial && <span className="learn-action-label">{t("doNow")}</span>}
+              {stepCopy.press ?? current.press}
+            </p>
+            <p className="learn-expect">
+              {t(tutorial ? "tutorialResult" : "expectedResult", { result: stepCopy.expect })}
+            </p>
+            {last && <p className="learn-check">{t("lessonCheck", { check: copy.check })}</p>}
+          </div>
 
-        <div className="learn-actions">
-          <button type="button" onClick={() => move(-1)} disabled={step === 0}>{t("previousStep")}</button>
-          {last
-            ? <button type="button" className="primary" onClick={complete} disabled={finished}>
-                {t(finished ? "lessonComplete" : "finishLesson")}
-              </button>
-            : <button type="button" className="primary" onClick={() => move(1)}>{t("stepDone")}</button>}
-          {!last && <button type="button" onClick={() => move(1)}>{t("skipStep")}</button>}
-          {finished && lessonIndex < taught.length - 1 &&
-            <button type="button" className="primary" onClick={() => selectLesson(lessonIndex + 1)}>{t("nextLesson")}</button>}
-        </div>
+          {tutorial && <details className="learn-details" key={`${lesson.id}-${step}`}>
+            <summary>{t("operationDetails")}</summary>
+            {stepCopy.detail && <p>{stepCopy.detail}</p>}
+            <a href={tutorialUrl} target="_blank" rel="noreferrer">{t("officialTutorial")}</a>
+            {" · "}<a href={current.guideUrl ?? lesson.guideUrl} target="_blank" rel="noreferrer">{t("officialOperation")}</a>
+          </details>}
 
-        <p className="learn-progress">
-          {t("learnProgress", { done: taught.filter(({ id }) => done.has(id)).length, count: taught.length })}
-          {" · "}<a href="./index.html">{t("backToPractice")}</a>
-        </p>
+          <div className="learn-actions">
+            <button type="button" onClick={() => move(-1)} disabled={step === 0}>{t("previousStep")}</button>
+            {last
+              ? <button type="button" className="primary" onClick={complete} disabled={finished}>
+                  {t(finished ? "lessonComplete" : "finishLesson")}
+                </button>
+              : <button type="button" className="primary" onClick={() => move(1)}>{t("stepDone")}</button>}
+            {!last && !tutorial && <button type="button" onClick={() => move(1)}>{t("skipStep")}</button>}
+            {finished && lessonIndex < lessons.length - 1 &&
+              <button type="button" className="primary" onClick={() => selectLesson(lessons[lessonIndex + 1].id)}>{t("nextLesson")}</button>}
+            {tutorial && <a className="learn-jump" href="#learn-machine">{t("seeControl")}</a>}
+          </div>
+
+          <p className="learn-progress">
+            {t("learnProgress", { done: lessons.filter(({ id }) => done.has(id)).length, count: lessons.length })}
+            {" · "}<a href="./index.html">{t("backToPractice")}</a>
+          </p>
         </div>
       </section>
 

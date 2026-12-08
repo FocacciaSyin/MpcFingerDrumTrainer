@@ -1,5 +1,46 @@
 // 以課程 ID 對照繁中課綱；steps 依照原課綱順序，未指定 press 應保留原廠印字。
 export const lessonsEn = {
+  "tutorial-01": {
+    title: "Play the demo and try individual pads",
+    goal: "Start and stop the demo, then trigger a sound and view its waveform.",
+    steps: [
+      {
+        press: "Press POWER on the rear panel",
+        expect: "The display turns on. With the factory startup settings, the demo loads automatically.",
+        detail: "If your own project opens, keep it with Save Project first. Then hold SHIFT and press PAD 16, and choose Load Project → Demos.",
+      },
+      {
+        press: "Slowly turn up MAIN VOLUME",
+        expect: "When you play the demo, you can hear it through the built-in speaker, connected headphones or external speakers.",
+        detail: "Start with the volume low. This knob controls the overall output level.",
+      },
+      { press: "Press PLAY once", expect: "You hear the demo beat. Each pad lights as its sound is triggered." },
+      { press: "Press STOP once", expect: "The sequence stops playing.", detail: "If any sound continues, quickly press STOP twice to silence all sounds at once." },
+      { press: "Press SAMPLE once", expect: "Sample Mode opens. The pads now trigger individual sounds." },
+      { press: "Strike a few different pads", expect: "Each hit triggers that pad's sound, and the screen shows its waveform." },
+    ],
+    check: "Start and stop the demo. With playback stopped, strike two different pads and notice how the sound and waveform change.",
+  },
+  "tutorial-02": {
+    title: "Change the sound on one pad",
+    goal: "Use the demo from section 01. Stop playback and stay in Sample Mode.",
+    steps: [
+      { press: "Strike PAD 2 once", expect: "Hear the original sound on PAD 2. Remember it so you can compare it later." },
+      { press: "Press SAMPLE SELECT once", expect: "The sample browser opens so you can change the sound on PAD 2." },
+      { press: "Turn the ENCODER to find Snares", expect: "The Snares folder is highlighted in the list." },
+      { press: "Press the ENCODER", expect: "The Snares folder opens and shows a list of snare sounds." },
+      {
+        press: "Turn the ENCODER to preview sounds",
+        expect: "The highlight moves between sounds. With Preview on, the highlighted sound plays.",
+        detail: "If you hear nothing, check whether Preview is on. Press B3 to toggle it. Pick a sound that is easy to tell apart from the original.",
+      },
+      { press: "Press the ENCODER to load the sound", expect: "The highlighted sound loads onto PAD 2. Turning browses; pressing loads." },
+      { press: "Press SAMPLE SELECT again", expect: "The browser closes and you return to Sample Mode." },
+      { press: "Strike PAD 2 again", expect: "You hear the new snare, and the screen shows its waveform." },
+      { press: "Press PLAY to hear the original beat", expect: "The rhythm stays the same, but the PAD 2 hits use the new sound. Press STOP when you're done listening." },
+    ],
+    check: "Strike PAD 2 to hear the new sound. Play the sequence again and confirm that the sound changed while the rhythm stayed the same.",
+  },
   i01: {
     title: "First steps",
     goal: "Start and stop playback, then strike pads to hear their sounds.",
