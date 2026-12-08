@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { blocksEn, lessonsEn } from "../wwwroot/course-en.js";
 import { integrationLessons, machineControls, practiceBlocks } from "../wwwroot/course-plan.js";
+import { messages } from "../wwwroot/messages.js";
 import { challengeSteps, createChallenge, getBar, judgeHit, lessons, sounds, weeks } from "../wwwroot/lessons.js";
 
 const pads = [1, 2, 5];
@@ -66,4 +68,27 @@ for (const block of practiceBlocks) {
   assert.ok(block.title);
   assert.equal(block.levels.length, 3);
   assert.ok(block.levels.every(Boolean));
+}
+
+// 翻譯漏掉步驟或插值時應在建置前發現。
+const pairIsComplete = (pair) => pair.length === 2 && pair.every((text) => typeof text === "string" && text.trim());
+for (const [key, pair] of Object.entries(messages)) {
+  if (key !== "empty") assert.ok(pairIsComplete(pair), key);
+  const placeholders = (text) => [...new Set(text.match(/\{\w+\}/g))].sort();
+  assert.deepEqual(placeholders(pair[0]), placeholders(pair[1]), key);
+}
+assert.ok(weeks.every(pairIsComplete));
+assert.ok(lessons.every(({ title, tip }) => pairIsComplete(title) && pairIsComplete(tip)));
+for (const lesson of integrationLessons) {
+  const copy = lessonsEn[lesson.id];
+  assert.ok(copy?.title && copy.goal && copy.check, lesson.id);
+  assert.equal(copy.steps.length, lesson.steps.length, lesson.id);
+  copy.steps.forEach(({ expect, press }, index) => {
+    assert.ok(expect && (press || !/\p{Script=Han}/u.test(lesson.steps[index].press)), `${lesson.id} step ${index + 1}`);
+  });
+}
+for (const block of practiceBlocks) {
+  assert.ok(blocksEn[block.id]?.title, block.id);
+  assert.equal(blocksEn[block.id].levels.length, block.levels.length, block.id);
+  assert.ok(blocksEn[block.id].levels.every(Boolean), block.id);
 }

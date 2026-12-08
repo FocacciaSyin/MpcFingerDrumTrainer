@@ -1,11 +1,16 @@
+import { setCopy, t } from "./i18n.js";
+
 const channelStatuses = {
-  0x80: "Note Off", 0x90: "Note On", 0xa0: "Poly Pressure", 0xb0: "Control Change",
-  0xc0: "Program Change", 0xd0: "Channel Pressure", 0xe0: "Pitch Bend",
+  0x80: ["音符關閉", "Note Off"], 0x90: ["音符開啟", "Note On"],
+  0xa0: ["複音壓力", "Poly Pressure"], 0xb0: ["控制變更", "Control Change"],
+  0xc0: ["音色變更", "Program Change"], 0xd0: ["通道壓力", "Channel Pressure"], 0xe0: ["滑音", "Pitch Bend"],
 };
 const systemStatuses = {
-  0xf0: "SysEx", 0xf1: "MTC Quarter Frame", 0xf2: "Song Position", 0xf3: "Song Select",
-  0xf6: "Tune Request", 0xf7: "End of SysEx", 0xf8: "Timing Clock",
-  0xfa: "Start", 0xfb: "Continue", 0xfc: "Stop", 0xfe: "Active Sensing", 0xff: "Reset",
+  0xf0: ["系統專屬訊息", "SysEx"], 0xf1: ["MTC 四分之一訊框", "MTC Quarter Frame"],
+  0xf2: ["歌曲位置", "Song Position"], 0xf3: ["歌曲選擇", "Song Select"],
+  0xf6: ["調音請求", "Tune Request"], 0xf7: ["系統專屬訊息結束", "End of SysEx"], 0xf8: ["同步時鐘", "Timing Clock"],
+  0xfa: ["開始", "Start"], 0xfb: ["繼續", "Continue"], 0xfc: ["停止", "Stop"],
+  0xfe: ["連線感測", "Active Sensing"], 0xff: ["重置", "Reset"],
 };
 
 // 只在開發伺服器生效的診斷開關，正式建置會被移除。
@@ -33,16 +38,22 @@ function logMessage(log, { data, timeStamp }) {
 
   const type = status & 0xf0;
   const channel = status < 0xf0 ? (status & 0x0f) + 1 : "—";
-  const name = channelStatuses[type] ?? systemStatuses[status] ?? "未知訊息";
-  const noteOrCc = type === 0xb0 ? `CC ${first}` : [0x80, 0x90, 0xa0].includes(type) ? `Note ${first}` : "—";
+  const name = channelStatuses[type] ?? systemStatuses[status] ?? "midiUnknown";
   let value = first ?? "—";
   if ([0x80, 0x90, 0xa0, 0xb0].includes(type)) value = second ?? "—";
   if (type === 0xe0 || status === 0xf2) value = first + second * 128;
-  if (status === 0xf0) value = `${data.length} bytes`;
 
   const row = log.insertRow(0);
-  const fields = [timeStamp.toFixed(2), channel, `${name} (0x${hex(status)})`, noteOrCc, value, Array.from(data, hex).join(" ")];
-  for (const field of fields) row.insertCell().textContent = field;
+  row.insertCell().textContent = timeStamp.toFixed(2);
+  row.insertCell().textContent = channel;
+  setCopy(row.insertCell(), "midiType", () => ({ name: t(name), hex: hex(status) }));
+  const noteOrCc = row.insertCell();
+  if ([0x80, 0x90, 0xa0].includes(type)) setCopy(noteOrCc, "midiNote", { number: first });
+  else noteOrCc.textContent = type === 0xb0 ? `CC ${first}` : "—";
+  const valueCell = row.insertCell();
+  if (status === 0xf0) setCopy(valueCell, "midiBytes", { length: data.length });
+  else valueCell.textContent = value;
+  row.insertCell().textContent = Array.from(data, hex).join(" ");
   if (log.rows.length > 200) log.deleteRow(-1);
 }
 
@@ -52,7 +63,7 @@ export function setupMidiMonitor() {
   connectMidi((message) => logMessage(log, message), () => log.replaceChildren());
 }
 
-function connectMidi(receive, onPortChange, connectedSuffix = () => "", diagnostics) {
+function connectMidi(receive, onPortChange, onConnected = () => false, diagnostics) {
   const connect = document.getElementById("midi-usb");
   const input = document.getElementById("midi-input");
   const status = document.getElementById("midi-status");
@@ -65,21 +76,21 @@ function connectMidi(receive, onPortChange, connectedSuffix = () => "", diagnost
     onPortChange();
     if (!selected) {
       diagnostics?.record("midi-connection", { state: "no-input" }, true);
-      status.textContent = "找不到 MIDI 輸入。請確認 USB-C 線可傳資料，以及 MPC 的 MIDI Port 是 USB。";
+      setCopy(status, "midiNoInput");
       return;
     }
-    const name = selected.name || "MIDI 裝置";
-    status.textContent = `正在開啟 ${name}…`;
+    const values = () => ({ name: selected.name || t("midiDevice") });
+    setCopy(status, "midiOpening", values);
     try {
       await selected.open();
       if (selected !== port) return;
       selected.onmidimessage = receive;
-      status.textContent = `已連接：${name}${connectedSuffix(selected)}`;
+      setCopy(status, onConnected(selected) ? "midiAutoConnected" : "midiConnected", values);
       diagnostics?.record("midi-connection", { state: "connected" }, true);
     } catch {
       if (selected === port) {
         diagnostics?.record("midi-connection", { state: "open-failed" }, true);
-        status.textContent = "無法開啟 MIDI 輸入，請關閉其他使用 MIDI 的程式後重試。";
+        setCopy(status, "midiOpenFailed");
       }
     }
   }
@@ -87,7 +98,11 @@ function connectMidi(receive, onPortChange, connectedSuffix = () => "", diagnost
   function refreshInputs() {
     const previous = input.value;
     const devices = [...access.inputs.values()].filter((device) => device.state === "connected");
-    input.replaceChildren(...devices.map((device) => new Option(device.name || "MIDI 裝置", device.id)));
+    input.replaceChildren(...devices.map((device) => {
+      const option = new Option(device.name, device.id);
+      if (!device.name) setCopy(option, "midiDevice");
+      return option;
+    }));
     input.disabled = devices.length === 0;
     input.value = devices.find((device) => device.id === previous)?.id
       ?? devices.find((device) => /MPC Sample/i.test(device.name))?.id
@@ -99,7 +114,7 @@ function connectMidi(receive, onPortChange, connectedSuffix = () => "", diagnost
     if (connect.disabled) return;
     if (!window.isSecureContext || !navigator.requestMIDIAccess) {
       diagnostics?.record("midi-connection", { state: "unavailable" }, true);
-      status.textContent = "無法使用 Web MIDI。請在接著 MPC 的電腦用 Chrome 或 Edge 開啟本機版。";
+      setCopy(status, "midiUnavailable");
       return;
     }
     connect.disabled = true;
@@ -114,7 +129,7 @@ function connectMidi(receive, onPortChange, connectedSuffix = () => "", diagnost
       refreshInputs();
     } catch {
       diagnostics?.record("midi-connection", { state: "access-failed" }, true);
-      status.textContent = "沒有取得 MIDI 權限。請在瀏覽器網站設定允許 MIDI，再重試。";
+      setCopy(status, "midiPermission");
     } finally {
       connect.disabled = false;
     }
@@ -146,12 +161,12 @@ export function setupMidi(sounds, transport, onPadHit, diagnostics) {
     const saved = JSON.parse(localStorage.getItem(storageKey));
     if (saved && typeof saved === "object" && !Array.isArray(saved)) profiles = saved;
   } catch {
-    binding.textContent = "讀不到上次的配對。";
+    setCopy(binding, "midiMappingRead");
   }
 
   function renderBinding() {
     const mapped = profiles[port?.id]?.[soundSelect.value];
-    binding.textContent = mapped ? `已配對：通道 ${mapped.channel} · Note ${mapped.note}` : "這個鼓聲尚未配對。";
+    setCopy(binding, mapped ? "midiMapped" : "midiUnmapped", mapped);
   }
 
   // 實機可能持續送時鐘或 Active Sensing；這些訊息目前不進判定，只用每秒彙總確認流量。
@@ -192,12 +207,12 @@ export function setupMidi(sounds, transport, onPadHit, diagnostics) {
       }
       mappings[learning] = { channel, note };
       learning = undefined;
-      learn.textContent = "配對下一次敲擊";
+      setCopy(learn, "midiPair");
       renderBinding();
       try {
         localStorage.setItem(storageKey, JSON.stringify(profiles));
       } catch {
-        binding.textContent += "（瀏覽器無法保存，這次仍可使用。）";
+        setCopy(binding, "midiMappedUnsaved", { channel, note });
       }
     }
 
@@ -208,7 +223,7 @@ export function setupMidi(sounds, transport, onPadHit, diagnostics) {
       ? "ABCDEFGH"[Math.floor(offset / 16)]
       : null;
     const number = bank ? offset % 16 + 1 : null;
-    bankLabel.textContent = bank ? `BANK ${bank}` : "16 PADS";
+    setCopy(bankLabel, bank ? "midiBank" : "padCount", { bank });
     const pad = bank
       ? document.querySelector(`.pad[data-pad="${number}"]`)
       : sound && document.querySelector(`.pad.${sound.id}`);
@@ -218,7 +233,9 @@ export function setupMidi(sounds, transport, onPadHit, diagnostics) {
       delayMs: Math.round(performance.now() - inputMs),
     });
     const location = bank ? ` · Bank ${bank} / Pad ${String(number).padStart(2, "0")}` : "";
-    lastHit.textContent = `收到：通道 ${channel} · Note ${note} · 力度 ${velocity}${location}${sound ? ` · ${sound.name}` : ""}`;
+    setCopy(lastHit, "midiHit", () => ({
+      channel, note, velocity, detail: `${location}${sound ? ` · ${t(sound.id)}` : ""}`,
+    }));
     if (pad) {
       onPadHit(padNumber, inputMs, "midi");
       flashPad(pad);
@@ -230,9 +247,9 @@ export function setupMidi(sounds, transport, onPadHit, diagnostics) {
     port = undefined;
     manual.hidden = true;
     learning = undefined;
-    learn.textContent = "配對下一次敲擊";
-    lastHit.textContent = "";
-    bankLabel.textContent = "16 PADS";
+    setCopy(learn, "midiPair");
+    setCopy(lastHit, "empty");
+    setCopy(bankLabel, "padCount");
     learn.disabled = true;
     renderBinding();
   }, (selected) => {
@@ -241,17 +258,17 @@ export function setupMidi(sounds, transport, onPadHit, diagnostics) {
     manual.hidden = autoMap;
     learn.disabled = autoMap;
     renderBinding();
-    return autoMap ? " · 直接敲 Pad，免配對" : "";
+    return autoMap;
   }, diagnostics);
   soundSelect.addEventListener("change", () => {
     learning = undefined;
-    learn.textContent = "配對下一次敲擊";
+    setCopy(learn, "midiPair");
     renderBinding();
   });
   learn.addEventListener("click", () => {
     learning = learning ? undefined : soundSelect.value;
-    learn.textContent = learning ? "取消配對" : "配對下一次敲擊";
-    if (learning) binding.textContent = "現在敲一下實機上的對應 Pad。";
+    setCopy(learn, learning ? "midiCancelMap" : "midiPair");
+    if (learning) setCopy(binding, "midiPressPad");
     else renderBinding();
   });
 }

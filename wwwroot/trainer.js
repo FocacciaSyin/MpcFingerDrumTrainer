@@ -3,6 +3,7 @@ import { flashPad, setupMidi } from "./midi.js";
 import { mountPractice } from "./practice.jsx";
 import { setupDiagnostics } from "./diagnostics.js";
 import { playDrumSound, renderSoundBank } from "./drum-audio.js";
+import { setCopy, t } from "./i18n.js";
 
 const view = mountPractice();
 const byId = (id) => document.getElementById(id);
@@ -13,7 +14,7 @@ let saved = {};
 try {
   saved = JSON.parse(localStorage.getItem(storageKey)) ?? {};
 } catch {
-  storageError.textContent = "讀不到上次的進度或 Pad 配置。";
+  setCopy(storageError, "storageRead");
 }
 
 let current = Number.isInteger(saved.lesson) && lessons[saved.lesson] ? saved.lesson : 0;
@@ -43,7 +44,7 @@ const debugFlags = import.meta.env.DEV
   ? (new URLSearchParams(location.search).get("debug") ?? "").split(",")
   : [];
 const pauseStepDisplay = debugFlags.includes("static-steps");
-if (debugFlags.length) byId("playhead").textContent = `診斷模式：${debugFlags.join(", ")}`;
+if (debugFlags.length) setCopy(byId("playhead"), "diagnosticsMode", { flags: debugFlags.join(", ") });
 let audio;
 let master;
 let soundBank;
@@ -55,9 +56,9 @@ let runId = 0;
 function save() {
   try {
     localStorage.setItem(storageKey, JSON.stringify({ lesson: current, completed: [...completed], pads: padMap }));
-    storageError.textContent = "";
+    setCopy(storageError, "empty");
   } catch {
-    storageError.textContent = "瀏覽器無法保存進度，關頁後可能遺失。";
+    setCopy(storageError, "storageWrite");
   }
 }
 
@@ -68,25 +69,29 @@ function renderChallenge(streak = 0) {
   for (const [index, light] of [...challengeProgress.children].entries()) {
     light.classList.toggle("on", index < reached);
   }
-  const label = passed ? "本關已完成" : `連續達標：${reached} / ${challengeTarget} 輪`;
-  challengeProgress.setAttribute("aria-label", label);
-  challengeCount.textContent = label;
+  const label = passed ? "challengeComplete" : "streak";
+  const counts = { reached, target: challengeTarget };
+  setCopy(challengeProgress, label, counts, "copyLabel");
+  setCopy(challengeCount, label, counts);
 }
 
-function renderProgress() {
+function renderProgress(accuracy) {
   const total = lessons.filter((_, index) => completed.has(index)).length;
   const passed = completed.has(current);
   byId("progress").value = total;
-  byId("progress-label").textContent = `${total} / ${lessons.length} 堂`;
+  const tally = { total, count: lessons.length };
+  setCopy(byId("progress-label"), "lessonTally", tally);
   byId("complete").checked = passed;
   renderChallenge();
-  challengeResult.textContent = passed
-    ? (total === lessons.length ? "全關通過！" : `本關通過！已完成 ${total} / ${lessons.length} 關。`)
-    : "";
+  const summary = passed ? (total === lessons.length ? "allPassed" : "challengePassed") : "empty";
+  if (accuracy === undefined) setCopy(challengeResult, summary, tally);
+  else setCopy(challengeResult, "challengeWithAccuracy", () => ({
+    summary: t(summary, tally), accuracy: t("finalAccuracy", { accuracy }),
+  }));
   challengeNext.hidden = !passed || total === lessons.length || current === lessons.length - 1;
   for (const [index, button] of [...byId("weeks").querySelectorAll("button")].entries()) {
     button.setAttribute("aria-current", String(index === current));
-    button.lastElementChild.textContent = completed.has(index) ? "已完成" : "";
+    setCopy(button.lastElementChild, completed.has(index) ? "complete" : "empty");
   }
 }
 
@@ -108,11 +113,11 @@ function selectLesson(index) {
   previousLesson.disabled = index === 0;
   nextLesson.disabled = index === lessons.length - 1;
   byId("weeks").children[Math.floor(index / 3)].open = true;
-  byId("lesson-number").textContent = `LESSON ${String(index + 1).padStart(2, "0")}`;
-  byId("lesson-title").textContent = lesson.title;
-  hitFeedback.textContent = "開始後會顯示敲擊結果。";
-  hitFeedback.setAttribute("aria-label", "跟打判定");
-  byId("instruction").textContent = lesson.tip;
+  setCopy(byId("lesson-number"), "lessonNumber", { number: String(index + 1).padStart(2, "0") });
+  setCopy(byId("lesson-title"), lesson.title);
+  setCopy(hitFeedback, "hitWaiting");
+  setCopy(hitFeedback, "hitFeedback", undefined, "copyLabel");
+  setCopy(byId("instruction"), lesson.tip);
   tempo.value = lesson.bpm;
   view.renderNotation(lesson);
   renderProgress();
@@ -222,11 +227,11 @@ async function withAudio(action) {
       }
       await soundBankPreparation;
     }
-    byId("audio-error").textContent = "";
+    setCopy(byId("audio-error"), "empty");
     action();
   } catch (error) {
     diagnostics.recordError("audio-error", error);
-    byId("audio-error").textContent = "無法啟動音訊。請確認瀏覽器允許音訊後再按一次。";
+    setCopy(byId("audio-error"), "audioFailed");
   }
 }
 
@@ -260,9 +265,9 @@ function showStep(state, position) {
   for (const [index, table] of tables.entries()) {
     table.classList.toggle("measure-current", !countIn && index === Number(bar === state.lesson.fill));
   }
-  byId("playhead").textContent = position < 0
-    ? "準備跟打"
-    : `${countIn ? "預備" : `第 ${measure % barsPerPage + 1} 小節`} · ${Math.floor(step / 2) + 1}${step % 2 ? " &" : ""}`;
+  setCopy(byId("playhead"), position < 0 ? "ready" : countIn ? "countIn" : "playingBar", {
+    bar: measure % barsPerPage + 1, count: `${Math.floor(step / 2) + 1}${step % 2 ? " &" : ""}`,
+  });
 }
 
 function startRun(focusStop) {
@@ -336,12 +341,11 @@ function startRun(focusStop) {
         diagnostics.record("round", { runId: state.id, position, ...result }, true);
         if (result.streak === challengeTarget) {
           completed.add(current);
-          renderProgress();
-          challengeResult.textContent += `最後一輪準確率 ${result.accuracy}%。`;
+          renderProgress(result.accuracy);
           save();
         } else {
           renderChallenge(result.streak);
-          challengeResult.textContent = `上一輪準確率 ${result.accuracy}%${result.streak ? "，達標！" : "，連續進度歸零。"}`;
+          setCopy(challengeResult, result.streak ? "roundPassed" : "streakReset", result);
         }
       }
       state.visibleStep = position;
@@ -373,18 +377,16 @@ function showHitFeedback(pad, timeStamp, source) {
   if (hit.result === "rest") return;
   const barIndex = Math.floor(position / 8);
   if (!run.bars.has(barIndex)) {
-    run.bars.set(barIndex, counts.map(() => ({ correct: new Set(), wrong: new Set(), note: "" })));
+    run.bars.set(barIndex, counts.map(() => ({ correct: new Set(), wrong: new Set(), note: null })));
   }
   const entry = run.bars.get(barIndex)[position % 8];
   if (hit.result === "correct") entry.correct.add(pad);
   if (hit.result === "wrong-pad") entry.wrong.add(pad);
-  entry.note = hit.result === "early" ? `太早 ${Math.abs(hit.offsetMs)}ms`
-    : hit.result === "late" ? `太晚 ${hit.offsetMs}ms` : "";
+  entry.note = hit.result === "early" || hit.result === "late" ? hit : null;
   renderBars(run);
 }
 
 const statusSymbols = { correct: "✓", pending: "–", wrong: "×" };
-const statusWords = { correct: "打對", pending: "未打對", wrong: "打錯" };
 
 function statusChip(number, state) {
   const chip = document.createElement("span");
@@ -404,7 +406,7 @@ function renderBars(state) {
   }
   const grid = document.createElement("div");
   grid.className = "bars";
-  let feedbackLabel = "跟打判定";
+  let activeFeedback;
   for (let barIndex = firstBar; barIndex < firstBar + barsPerPage; barIndex++) {
     const rowNumber = barIndex - firstBar + 1;
     const pattern = getBar(state.lesson, barIndex);
@@ -413,7 +415,7 @@ function renderBars(state) {
     row.className = "bar";
     const label = document.createElement("span");
     label.className = "bar-label";
-    label.textContent = `小節 ${rowNumber}${pattern === state.lesson.fill ? " · 過門" : ""}`;
+    setCopy(label, pattern === state.lesson.fill ? "fillBar" : "bar", { number: rowNumber });
     row.append(label);
     for (let step = 0; step < 8; step++) {
       const cell = document.createElement("div");
@@ -426,11 +428,13 @@ function renderBars(state) {
       const entry = bar?.[step];
       if (barIndex === activeBar && step === activeStep) {
         cell.classList.add("current");
-        const padStatus = expected.map((number) => {
-          const status = entry?.correct.has(number) ? "correct" : "pending";
-          return `Pad ${String(number).padStart(2, "0")} ${statusWords[status]}`;
+        activeFeedback = () => ({
+          bar: rowNumber, step: step + 1,
+          status: expected.map((number) => {
+            const status = entry?.correct.has(number) ? "correct" : "pending";
+            return `Pad ${String(number).padStart(2, "0")} ${t(status)}`;
+          }).join(t("listSeparator")) || t("rest"),
         });
-        feedbackLabel = `第 ${rowNumber} 小節第 ${step + 1} 個八分音符：${padStatus.join("，") || "休止"}`;
       }
       if (!expected.length) {
         const rest = document.createElement("span");
@@ -445,15 +449,16 @@ function renderBars(state) {
       if (entry?.note) {
         const note = document.createElement("span");
         note.className = "chip-note";
-        note.textContent = entry.note;
+        setCopy(note, entry.note.result, { ms: Math.abs(entry.note.offsetMs) });
         cell.append(note);
       }
       row.append(cell);
     }
     grid.append(row);
   }
+  delete hitFeedback.dataset.copy;
   hitFeedback.replaceChildren(grid);
-  hitFeedback.setAttribute("aria-label", feedbackLabel);
+  setCopy(hitFeedback, activeFeedback ? "activeStep" : "hitFeedback", activeFeedback, "copyLabel");
 }
 
 function stopRun() {
@@ -466,11 +471,11 @@ function stopRun() {
     showPadCues(run, -1);
     showStep(run, -1);
     hitFeedback.querySelector(".current")?.classList.remove("current");
-    hitFeedback.setAttribute("aria-label", "跟打判定");
+    setCopy(hitFeedback, "hitFeedback", undefined, "copyLabel");
     run = undefined;
     if (!completed.has(current)) {
       renderChallenge();
-      challengeResult.textContent = "";
+      setCopy(challengeResult, "empty");
     }
   }
   for (const control of [play, tempo, byId("slower"), byId("faster")]) control.disabled = false;
@@ -484,7 +489,7 @@ async function requestStart(fromMidi = false) {
   }, true);
   if (fromMidi && audio?.state !== "running" && !navigator.userActivation?.hasBeenActive) {
     diagnostics.record("play-blocked", { reason: "audio-activation-required" }, true);
-    byId("audio-error").textContent = "請先在本頁按一次「連接 USB MIDI」開啟音訊，再按 MPC 的 PLAY。";
+    setCopy(byId("audio-error"), "audioActivation");
     return;
   }
 

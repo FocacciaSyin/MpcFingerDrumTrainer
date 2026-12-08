@@ -2,6 +2,8 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { integrationLessons, practiceBlocks } from "./course-plan.js";
+import { blocksEn, lessonsEn } from "./course-en.js";
+import { getLanguage, initLanguage, onLanguageChange, refreshCopy, t } from "./i18n.js";
 import { playMeterDemo } from "./learn-meter.js";
 import topPanel from "../docs/mpc-sample-top.svg?raw";
 import rearPanel from "../docs/mpc-sample-rear.svg?raw";
@@ -12,6 +14,8 @@ const banks = [..."ABCDEFGH"];
 const meterChannels = ["left", "right"];
 // 先只教已核對過按鍵的 01–03，其餘等實機確認再放進來。
 const taught = integrationLessons.slice(0, 3);
+const topMarkup = { __html: topPanel };
+const rearMarkup = { __html: rearPanel };
 
 function readProgress() {
   try {
@@ -35,7 +39,7 @@ function Machine({ targets, bank, onBankChange }) {
   const meterSegments = useRef([]);
   const stopDemo = useRef(null);
   const [playing, setPlaying] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(false);
   const showRear = targets.includes("power");
 
   function updateMeters(levels) {
@@ -69,11 +73,13 @@ function Machine({ targets, bank, onBankChange }) {
 
   useEffect(() => () => stopDemo.current?.(), []);
 
-  function finishDemo(message = "") {
+  useLayoutEffect(() => refreshCopy(panel.current), [showRear]);
+
+  function finishDemo(failed = false) {
     stopDemo.current = null;
     updateMeters([0, 0]);
     setPlaying(false);
-    setError(message);
+    setError(failed);
   }
 
   function toggleDemo() {
@@ -84,10 +90,10 @@ function Machine({ targets, bank, onBankChange }) {
     }
     try {
       stopDemo.current = playMeterDemo(updateMeters, finishDemo);
-      setError("");
+      setError(false);
       setPlaying(true);
     } catch {
-      finishDemo("無法播放音量示範，請再試一次。");
+      finishDemo(true);
     }
   }
 
@@ -95,30 +101,33 @@ function Machine({ targets, bank, onBankChange }) {
     <div>
       <div className="learn-actions learn-panel-actions">
         <label>
-          面板 Bank{" "}
+          {t("panelBank")}{" "}
           <select value={bank} onChange={(event) => onBankChange(event.target.value)}>
             {banks.map((unit) => <option key={unit}>{unit}</option>)}
           </select>
         </label>
-        <button type="button" onClick={toggleDemo}>{playing ? "停止音量示範" : "播放音量示範"}</button>
+        <button type="button" onClick={toggleDemo}>{t(playing ? "stopMeter" : "playMeter")}</button>
       </div>
-      {error && <p role="status">{error}</p>}
+      {error && <p role="status">{t("meterError")}</p>}
       <figure ref={panel} className="mp">
-        <div dangerouslySetInnerHTML={{ __html: topPanel }} />
-        {showRear && <div dangerouslySetInnerHTML={{ __html: rearPanel }} />}
-        <figcaption>紅色外框標出這一步要操作的位置。</figcaption>
+        <div dangerouslySetInnerHTML={topMarkup} />
+        {showRear && <div dangerouslySetInnerHTML={rearMarkup} />}
+        <figcaption>{t("highlightHint")}</figcaption>
       </figure>
     </div>
   );
 }
 
-function Teaches() {
+function Teaches({ language }) {
   const [state, setState] = useState(readProgress);
   const found = taught.findIndex(({ id }) => id === state.lesson);
   const lessonIndex = found < 0 ? 0 : found;
   const lesson = taught[lessonIndex];
   const step = Math.min(state.step, lesson.steps.length - 1);
   const current = lesson.steps[step];
+  const english = language === "en";
+  const copy = english ? lessonsEn[lesson.id] : lesson;
+  const stepCopy = copy.steps[step];
   const last = step === lesson.steps.length - 1;
   const done = new Set(state.done);
   const finished = done.has(lesson.id);
@@ -147,63 +156,73 @@ function Teaches() {
   return (
     <main className="learn">
       <header className="intro">
-        <p className="eyebrow">MPC SAMPLE / 教學模式</p>
-        <h1>一次一步，跟著機器做</h1>
-        <p>每步只做一個動作，看到預期的結果再按「我做好了」。進度存在這台裝置的瀏覽器。</p>
+        <div className="intro-top">
+          <p className="eyebrow">{t("learnEyebrow")}</p>
+          <div data-language-switch />
+        </div>
+        <h1>{t("learnHeading")}</h1>
+        <p>{t("learnIntro")}</p>
       </header>
 
-      <nav className="learn-nav" aria-label="整合練習">
+      <nav className="learn-nav" aria-label={t("guidedPractice")}>
         {taught.map((item, index) => (
           <button key={item.id} type="button" aria-current={index === lessonIndex}
             onClick={() => selectLesson(index)}>
-            {String(index + 1).padStart(2, "0")} {item.title}{done.has(item.id) ? " ✓" : ""}
+            {String(index + 1).padStart(2, "0")} {english ? lessonsEn[item.id].title : item.title}{done.has(item.id) ? " ✓" : ""}
           </button>
         ))}
       </nav>
 
       <section className="learn-stage">
         <Machine targets={current.targets} bank={state.bank} onBankChange={(bank) => save({ ...state, bank })} />
-        <div className="learn-card" aria-live="polite" aria-label="目前步驟">
+        <div className="learn-card" aria-live="polite" aria-label={t("currentStep")}>
         <p className="eyebrow">
-          整合練習 {String(lessonIndex + 1).padStart(2, "0")} ・ 第 {step + 1} / {lesson.steps.length} 步
+          {t("stepProgress", { lesson: String(lessonIndex + 1).padStart(2, "0"), step: step + 1, count: lesson.steps.length })}
         </p>
-        <h2>{lesson.title}</h2>
-        <p className="learn-goal">{lesson.goal}</p>
-        <p className="learn-press">{current.press}</p>
-        <p className="learn-expect">應該會看到：{current.expect}</p>
-        {last && <p className="learn-check">這堂驗收：{lesson.check}</p>}
+        <h2>{copy.title}</h2>
+        <p className="learn-goal">{copy.goal}</p>
+        <p className="learn-press">{stepCopy.press ?? current.press}</p>
+        <p className="learn-expect">{t("expectedResult", { result: stepCopy.expect })}</p>
+        {last && <p className="learn-check">{t("lessonCheck", { check: copy.check })}</p>}
 
         <div className="learn-actions">
-          <button type="button" onClick={() => move(-1)} disabled={step === 0}>上一步</button>
+          <button type="button" onClick={() => move(-1)} disabled={step === 0}>{t("previousStep")}</button>
           {last
             ? <button type="button" className="primary" onClick={complete} disabled={finished}>
-                {finished ? "這堂已完成 ✓" : "完成這堂"}
+                {t(finished ? "lessonComplete" : "finishLesson")}
               </button>
-            : <button type="button" className="primary" onClick={() => move(1)}>我做好了</button>}
-          {!last && <button type="button" onClick={() => move(1)}>跳過這步</button>}
+            : <button type="button" className="primary" onClick={() => move(1)}>{t("stepDone")}</button>}
+          {!last && <button type="button" onClick={() => move(1)}>{t("skipStep")}</button>}
           {finished && lessonIndex < taught.length - 1 &&
-            <button type="button" className="primary" onClick={() => selectLesson(lessonIndex + 1)}>下一堂</button>}
+            <button type="button" className="primary" onClick={() => selectLesson(lessonIndex + 1)}>{t("nextLesson")}</button>}
         </div>
 
         <p className="learn-progress">
-          已完成 {taught.filter(({ id }) => done.has(id)).length} / {taught.length} 堂
-          {"・"}<a href="./index.html">回手指鼓練習</a>
+          {t("learnProgress", { done: taught.filter(({ id }) => done.has(id)).length, count: taught.length })}
+          {" · "}<a href="./index.html">{t("backToPractice")}</a>
         </p>
         </div>
       </section>
 
-      <section className="learn-blocks" aria-label="分塊練習">
-        {practiceBlocks.map((block) => (
-          <article key={block.id} className="learn-block">
-            <h2>{block.title}</h2>
+      <section className="learn-blocks" aria-label={t("skillPractice")}>
+        {practiceBlocks.map((block) => {
+          const description = english ? blocksEn[block.id] : block;
+          return <article key={block.id} className="learn-block">
+            <h2>{description.title}</h2>
             <ol>
-              {block.levels.map((level) => <li key={level}>{level}</li>)}
+              {description.levels.map((level, index) => <li key={index}>{level}</li>)}
             </ol>
-          </article>
-        ))}
+          </article>;
+        })}
       </section>
     </main>
   );
 }
 
-flushSync(() => createRoot(document.getElementById("root")).render(<Teaches />));
+const root = createRoot(document.getElementById("root"));
+function render() {
+  flushSync(() => root.render(<Teaches language={getLanguage()} />));
+}
+render();
+onLanguageChange(render);
+initLanguage();

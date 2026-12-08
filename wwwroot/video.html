@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-TW">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>36 秒操作短片｜MPC 手指鼓練習站</title>
+  <title data-copy="videoTitle">36 秒操作短片｜MPC 手指鼓練習站</title>
   <link rel="stylesheet" href="./style.css">
   <style>
     .video-page { max-width: 960px; }
@@ -13,13 +13,17 @@
 </head>
 <body>
   <main class="video-page">
-    <p class="eyebrow">MPC 手指鼓練習站</p>
-    <h1>36 秒操作短片</h1>
-    <p>看看兩小節跟打怎麼練，再認識 MPC Sample 的四個基本按鍵。</p>
-    <video controls playsinline preload="metadata" src="../docs/mpc-sample-intro.mp4" aria-label="MPC 手指鼓跟打與實機操作示範">
-      你的瀏覽器無法播放這支影片。
+    <div class="intro-top">
+      <p class="eyebrow" data-copy="practiceTitle">MPC 手指鼓練習站</p>
+      <div data-language-switch></div>
+    </div>
+    <h1 data-copy="videoHeading">36 秒操作短片</h1>
+    <p data-copy="videoIntro">看看兩小節跟打怎麼練，再認識 MPC Sample 的四個基本按鍵。</p>
+    <video controls playsinline preload="metadata" data-copy-label="videoLabel">
+      <span data-copy="videoFallback">你的瀏覽器無法播放這支影片。</span>
     </video>
-    <p><a href="./">開始手指鼓練習</a> · <a href="./learn.html">開啟 MPC 實機教學</a></p>
+    <p><a href="./" data-copy="startPractice">開始手指鼓練習</a> · <a href="./learn.html" data-copy="openLearn">開啟 MPC 實機教學</a></p>
   </main>
+  <script type="module" src="./video.js"></script>
 </body>
 </html>

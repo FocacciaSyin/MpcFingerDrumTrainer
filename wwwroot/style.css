@@ -22,6 +22,17 @@ button:disabled { cursor: default; opacity: .55; }
 input[type="checkbox"] { accent-color: var(--red); inline-size: 1.1rem; block-size: 1.1rem; }
 .intro { margin-bottom: 24px; }
 .intro-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.intro-actions { display: flex; flex: none; align-items: center; gap: 8px; }
+.changelog-link { display: grid; place-items: center; min-height: 44px; color: var(--muted); font-size: .8rem; }
+[data-language-switch] { display: inline-flex; flex: none; align-items: center; }
+[data-language-switch] button {
+  min-width: 44px; min-height: 44px; border: 0; padding: 0;
+  background: transparent; color: var(--muted); font: .8rem var(--mono);
+}
+[data-language-switch] button span { padding: 5px 6px; border-radius: 4px; }
+[data-language-switch] button[aria-pressed="true"] span { background: #f5e6e1; color: #7f271f; font-weight: 700; }
+.fullscreen-language[data-language-switch] { display: none; }
+.practice-focus .fullscreen-language[data-language-switch] { display: inline-flex; }
 .repo-link {
   display: grid; place-items: center; flex: none; width: 44px; height: 44px;
   border: 1px solid #92968e; border-radius: 5px; background: #f5f4ee; color: var(--muted);
@@ -29,7 +40,7 @@ input[type="checkbox"] { accent-color: var(--red); inline-size: 1.1rem; block-si
 .repo-link:is(:hover, :active) { color: inherit; border-color: currentColor; }
 .intro > p:last-child { color: var(--muted); line-height: 1.6; }
 .learn-link { display: inline-block; min-block-size: 44px; padding-block: 9px; color: var(--red); text-decoration: none; }
-.learn-link span { text-decoration: underline; text-underline-offset: .18em; }
+.learn-link span:not(.learn-question) { text-decoration: underline; text-underline-offset: .18em; }
 .eyebrow, .pad-heading, .lcd-top, .transport, .tempo { font-family: var(--mono); letter-spacing: .05em; font-weight: 700; }
 .eyebrow { color: var(--red); font-size: .8rem; }
 .workspace { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); align-items: start; gap: 22px; }
@@ -69,7 +80,7 @@ input[type="checkbox"] { accent-color: var(--red); inline-size: 1.1rem; block-si
 }
 .lesson-controls button:not(:disabled):is(:hover, :active) { background: #416062; }
 .tempo { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
-.tempo label span { color: var(--muted); font-size: .75rem; }
+.tempo label span:not(.tempo-label) { color: var(--muted); font-size: .75rem; }
 .tempo-controls { display: flex; gap: 3px; }
 .tempo input { width: 50px; min-height: 44px; text-align: center; border: 1px solid #b8bbb2; border-radius: 5px; background: #fbfaf4; appearance: textfield; }
 .tempo input::-webkit-inner-spin-button { appearance: none; }
@@ -205,7 +216,7 @@ body:has(.practice-focus) { overflow: hidden; }
   background: #fefdf6; box-shadow: inset 0 -2px #a62c24;
 }
 .practice-focus .practice-toolbar .wordmark { display: inline; flex-shrink: 0; font-size: 1.25rem; }
-.practice-focus .practice-toolbar .speaker { display: block; width: 38px; height: 18px; }
+.practice-focus .practice-toolbar .speaker { display: none; }
 .practice-focus #practice-fullscreen { margin-inline-start: auto; }
 .practice-focus .wordmark span { color: var(--red); }
 .practice-focus .faceplate { display: block; padding: 0; margin-bottom: 8px; }

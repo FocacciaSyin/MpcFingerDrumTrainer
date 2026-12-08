@@ -65,7 +65,7 @@ export function playMeterDemo(onLevels, onEnd) {
   start().catch(() => {
     if (stopped) return;
     stop();
-    onEnd("無法播放音量示範，請再試一次。");
+    onEnd(true);
   });
   return stop;
 }
