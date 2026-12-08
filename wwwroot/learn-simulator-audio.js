@@ -1,7 +1,5 @@
 import { getDrumWaveforms, playDrumSound, renderSoundBank } from "./drum-audio.js";
-
-// 每一格是八分音符；PAD 2 換音色後仍播放在原來的拍點。
-const beat = [[1, 3], [3], [2, 3], [3], [1, 3], [3], [2, 3], [3]];
+import { mainPattern } from "./learn-sequences.js";
 
 export function createSimulatorAudio(initialVolume) {
   const audio = new AudioContext();
@@ -26,7 +24,7 @@ export function createSimulatorAudio(initialVolume) {
     lights.clear();
   }
 
-  async function play(getSample, onPad) {
+  async function play(getSample, onPad, { bpm = 120, getFrame = (step) => ({ pads: mainPattern[step] }), onFrame } = {}) {
     if (sequence) return;
     const track = audio.createGain();
     sequence = track;
@@ -37,20 +35,23 @@ export function createSimulatorAudio(initialVolume) {
       let index = 0;
       let next = audio.currentTime + 0.04;
       function schedule() {
-        if (next < audio.currentTime) next = audio.currentTime + 0.04;
-        while (next < audio.currentTime + 0.1) {
-          const pads = beat[index];
+        if (next < audio.currentTime - 0.1) next = audio.currentTime;
+        // 段首才讀排隊的 Pad，避免把下一段提早鎖定。
+        while (next <= audio.currentTime + (onFrame && index === 0 ? 0 : 0.08)) {
+          const frame = getFrame(index);
+          const { pads } = frame;
           for (const pad of pads) {
             const { sound, rate } = getSample(pad);
             playDrumSound(audio, sounds, sound, next, track, rate);
           }
           const light = setTimeout(() => {
             lights.delete(light);
-            pads.forEach(onPad);
+            if (onFrame) onFrame(frame);
+            else pads.forEach(onPad);
           }, (next - audio.currentTime) * 1000);
           lights.add(light);
-          index = (index + 1) % beat.length;
-          next += 0.25;
+          index = (index + 1) % 8;
+          next += 30 / bpm;
         }
       }
       schedule();

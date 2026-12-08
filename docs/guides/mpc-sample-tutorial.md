@@ -2,6 +2,8 @@
 
 這份練習依 [Akai 官方 Tutorial][tutorial] 的八節原順序編排。照著機身按鍵操作；要找原文時，可在官方頁面搜尋下列英文節名。操作以[官方線上手冊][index] 1.3.0 Rev A 為依據。四階段的分法、標成「本站建議」的練法與驗收條件是本站整理。
 
+[網頁教學 `/learn`][learn] 使用本站示範鼓聲與音色名稱；下方的 Akai 截圖用來核對實機螢幕上的選單、欄位和操作結果。
+
 | 學習階段 | 官方 Tutorial 節次 | 練完會做什麼 |
 | --- | --- | --- |
 | 1｜試聽與換音 | 01 Playing Sounds、02 Exploring Samples | 播放 Demo、單敲 Pad，替一顆 Pad 換音色。 |
@@ -27,7 +29,14 @@
 2. 轉 `ENCODER` 找到 `Snares`，按下進資料夾，再轉動逐個瀏覽、試聽。沒有自動試聽時，確認 `B3` 的 `Preview` 已開啟。
 3. 反白想要的音色後按下 `ENCODER`，將它載入剛選的 Pad。再按 `SAMPLE SELECT` 回到 Sample Mode，敲 `PAD 2`，接著按 `PLAY` 回聽原 Sequence。
 
-來源：[Tutorial：Exploring Samples][tutorial]、[Loading and Saving Samples][loading_and_saving_samples]。
+**官方操作與螢幕對照：** 這一節的操作順序出自 [Tutorial：Exploring Samples][tutorial]。
+
+| 實機操作 | 螢幕上看什麼 | 官方參考 |
+| --- | --- | --- |
+| 在 `SAMPLE` 模式敲 `PAD 2` | 顯示選中 Pad 的取樣波形，並聽到原音色。 | [Sample Mode][sample_mode] |
+| 按 `SAMPLE SELECT`，轉 `ENCODER` | 開啟取樣瀏覽器；轉動時反白移動到 `Snares`。 | [瀏覽器與資料夾反白截圖][sample_browser_screen] |
+| 按下 `ENCODER` 進資料夾，再轉動試聽 | 顯示小鼓音色清單；`B3` 切換 `Preview`，開啟時會試聽目前反白的音色。可用 `B1` 返回上一層。 | [Loading and Saving Samples][loading_and_saving_samples]、[資料夾內的音色清單截圖][sample_list_screen] |
+| 按下 `ENCODER` 載入，再按 `SAMPLE SELECT` 返回 | 反白中的音色載入 `PAD 2`；回到 Sample Mode 後，可敲同一顆 Pad 核對新音色與波形。 | [載入步驟截圖][sample_list_screen]、[返回 Sample Mode 截圖][sample_return_screen] |
 
 **本站建議｜自我驗收：** 挑一個和原聲差別明顯的小鼓。停止播放後，單敲 `PAD 2` 能聽到新聲並看到波形；再播同一個 Sequence，`PAD 2` 原本出聲的位置改用新聲，節奏落點仍相同。
 
@@ -39,7 +48,13 @@
 2. 播放中敲 `PAD 2`。此時 `PAD 1` 仍亮綠恆亮，`PAD 2` 亮綠閃爍，表示 Sequence 2 已排隊。等目前的 **整個 Sequence 播完**，Sequence 2 才開始播放，`PAD 2` 也才轉為恆亮。
 3. 試著排隊選回 `PAD 1` 或其他已有內容的段落；練完按 `STOP`。
 
-來源：[Tutorial：Playing Sequences][tutorial]、[Sequence Mode][sequence_mode]。
+**官方操作與螢幕對照：** 這一節的操作順序出自 [Tutorial：Playing Sequences][tutorial]。停止、排隊、播放時的 Pad 燈號，可查 [Sequence Mode][sequence_mode] 的 **Selecting and Triggering Sequences**。
+
+| 實機操作 | 螢幕和 Pad 上看什麼 | 官方參考 |
+| --- | --- | --- |
+| 按 `SEQ`；停止時選 `PAD 1` | 螢幕顯示目前選中的段落名稱；`PAD 1` 亮綠閃爍，等候播放。 | [Sequence Mode][sequence_mode] |
+| 按 `PLAY` | 觀察螢幕上的段落名稱與播放位置；`PAD 1` 轉為亮綠恆亮。 | [播放 Sequence 1 截圖][sequence_play_screen] |
+| 播放中按 `PAD 2`，等目前段落結束 | `PAD 2` 先閃爍，`PAD 1` 仍恆亮。等整段播完才切換；此時 `PAD 2` 轉為恆亮，螢幕顯示新段落。 | [播放中排隊截圖][sequence_queue_screen]、[Sequence Mode][sequence_mode] |
 
 ### 04｜Recording a Sequence：錄敲擊事件
 
@@ -50,6 +65,34 @@
 **本站建議｜先錄一小節：** 用 `K1` 設一小節、把 `Q` 設為 `1/4` 並開啟量化，每拍敲一次。需要預備拍時，先看螢幕的 `1234`：紅色表示已開，灰色才用 `SHIFT + PAD 4 – COUNT-IN` 切換。開啟後會有一小節倒數；節拍器設為 `On` 或 `Record` 才聽得到倒數。
 
 來源：[Tutorial：Recording a Sequence][tutorial]、[Sequence Mode][sequence_mode]、[Recording Sequences][recording_sequences]。
+
+### 加練｜一小節做三種 Sequence 變化
+
+**練習目標：** 用同一組鼓聲做出過門、推進和留白，再用 `SEQ` 把不同段落接起來。建議先做完第 03、04 節，知道怎麼切段、錄下敲擊。
+
+1. **錄主段。** 用練習專案，在 `SEQ` 選一個空白位置，轉 `K1` 設 `1 Bar`。建議從 `80 BPM`、`Q = 1/8` 並開啟錄製量化開始。先在 `SAMPLE` 找到大鼓、小鼓、踩鈸各在哪顆 Pad，再按 `SEQ RECORD` → `PLAY` 錄下這一小節。可分幾輪疊錄，一次只敲一種鼓。
+
+   | 拍點 | 1 | & | 2 | & | 3 | & | 4 | & |
+   | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+   | 大鼓 | ● | · | · | · | ● | · | · | · |
+   | 小鼓 | · | · | ● | · | · | · | ● | · |
+   | 踩鈸 | ● | ● | ● | ● | ● | ● | ● | ● |
+
+   `●` 是敲一下，`·` 是不敲；`&` 讀作「and」，在兩個整拍中間。
+
+2. **複製主段，每份只做一種變化。** 按 `STOP`，在 `SEQ` 選主段。按住 `SHIFT`＋`ERASE`（面板副功能 `COPY`），敲空白的目的 Pad，看到它亮紅後放開兩鍵完成複製。先只做過門；熟了再從原主段各複製一份做推進與留白。
+
+   | 變化 | 只改這裡 | 聽到什麼 |
+   | --- | --- | --- |
+   | **過門** | 在 `4 &` 多敲一下小鼓。 | 尾巴從「啪」變成「啪啪」，像在提醒下一段要來了。 |
+   | **推進** | 在 `2 &` 多敲一下大鼓，保留第 `3` 拍原本的大鼓。 | 兩聲靠得更近，像是提早一步推進第 `3` 拍。 |
+   | **留白** | 拿掉第 `4` 拍的小鼓和踩鈸，以及 `4 &` 的踩鈸。 | 最後一拍空下來，回到主段時第一聲大鼓更突出。 |
+
+   加音時，選複製出的段落，按 `SEQ RECORD` → `PLAY`，在指定拍點補一下再按 `STOP`。做留白時，可在 `SHIFT`＋`SEQ` 的 [Step Edit][step_edit] 用 `ENCODER` 找到 `4` 和 `4 &`，每次選中要移除的音符再按 `B3`；也可以直接把留白版另錄到空白段落。
+
+3. **排隊切換，驗收效果。** 在 `SEQ` 選主段後按 `PLAY`，讓它循環幾次。敲過門所在的 Pad，等主段播完才會切過去；過門一開始播，就敲主段的 Pad 排回去。先聽出 **主段 → 尾巴兩下小鼓 → 回主段第一拍**，再用同樣的方法比較推進與留白。
+
+**練完的標準：** 能指出改了哪個拍點，並在不按 `STOP` 的情況下完成一次「主段 → 變化 → 主段」。這三個鼓譜是本站練習；實機操作依 [Sequence Mode][sequence_mode]、[Recording Sequences][recording_sequences]、[Features：ERASE／COPY][features] 和 [Step Edit][step_edit]。
 
 ### 05｜Starting a New Project：存檔後開新專案
 
@@ -115,7 +158,13 @@
 操作時想查其他按鍵或功能，可回到 [MPC Sample 官方手冊索引與課程對照](mpc-sample-guide.md)，或直接查官方 [Features][features] 與 [Operation][operation]。
 
 [index]: https://www.akaipro.com/guides/mpc-sample/index.htm
+[learn]: https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/learn
 [tutorial]: https://www.akaipro.com/guides/mpc-sample/tutorial.htm
+[sample_browser_screen]: https://www.akaipro.com/guides/mpc-sample/drex_tutorial_custom_10.png
+[sample_list_screen]: https://www.akaipro.com/guides/mpc-sample/drex_tutorial_custom_11.png
+[sample_return_screen]: https://www.akaipro.com/guides/mpc-sample/drex_tutorial_custom_12.png
+[sequence_play_screen]: https://www.akaipro.com/guides/mpc-sample/drex_tutorial_custom_14.png
+[sequence_queue_screen]: https://www.akaipro.com/guides/mpc-sample/drex_tutorial_custom_15.png
 [features]: https://www.akaipro.com/guides/mpc-sample/features.htm
 [operation]: https://www.akaipro.com/guides/mpc-sample/operation.htm
 [sample_mode]: https://www.akaipro.com/guides/mpc-sample/sample_mode.htm
@@ -124,6 +173,7 @@
 [sample_record_mode]: https://www.akaipro.com/guides/mpc-sample/sample_record_mode.htm
 [sequence_mode]: https://www.akaipro.com/guides/mpc-sample/sequence_mode.htm
 [recording_sequences]: https://www.akaipro.com/guides/mpc-sample/recording_sequences.htm
+[step_edit]: https://www.akaipro.com/guides/mpc-sample/step_edit.htm
 [project]: https://www.akaipro.com/guides/mpc-sample/project.htm
 [fader]: https://www.akaipro.com/guides/mpc-sample/fader.htm
 [effects]: https://www.akaipro.com/guides/mpc-sample/effects.htm

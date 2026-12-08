@@ -20,6 +20,30 @@ button, summary, select, label:has(input[type="checkbox"]) { cursor: pointer; }
 button:disabled { cursor: default; opacity: .55; }
 :focus-visible { outline: 3px solid #327bd1; outline-offset: 3px; }
 input[type="checkbox"] { accent-color: var(--red); inline-size: 1.1rem; block-size: 1.1rem; }
+select {
+  min-inline-size: 44px; max-inline-size: 100%; min-block-size: 44px; padding: 6px 10px;
+  border: 1px solid #92968e; border-radius: 6px; background: #f5f4ee; color: inherit;
+  box-shadow: 0 2px #b9bab1; font-weight: 650;
+}
+select:enabled:hover { border-color: #577168; }
+select:disabled { cursor: default; background: #edede7; color: var(--muted); box-shadow: none; }
+label:has(> select) {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-inline-size: 0; max-inline-size: 100%;
+}
+@supports (appearance: base-select) {
+  @media (hover: hover) and (forced-colors: none) {
+    select, select::picker(select) { appearance: base-select; }
+    select::picker-icon { margin-inline-start: 8px; color: #254034; }
+    select:open { border-color: #577168; box-shadow: none; }
+    select::picker(select) {
+      margin-block: 4px; padding: 4px; border: 1px solid #92968e; border-radius: 6px;
+      background: #f5f4ee; color: #222321; box-shadow: 0 4px 12px #22232126;
+    }
+    select option { min-block-size: 44px; padding: 8px; align-items: center; border-radius: 4px; }
+    select option:checked { background: #d7e8db; color: #254034; }
+    select option:not(:checked):is(:hover, :focus-visible) { background: #edede7; }
+  }
+}
 .intro { margin-bottom: 24px; }
 .intro-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .intro-actions { display: flex; flex: none; align-items: center; gap: 8px; }
@@ -118,14 +142,13 @@ input[type="checkbox"] { accent-color: var(--red); inline-size: 1.1rem; block-si
 .mapping summary { line-height: 44px; font-weight: 650; }
 .mapping p { line-height: 1.5; margin-bottom: 8px; color: var(--muted); }
 #mapping-fields { display: flex; flex-wrap: wrap; gap: 8px 14px; }
-#mapping-fields select { margin-left: 6px; min-height: 44px; }
 .midi-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .midi-log { max-height: 18rem; overflow: auto; }
 .midi-log table { width: 100%; min-width: 34rem; table-layout: auto; font-variant-numeric: tabular-nums; }
 .midi-log th, .midi-log td { padding: 6px 8px; text-align: left; vertical-align: top; }
 .midi-log th { position: sticky; top: 0; width: auto; background: #f5f4ee; }
 .midi-log td:last-child { overflow-wrap: anywhere; max-width: 12rem; }
-.midi-actions button, .midi-actions select {
+.midi-actions button {
   min-height: 44px; padding-inline: 8px; border: 1px solid #92968e; border-radius: 5px; background: #fbfaf4; color: inherit;
 }
 .notice:not(:empty) { color: #8e2119; margin-top: 6px; }
@@ -263,6 +286,27 @@ body:has(.practice-focus) { overflow: hidden; }
 .learn-sim-screen small { color: #a0d5ca; }
 .learn-sim-screen svg { height: clamp(13px, 3vw, 36px); margin-top: 3px; }
 .learn-sim-status { margin-top: 4px; font-weight: 700; }
+.learn-sim-panel [data-sequence-light] > use { filter: none; }
+.learn-sim-panel [data-sequence-light="ready"] > use { filter: sepia(.3) hue-rotate(45deg); }
+.learn-sim-panel [data-sequence-light="active"] > use { filter: sepia(1) saturate(3) hue-rotate(50deg) brightness(1.45); }
+.learn-sim-panel [data-sequence-light="queued"] > use {
+  filter: sepia(1) saturate(3) hue-rotate(50deg) brightness(1.45);
+  stroke-dasharray: 5 3;
+  animation: sequence-queued .72s steps(2, jump-none) infinite alternate;
+}
+@keyframes sequence-queued { to { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) {
+  .learn-sim-panel [data-sequence-light="queued"] > use { animation: none; opacity: .66; }
+}
+.learn-sequence-progress { margin-top: 12px; color: #cfe6df; }
+.learn-sequence-progress label { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; }
+.sequence-practice h3 { margin: 4px 0; font-size: 1rem; }
+.sequence-practice select { margin-block: 4px; }
+.sequence-practice table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; font-size: .8rem; }
+.sequence-practice th:first-child { width: 3.5rem; text-align: left; }
+.sequence-practice thead [data-beat-current="true"] { background: #254034; color: #fff; }
+.sequence-practice button { width: 100%; min-height: 44px; padding: 0; border: 1px solid var(--line); color: inherit; background: #f5f4ee; }
+.sequence-practice button[aria-pressed="true"] { background: #d7e8db; color: #254034; }
 
 .learn-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
 .learn-nav p { flex-basis: 100%; color: var(--muted); font-size: .85rem; font-weight: 700; }
@@ -298,10 +342,6 @@ body:has(.practice-focus) { overflow: hidden; }
 }
 .learn-actions .primary { border-color: var(--red); background: var(--red); color: #fff; }
 .learn-panel-actions { align-items: center; margin: 0; }
-.learn-panel-actions select {
-  min-height: 44px; padding-inline: 8px; border: 1px solid #b9bab1; border-radius: 6px;
-  background: #f5f4ee; color: inherit;
-}
 .learn-progress { margin-top: 12px; color: #a0d5ca; font-size: .85rem; }
 .learn-progress a { color: inherit; }
 .learn-blocks { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 24px; }
@@ -312,7 +352,7 @@ body:has(.practice-focus) { overflow: hidden; }
 @media (max-width: 760px) {
   .learn-stage { grid-template-columns: minmax(0, 1fr); }
   .learn-card { margin-block-start: 8px; }
-  .learn-tutorial .mp { width: min(100%, 420px); justify-self: center; }
+  .learn-tutorial .mp { width: min(100%, 420px); margin-inline: auto; }
   .learn-jump { display: inline-flex; align-items: center; min-height: 44px; }
   .mp .learn-jump { display: flex; width: fit-content; }
 }

@@ -124,6 +124,9 @@ function Machine({ targets, bank, onBankChange }) {
 
 function Teaches({ language }) {
   const [state, setState] = useState(readProgress);
+  const [verifiedStep, setVerifiedStep] = useState(null);
+  const [practiceRun, setPracticeRun] = useState(0);
+  const [realHardware, setRealHardware] = useState(false);
   const group = lessonGroups.find(({ lessons }) => lessons.some(({ id }) => id === state.lesson));
   const { lessons } = group ?? lessonGroups[0];
   const lessonIndex = Math.max(0, lessons.findIndex(({ id }) => id === state.lesson));
@@ -131,6 +134,8 @@ function Teaches({ language }) {
   const tutorial = Boolean(lesson.officialTitle);
   const step = group && Number.isInteger(state.step) ? Math.max(0, Math.min(state.step, lesson.steps.length - 1)) : 0;
   const current = lesson.steps[step];
+  const sequenceLesson = lesson.id === "tutorial-03";
+  const needsAction = sequenceLesson && !realHardware && verifiedStep !== step;
   const english = language === "en";
   const copy = english ? lessonsEn[lesson.id] : lesson;
   const stepCopy = copy.steps[step];
@@ -148,6 +153,8 @@ function Teaches({ language }) {
   }
 
   function selectLesson(id) {
+    setVerifiedStep(null);
+    setPracticeRun((run) => run + 1);
     save({
       ...state,
       lesson: id,
@@ -157,6 +164,8 @@ function Teaches({ language }) {
   }
 
   function move(delta) {
+    setVerifiedStep(null);
+    if (delta < 0) setPracticeRun((run) => run + 1);
     save({ ...state, lesson: lesson.id, step: step + delta });
   }
 
@@ -189,7 +198,11 @@ function Teaches({ language }) {
 
       <section className={tutorial ? "learn-stage learn-tutorial" : "learn-stage"}>
         {tutorial
-          ? <TutorialMachine targets={current.targets} topMarkup={topMarkup} rearMarkup={rearMarkup} />
+          ? <TutorialMachine key={sequenceLesson ? `sequence-${practiceRun}` : "samples"}
+              targets={current.targets} topMarkup={topMarkup} rearMarkup={rearMarkup}
+              sequenceLesson={sequenceLesson} startInSequence={sequenceLesson && step > 0}
+              startPad={sequenceLesson && step === 4 ? 2 : 1} practice={sequenceLesson && last && !realHardware}
+              onSequenceAction={(action) => { if (sequenceLesson && action === current.sequenceCheck) setVerifiedStep(step); }} />
           : <Machine targets={current.targets} bank={state.bank} onBankChange={(bank) => save({ ...state, bank })} />}
         <div className="learn-card" id="learn-instruction" tabIndex={tutorial ? -1 : undefined} aria-label={t("currentStep")}>
           <div aria-live="polite">
@@ -214,19 +227,33 @@ function Teaches({ language }) {
             {stepCopy.detail && <p>{stepCopy.detail}</p>}
             <a href={tutorialUrl} target="_blank" rel="noreferrer">{t("officialTutorial")}</a>
             {" · "}<a href={current.guideUrl ?? lesson.guideUrl} target="_blank" rel="noreferrer">{t("officialOperation")}</a>
+            {sequenceLesson && last && <>{" · "}
+              <a href="https://github.com/FocacciaSyin/MpcFingerDrumTrainer/blob/main/docs/guides/mpc-sample-tutorial.md#加練一小節做三種-sequence-變化"
+                target="_blank" rel="noreferrer">{t("sequenceHardwareGuide")}</a>
+            </>}
           </details>}
+
+          {sequenceLesson && <div className="learn-sequence-progress">
+            <label><input type="checkbox" checked={realHardware}
+              onChange={(event) => setRealHardware(event.target.checked)} /> {t("sequenceHardware")}</label>
+            {!realHardware && <p role="status">{t(needsAction ? "sequenceTryFirst" : "sequenceVerified")}</p>}
+          </div>}
 
           <div className="learn-actions">
             <button type="button" onClick={() => move(-1)} disabled={step === 0}>{t("previousStep")}</button>
             {last
-              ? <button type="button" className="primary" onClick={complete} disabled={finished}>
+              ? <button type="button" className="primary" onClick={complete} disabled={finished || needsAction}>
                   {t(finished ? "lessonComplete" : "finishLesson")}
                 </button>
-              : <button type="button" className="primary" onClick={() => move(1)}>{t("stepDone")}</button>}
+              : <button type="button" className="primary" onClick={() => move(1)} disabled={needsAction}>
+                  {t(sequenceLesson && !realHardware ? "sequenceNext" : "stepDone")}
+                </button>}
             {!last && !tutorial && <button type="button" onClick={() => move(1)}>{t("skipStep")}</button>}
             {finished && lessonIndex < lessons.length - 1 &&
               <button type="button" className="primary" onClick={() => selectLesson(lessons[lessonIndex + 1].id)}>{t("nextLesson")}</button>}
             {tutorial && <a className="learn-jump" href="#learn-machine">{t("seeControl")}</a>}
+            {sequenceLesson && last && !realHardware &&
+              <a className="learn-jump" href="#sequence-practice">{t("sequencePractice")}</a>}
           </div>
 
           <p className="learn-progress">

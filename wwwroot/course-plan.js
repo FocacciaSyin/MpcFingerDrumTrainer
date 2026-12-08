@@ -60,6 +60,37 @@ export const tutorialLessons = [
     ],
     check: "單敲 PAD 2 聽得到新聲，重播時聽得出換音，但原來的節奏沒變。",
   },
+  {
+    id: "tutorial-03",
+    officialTitle: "Playing Sequences",
+    guideUrl: "https://www.akaipro.com/guides/mpc-sample/sequence_mode.htm",
+    title: "播放、切段與節奏變化",
+    goal: "在 SAMPLE，Pad 是一個音色；在 SEQ，Pad 是一整段節奏。先練排隊換段，再改一格聽出差別。",
+    steps: [
+      { press: "按 SEQ", expect: "機身螢幕顯示目前段落；Pad 改為選擇段落。", targets: ["seq"], sequenceCheck: "seq" },
+      { press: "敲 PAD 1 選主段", expect: "停播時 PAD 1 閃爍，表示已選好，等你播放。", targets: ["pad-1"], sequenceCheck: "selectMain" },
+      { press: "按 PLAY，聽主段循環", expect: "PAD 1 轉為恆亮，螢幕上的拍點開始前進。", targets: ["play"], sequenceCheck: "playMain" },
+      {
+        press: "播放中敲 PAD 2，等過門接上",
+        expect: "PAD 2 先閃爍排隊；等整段播完，它才轉為恆亮，螢幕切到過門。聽尾巴的小鼓是不是變成兩下。",
+        detail: "如果剛重開頁面，先按 PLAY，再敲 PAD 2 排隊。網站的段落用本站鼓聲示範；實機可先練習切換 Demo 裡的兩段。",
+        targets: ["pad-2"], sequenceCheck: "switchFill",
+      },
+      {
+        press: "過門播放中敲 PAD 1，排回主段",
+        expect: "先聽完過門，下一段第一拍才回到主段。過程不用按 STOP。",
+        detail: "如果剛重開頁面，先播放 PAD 2 的過門，再排回 PAD 1。",
+        targets: ["pad-1"], sequenceCheck: "switchMain",
+      },
+      {
+        press: "改一格鼓譜，再把變化段接進播放",
+        expect: "網頁可比較過門、推進、留白。先挑一個變化，切換一格，再用對應的 Pad 播出結果。",
+        detail: "實機練習：用下方 Guide 錄製一小節，複製後只改一個拍點，再從主段排隊切入。",
+        targets: ["pad-2", "pad-3", "pad-4"], sequenceCheck: "playEdit",
+      },
+    ],
+    check: "能指出改了哪一拍，以及哪顆 Pad 在排隊、哪顆正在播放。",
+  },
 ];
 
 export const integrationLessons = [

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { blocksEn, lessonsEn } from "../wwwroot/course-en.js";
 import { integrationLessons, machineControls, practiceBlocks, tutorialLessons, tutorialUrl } from "../wwwroot/course-plan.js";
 import { getDrumWaveforms } from "../wwwroot/drum-audio.js";
+import { createSequencePlayer, sequencePatterns } from "../wwwroot/learn-sequences.js";
 import { messages } from "../wwwroot/messages.js";
 import { challengeSteps, createChallenge, getBar, judgeHit, lessons, sounds, weeks } from "../wwwroot/lessons.js";
 
@@ -67,11 +68,30 @@ for (const lesson of integrationLessons) {
 
 assert.equal(new Set([...tutorialLessons, ...integrationLessons].map(({ id }) => id)).size, tutorialLessons.length + integrationLessons.length);
 assert.match(tutorialUrl, /^https:\/\/www\.akaipro\.com\/.*\/tutorial\.htm$/);
-assert.deepEqual(tutorialLessons.map(({ officialTitle }) => officialTitle), ["Playing Sounds", "Exploring Samples"]);
+assert.deepEqual(tutorialLessons.map(({ officialTitle }) => officialTitle), ["Playing Sounds", "Exploring Samples", "Playing Sequences"]);
 for (const lesson of tutorialLessons) {
   assert.match(lesson.guideUrl, /^https:\/\/www\.akaipro\.com\/guides\/mpc-sample\//);
   assert.ok(lesson.steps.every(({ press, expect }) => press && expect), lesson.id);
 }
+
+const player = createSequencePlayer();
+player.select(2, true);
+assert.equal(player.queued, 2);
+for (let step = 1; step < 8; step++) assert.equal(player.frame(step), 1);
+assert.equal(player.frame(0), 2);
+assert.equal(player.queued, null);
+player.select(1, true);
+assert.equal(player.frame(7), 2);
+assert.equal(player.frame(0), 1);
+player.select(3, true);
+player.stop();
+assert.equal(player.frame(0), 1);
+player.select(4, false);
+assert.equal(player.frame(0), 4);
+assert.ok(sequencePatterns.every((pattern) => pattern.length === 8));
+assert.deepEqual(sequencePatterns[1][7], [2, 3]);
+assert.deepEqual(sequencePatterns[2][3], [1, 3]);
+assert.deepEqual(sequencePatterns[3].slice(6), [[], []]);
 
 // 機身示意圖只認得 machineControls 內的 id，避免步驟標到不存在的按鍵。
 for (const lesson of [...tutorialLessons, ...integrationLessons]) {

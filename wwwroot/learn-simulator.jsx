@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { refreshCopy, t } from "./i18n.js";
 import { createSimulatorAudio } from "./learn-simulator-audio.js";
+import { createSequencePlayer, sequenceBpm, sequenceNames, sequencePatterns } from "./learn-sequences.js";
 
 const folders = [
   { name: "Kicks", samples: [{ name: "Deep Kick", sound: 0, rate: 0.7 }, { name: "Punch Kick", sound: 0, rate: 1.3 }] },
@@ -23,12 +24,23 @@ const controls = {
 const knobs = ["main-volume", "encoder"];
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-export function TutorialMachine({ targets, topMarkup, rearMarkup }) {
+export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson, startInSequence, startPad,
+  practice, onSequenceAction }) {
   const panel = useRef(null);
   const sound = useRef(null);
   const gesture = useRef(null);
   const flashes = useRef(new Map());
   const assignments = useRef({});
+  const [player] = useState(createSequencePlayer);
+  const patterns = useRef(sequencePatterns);
+  const edited = useRef(new Set());
+  const lastPlayed = useRef(null);
+  const report = useRef(onSequenceAction);
+  const [seqMode, setSeqMode] = useState(startInSequence);
+  const seqModeRef = useRef(seqMode);
+  const [position, setPosition] = useState({ active: startPad ?? 1, queued: null, step: 0 });
+  const [practicePad, setPracticePad] = useState(2);
+  const [draft, setDraft] = useState(sequencePatterns);
   const [volume, setVolume] = useState(35);
   const [turn, setTurn] = useState(0);
   const [pad, setPad] = useState(1);
@@ -53,7 +65,20 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup }) {
       control.setAttribute("aria-label", name);
     }
     panel.current.querySelector("svg").setAttribute("role", "group");
+    player.select(startPad ?? 1, false);
+    if (sequenceLesson) {
+      const control = panel.current.querySelector("#seq");
+      control.dataset.simControl = "seq";
+      control.setAttribute("role", "button");
+      control.setAttribute("tabindex", "0");
+      control.setAttribute("aria-label", "SEQ");
+    }
   }, []);
+
+  useLayoutEffect(() => {
+    report.current = onSequenceAction;
+    seqModeRef.current = seqMode;
+  }, [onSequenceAction, seqMode]);
 
   useLayoutEffect(() => {
     refreshCopy(panel.current);
@@ -74,6 +99,18 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup }) {
     figure.querySelector("#sample-select").setAttribute("aria-pressed", browser);
     figure.querySelector("#b3").setAttribute("aria-pressed", browser && preview);
   }, [volume, turn, playing, browser, preview]);
+
+  useLayoutEffect(() => {
+    if (!sequenceLesson) return;
+    panel.current.querySelector("#seq").setAttribute("aria-pressed", seqMode);
+    sequenceNames.forEach((_, index) => {
+      const control = panel.current.querySelector(`#pad-${index + 1}`);
+      const number = index + 1;
+      if (!seqMode) delete control.dataset.sequenceLight;
+      else if (number === position.queued || (!playing && number === position.active)) control.dataset.sequenceLight = "queued";
+      else control.dataset.sequenceLight = playing && number === position.active ? "active" : "ready";
+    });
+  }, [sequenceLesson, seqMode, position.active, position.queued, playing]);
 
   useEffect(() => {
     const activeFlashes = flashes.current;
@@ -134,10 +171,46 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup }) {
     setSelection(0);
   }
 
+  function updateSequencePosition(step) {
+    setPosition((old) => ({ active: player.active, queued: player.queued, step: step ?? old.step }));
+  }
+
+  function onSequenceFrame({ active, step, pads }) {
+    updateSequencePosition(step);
+    if (!seqModeRef.current) {
+      pads.forEach(flashPad);
+      return;
+    }
+    if (step === 7 && edited.current.has(active)) report.current("playEdit");
+    if (step !== 0) return;
+    const previous = lastPlayed.current;
+    lastPlayed.current = active;
+    if (previous === null && active === 1) report.current("playMain");
+    if (previous === 1 && active === 2) report.current("switchFill");
+    if (previous === 2 && active === 1) report.current("switchMain");
+  }
+
+  function toggleHit(index, drum) {
+    const current = patterns.current[practicePad - 1];
+    const hits = current[index];
+    const nextHits = hits.includes(drum) ? hits.filter((hit) => hit !== drum) : [...hits, drum];
+    const changed = current.map((cell, cellIndex) => cellIndex === index ? nextHits : cell);
+    patterns.current = patterns.current.map((pattern, patternIndex) => patternIndex === practicePad - 1 ? changed : pattern);
+    edited.current.add(practicePad);
+    setDraft(patterns.current);
+  }
+
   function activate(id) {
     if (id.startsWith("pad-")) {
       const number = Number(id.slice(4));
       if (browser) return;
+      if (seqMode) {
+        if (number > sequenceNames.length) return;
+        player.select(number, playing);
+        updateSequencePosition();
+        if (number === 1 && !playing) report.current("selectMain");
+        return;
+      }
       setPad(number);
       setNotice(null);
       flashPad(number);
@@ -146,10 +219,18 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup }) {
     }
     switch (id) {
       case "play":
+        if (playing) break;
         withSound(async (audio) => {
           setPlaying(true);
           try {
-            await audio.play(getSample, flashPad);
+            await audio.play(getSample, flashPad, sequenceLesson ? {
+              bpm: sequenceBpm,
+              getFrame(step) {
+                const active = player.frame(step);
+                return { active, step, pads: patterns.current[active - 1][step] };
+              },
+              onFrame: onSequenceFrame,
+            } : undefined);
           } catch (error) {
             setPlaying(false);
             throw error;
@@ -159,6 +240,9 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup }) {
       case "stop":
         sound.current?.stop();
         setPlaying(false);
+        player.stop();
+        lastPlayed.current = null;
+        updateSequencePosition(0);
         for (const [control, timer] of flashes.current) {
           clearTimeout(timer);
           delete control.dataset.simFlash;
@@ -166,10 +250,17 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup }) {
         flashes.current.clear();
         break;
       case "sample":
+        setSeqMode(false);
         toggleBrowser(false);
         setNotice(null);
         break;
+      case "seq":
+        setSeqMode(true);
+        toggleBrowser(false);
+        report.current("seq");
+        break;
       case "sample-select":
+        setSeqMode(false);
         toggleBrowser(!browser);
         setNotice(null);
         break;
@@ -245,6 +336,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup }) {
   }
 
   return (
+    <div>
     <figure ref={panel} className="mp" id="learn-machine" tabIndex={-1}>
       <div className="learn-sim-panel" hidden={rear}>
         <div dangerouslySetInnerHTML={topMarkup} onClick={click} onKeyDown={keydown}
@@ -252,15 +344,22 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup }) {
           onPointerUp={() => { if (gesture.current) gesture.current.released = true; }}
           onPointerCancel={() => { gesture.current = null; }} />
         <div className="learn-sim-screen" aria-hidden="true" lang="en">
-          <strong>{browser ? folder === null ? "Sample Browser" : folders[folder].name : `PAD ${pad}`}</strong>
-          {browser
-            ? items.map(({ name }, index) => <span key={name} data-selected={index === selection}>{name}</span>)
-            : <span>{sample.name}</span>}
-          {browser && <small>B3 Preview {preview ? "On" : "Off"}</small>}
-          {!browser && waveforms[sample.sound] && <svg viewBox="0 0 80 30" preserveAspectRatio="none">
-            <path d="M0 15h80" stroke="#46575d" />
-            <path d={waveforms[sample.sound]} transform={`scale(${2 / sample.rate} 1)`} stroke="#f3cf62" />
-          </svg>}
+          {seqMode ? <>
+            <strong>SEQ {String(position.active).padStart(2, "0")}</strong>
+            <span lang={document.documentElement.lang}>{t(sequenceNames[position.active - 1])}</span>
+            <small>{sequenceBpm} BPM · 1 Bar</small>
+            <small>{playing ? `1:${Math.floor(position.step / 2) + 1}${position.step % 2 ? "&" : ""}` : "STOP"}</small>
+          </> : <>
+            <strong>{browser ? folder === null ? "Sample Browser" : folders[folder].name : `PAD ${pad}`}</strong>
+            {browser
+              ? items.map(({ name }, index) => <span key={name} data-selected={index === selection}>{name}</span>)
+              : <span>{sample.name}</span>}
+            {browser && <small>B3 Preview {preview ? "On" : "Off"}</small>}
+            {!browser && waveforms[sample.sound] && <svg viewBox="0 0 80 30" preserveAspectRatio="none">
+              <path d="M0 15h80" stroke="#46575d" />
+              <path d={waveforms[sample.sound]} transform={`scale(${2 / sample.rate} 1)`} stroke="#f3cf62" />
+            </svg>}
+          </>}
         </div>
       </div>
       {rear && <div dangerouslySetInnerHTML={rearMarkup} />}
@@ -268,11 +367,41 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup }) {
         {t(rear ? "highlightHint" : "simulationHint")}
         {!rear && <p role="status" className="learn-sim-status">
           {t(playing ? "simulationPlaying" : "simulationStopped", { volume })}
-          {" · "}{t(browser ? "simulationSelected" : "simulationPad", { pad, sample: browser ? items[selection].name : sample.name })}
+          {" · "}{seqMode
+            ? t("sequenceCurrent", { name: t(sequenceNames[position.active - 1]) })
+            : t(browser ? "simulationSelected" : "simulationPad", { pad, sample: browser ? items[selection].name : sample.name })}
+          {seqMode && position.queued && ` · ${t("sequenceQueued", { pad: position.queued })}`}
           {notice && ` · ${t(notice, { pad, sample: sample.name })}`}
         </p>}
         <a className="learn-jump" href="#learn-instruction">{t("seeInstruction")}</a>
       </figcaption>
     </figure>
+      {practice && <section id="sequence-practice" className="sequence-practice" aria-label={t("sequencePractice")}>
+        <h3>{t("sequencePractice")}</h3>
+        <p>{t("sequencePracticeHint")}</p>
+        <label>{t("sequenceEditPad")}{" "}
+          <select value={practicePad} onChange={(event) => setPracticePad(Number(event.target.value))}>
+            {sequenceNames.slice(1).map((name, index) => <option key={name} value={index + 2}>PAD {index + 2} · {t(name)}</option>)}
+          </select>
+        </label>
+        <table>
+          <thead><tr><th scope="col">{t("sequenceDrum")}</th>
+            {["1", "1&", "2", "2&", "3", "3&", "4", "4&"].map((beat, index) => (
+              <th key={beat} scope="col" data-beat-current={playing && position.active === practicePad && position.step === index}>{beat}</th>
+            ))}
+          </tr></thead>
+          <tbody>{["sequenceKick", "sequenceSnare", "sequenceHat"].map((drum, index) => (
+            <tr key={drum}><th scope="row">{t(drum)}</th>
+              {draft[practicePad - 1].map((hits, cell) => <td key={cell}>
+                <button type="button" aria-label={`${t(drum)} ${Math.floor(cell / 2) + 1}${cell % 2 ? "&" : ""}`}
+                  aria-pressed={hits.includes(index + 1)} onClick={() => toggleHit(cell, index + 1)}>
+                  {hits.includes(index + 1) ? "●" : "·"}
+                </button>
+              </td>)}
+            </tr>
+          ))}</tbody>
+        </table>
+      </section>}
+    </div>
   );
 }
