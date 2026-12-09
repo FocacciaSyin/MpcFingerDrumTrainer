@@ -315,8 +315,13 @@ body:has(.practice-focus) { overflow: hidden; }
   animation: sequence-queued .72s steps(2, jump-none) infinite alternate;
 }
 @keyframes sequence-queued { to { opacity: .45; } }
+.learn-sim-panel #seq-record[aria-pressed="true"] > use { filter: sepia(1) saturate(5) hue-rotate(320deg) brightness(1.4); }
+.learn-sim-panel #seq-record[data-record-armed="true"] > use {
+  animation: sequence-queued .72s steps(2, jump-none) infinite alternate;
+}
 @media (prefers-reduced-motion: reduce) {
   .learn-sim-panel [data-sequence-light="queued"] > use { animation: none; opacity: .66; }
+  .learn-sim-panel #seq-record[data-record-armed="true"] > use { animation: none; opacity: .66; }
 }
 .learn-sequence-progress { margin-top: 12px; color: #cfe6df; }
 .learn-sequence-progress label { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; }

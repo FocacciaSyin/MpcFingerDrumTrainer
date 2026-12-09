@@ -54,6 +54,18 @@ export const lessonsEn = {
     ],
     check: "Point out the beat you changed and identify which pad is queued and which is playing.",
   },
+  "tutorial-04": {
+    title: "Record a beat of your own",
+    goal: "Record one bar of pad hits, then take your hands off and listen. This records when you hit each pad; SAMPLE RECORD captures audio instead.",
+    steps: [
+      { press: "In SEQ mode, strike PAD 9", expect: "The display switches to SEQ 09. The sequence is empty.", detail: "On hardware, the factory demo also uses dimly lit PAD 9 as an empty slot. The web is set to 80 BPM, one bar and quarter-note quantization. On hardware, set one bar with K1, hold B1 and turn the ENCODER to set tempo, select Q 1/4 with K2, then turn quantization on with B3." },
+      { press: "Press SEQ RECORD, but wait before pressing PLAY", expect: "The display shows that recording is armed. You can audition pads without recording any hits yet." },
+      { press: "Press PLAY and hit PAD 1 and PAD 2 with the click", expect: "Try PAD 1 on beat 1 and PAD 2 on beat 3. Each hit snaps to the nearest beat. When the bar loops, you can overdub more hits.", detail: "Wait for the first click, then try a hit. Check the recorded hit count and listen for it on the next pass." },
+      { press: "Press STOP", expect: "Recording and playback stop. The display still shows how many hits you recorded." },
+      { press: "Press PLAY and take your hands off for one loop", expect: "The hits you recorded play back without you touching the pads.", detail: "Try this on hardware: stop, select the recorded sequence, hold SHIFT + ERASE (COPY), hit an empty destination pad, then release both buttons. Remove or fix one hit in Step Edit and compare the two sequences." },
+    ],
+    check: "Replay your beat without touching the pads, and identify at least one pad and the beat it plays on.",
+  },
   i01: {
     title: "Try new sounds on the same pads",
     goal: "Warm up with the demo beat, then use PAD BANK to try another set of sounds.",

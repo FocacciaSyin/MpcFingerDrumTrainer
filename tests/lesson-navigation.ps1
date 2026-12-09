@@ -52,6 +52,37 @@ true;
     Browser wait --fn 'document.querySelector("#lesson-number").textContent === "LESSON 11"' --timeout 3000
     Browser find role button click --name "下一課"
     Browser wait --fn 'document.querySelector("#lesson-number").textContent === "LESSON 12"' --timeout 3000
+    Browser open ([Uri]::new([Uri]$Url, "learn.html").AbsoluteUri)
+    Browser find role button click --name "04 錄一段自己的節奏"
+    $recordingBack = @'
+const tick = () => new Promise(requestAnimationFrame);
+const card = document.querySelector(".learn-card");
+const next = () => card.querySelector(".primary");
+const previous = () => card.querySelector(".learn-actions button");
+const press = async (id) => {
+    document.getElementById(id).dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await tick();
+};
+await press("pad-9");
+if (next().disabled) throw new Error("未選到 PAD 9");
+next().click();
+await tick();
+await press("seq-record");
+if (next().disabled) throw new Error("未進入待錄");
+next().click();
+await tick();
+previous().click();
+await tick();
+previous().click();
+await tick();
+if (document.getElementById("seq-record").getAttribute("aria-pressed") !== "false" || !next().disabled) {
+    throw new Error("退回選段時應取消待錄，並等待重選段落");
+}
+await press("pad-9");
+if (next().disabled) throw new Error("回到第一步後，敲 PAD 9 應解鎖下一步");
+true;
+'@
+    Browser eval "(async () => { $recordingBack })()"
 } finally {
     agent-browser --session $session close
 }

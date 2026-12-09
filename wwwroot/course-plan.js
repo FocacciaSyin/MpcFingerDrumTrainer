@@ -91,6 +91,21 @@ export const tutorialLessons = [
     ],
     check: "再換段一次，看看哪顆 Pad 在等、哪顆正在播。播到你改過的那一拍時，聽聽有什麼不同。",
   },
+  {
+    id: "tutorial-04",
+    officialTitle: "Recording a Sequence",
+    guideUrl: "https://www.akaipro.com/guides/mpc-sample/recording_sequences.htm",
+    title: "錄一段自己的節奏",
+    goal: "錄下一小節 Pad 敲擊，再放開雙手聽它自己播。這裡錄的是敲擊時點；用 SAMPLE RECORD 才是錄一段聲音。",
+    steps: [
+      { press: "在 SEQ 模式敲 PAD 9", expect: "畫面切到 SEQ 09。這是空段落，還沒有敲擊。", detail: "實機 Demo 也可用暗亮的空白 PAD 9。網頁已設好 80 BPM、一小節和四分音符量化。實機用 K1 設一小節、按住 B1 轉 ENCODER 設速度、用 K2 選 Q 1/4，再用 B3 開量化。", targets: ["seq", "pad-9"], sequenceCheck: "selectEmpty" },
+      { press: "按 SEQ RECORD，先別按 PLAY", expect: "螢幕顯示待錄。現在敲 Pad 可以試音，還不會留下敲擊。", targets: ["seq-record"], sequenceCheck: "armRecording" },
+      { press: "按 PLAY，跟著節拍敲 PAD 1 和 PAD 2", expect: "例如第 1 拍敲 PAD 1、第 3 拍敲 PAD 2。每次敲擊會對齊最近的一拍；播回第一拍後，可以繼續疊錄。", detail: "等聽到第一聲節拍再敲。你可以先敲一下看看錄到幾個敲擊，再聽下一輪有沒有回放。", targets: ["play", "pad-1", "pad-2"], sequenceCheck: "recordHit" },
+      { press: "按 STOP", expect: "錄製和播放都停下來，螢幕上仍看得到錄了幾個敲擊。", targets: ["stop"], sequenceCheck: "stopRecording" },
+      { press: "只按 PLAY，放開雙手聽一輪", expect: "不用再敲 Pad，剛才記下的敲擊會自己播放。", detail: "實機加練：停播後選剛錄好的段落，按住 SHIFT + ERASE（COPY），敲空白目的 Pad，再放開兩鍵。到 Step Edit 移除或修正一個敲擊，比較兩段聽起來差在哪。", targets: ["play"], sequenceCheck: "replayRecording", guideUrl: "https://www.akaipro.com/guides/mpc-sample/step_edit.htm" },
+    ],
+    check: "不用再敲 Pad 就能聽見自己的節奏，並指出至少一個 Pad 是在哪一拍出聲。",
+  },
 ];
 
 export const integrationLessons = [

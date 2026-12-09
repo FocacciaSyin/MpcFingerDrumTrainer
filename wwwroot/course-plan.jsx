@@ -11,6 +11,7 @@ import rearPanel from "../docs/media/diagrams/mpc-sample-rear.svg?raw";
 import "./style.css";
 
 const storageKey = "mpc-learn-v1";
+const recordingLessonId = "tutorial-04";
 const banks = [..."ABCDEFGH"];
 const meterChannels = ["left", "right"];
 const lessonGroups = [
@@ -26,7 +27,7 @@ function readProgress() {
     if (stored && typeof stored === "object") {
       return {
         lesson: stored.lesson,
-        step: stored.step,
+        step: stored.lesson === recordingLessonId ? 0 : stored.step,
         steps: stored.steps && typeof stored.steps === "object" ? stored.steps : {},
         done: Array.isArray(stored.done) ? stored.done : [],
         bank: banks.includes(stored.bank) ? stored.bank : "A",
@@ -135,7 +136,9 @@ function Teaches({ language }) {
   const step = group && Number.isInteger(state.step) ? Math.max(0, Math.min(state.step, lesson.steps.length - 1)) : 0;
   const current = lesson.steps[step];
   const sequenceLesson = lesson.id === "tutorial-03";
-  const needsAction = sequenceLesson && !realHardware && verifiedStep !== step;
+  const recordingLesson = lesson.id === recordingLessonId;
+  const interactiveSequence = sequenceLesson || recordingLesson;
+  const needsAction = interactiveSequence && !realHardware && verifiedStep !== step;
   const english = language === "en";
   const copy = english ? lessonsEn[lesson.id] : lesson;
   const stepCopy = copy.steps[step];
@@ -158,14 +161,14 @@ function Teaches({ language }) {
     save({
       ...state,
       lesson: id,
-      step: id === lesson.id ? 0 : state.steps[id],
+      step: id === lesson.id || id === recordingLessonId ? 0 : state.steps[id],
       steps: { ...state.steps, [lesson.id]: step },
     });
   }
 
   function move(delta) {
     setVerifiedStep(null);
-    if (delta < 0) setPracticeRun((run) => run + 1);
+    if (delta < 0 && !recordingLesson) setPracticeRun((run) => run + 1);
     save({ ...state, lesson: lesson.id, step: step + delta });
   }
 
@@ -199,11 +202,13 @@ function Teaches({ language }) {
       <section className={tutorial ? "learn-stage learn-tutorial" : "learn-stage"}
         data-sample-lesson={lesson.id === "tutorial-02" ? "true" : undefined}>
         {tutorial
-          ? <TutorialMachine key={sequenceLesson ? `sequence-${practiceRun}` : "samples"}
+          ? <TutorialMachine key={interactiveSequence ? `${lesson.id}-${practiceRun}` : "samples"}
               targets={current.targets} topMarkup={topMarkup} rearMarkup={rearMarkup}
-              sequenceLesson={sequenceLesson} startInSequence={sequenceLesson && step > 0}
+              sequenceLesson={sequenceLesson} recordingLesson={recordingLesson}
+              step={step} sequenceCheck={current.sequenceCheck}
+              startInSequence={recordingLesson || (sequenceLesson && step > 0)}
               startPad={sequenceLesson && step === 4 ? 2 : 1} practice={sequenceLesson && last && !realHardware}
-              onSequenceAction={(action) => { if (sequenceLesson && action === current.sequenceCheck) setVerifiedStep(step); }} />
+              onSequenceAction={(action) => { if (action === current.sequenceCheck) setVerifiedStep(step); }} />
           : <Machine targets={current.targets} bank={state.bank} onBankChange={(bank) => save({ ...state, bank })} />}
         <div className="learn-card" id="learn-instruction" tabIndex={tutorial ? -1 : undefined} aria-label={t("currentStep")}>
           <div aria-live="polite">
@@ -232,10 +237,16 @@ function Teaches({ language }) {
             </>}
           </details>}
 
-          {sequenceLesson && <div className="learn-sequence-progress">
-            <label><input type="checkbox" checked={realHardware}
-              onChange={(event) => setRealHardware(event.target.checked)} /> {t("sequenceHardware")}</label>
-            {!realHardware && <p role="status">{t(needsAction ? "sequenceTryFirst" : "sequenceVerified")}</p>}
+           {interactiveSequence && <div className="learn-sequence-progress">
+             <label><input type="checkbox" checked={realHardware}
+               onChange={(event) => {
+                 const checked = event.target.checked;
+                 if (recordingLesson && !checked) selectLesson(lesson.id);
+                 setRealHardware(checked);
+               }} /> {t("sequenceHardware")}</label>
+             {!realHardware && <p role="status">{t(needsAction
+               ? (recordingLesson ? "recordingTryFirst" : "sequenceTryFirst")
+               : "sequenceVerified")}</p>}
           </div>}
 
           <div className="learn-actions">

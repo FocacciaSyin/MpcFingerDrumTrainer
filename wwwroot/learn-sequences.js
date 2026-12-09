@@ -1,5 +1,9 @@
 export const sequenceNames = ["sequenceMain", "sequenceFill", "sequencePush", "sequenceRest"];
 export const sequenceBpm = 80;
+export function quantizedQuarterStep(elapsed, bpm) {
+  return elapsed < 0 ? null : (Math.round(elapsed * bpm / 60) % 4) * 2;
+}
+
 export const mainPattern = [[1, 3], [3], [2, 3], [3], [1, 3], [3], [2, 3], [3]];
 export const sequencePatterns = [
   mainPattern,

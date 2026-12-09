@@ -3,7 +3,7 @@ import { blocksEn, lessonsEn } from "../wwwroot/course-en.js";
 import { integrationLessons, machineControls, practiceBlocks, tutorialLessons, tutorialUrl } from "../wwwroot/course-plan.js";
 import { loadSoundBank } from "../wwwroot/audio/sound-bank.js";
 import { metronomeKit, practiceKit, soundLibrary, tutorialFolders, tutorialPads } from "../wwwroot/audio/sound-library.js";
-import { createSequencePlayer, sequencePatterns } from "../wwwroot/learn-sequences.js";
+import { createSequencePlayer, quantizedQuarterStep, sequencePatterns } from "../wwwroot/learn-sequences.js";
 import { messages } from "../wwwroot/messages.js";
 import { challengeSteps, createChallenge, getBar, judgeHit, lessons, sounds, weeks } from "../wwwroot/lessons.js";
 
@@ -101,7 +101,7 @@ for (const lesson of integrationLessons) {
 
 assert.equal(new Set([...tutorialLessons, ...integrationLessons].map(({ id }) => id)).size, tutorialLessons.length + integrationLessons.length);
 assert.match(tutorialUrl, /^https:\/\/www\.akaipro\.com\/.*\/tutorial\.htm$/);
-assert.deepEqual(tutorialLessons.map(({ officialTitle }) => officialTitle), ["Playing Sounds", "Exploring Samples", "Playing Sequences"]);
+assert.deepEqual(tutorialLessons.map(({ officialTitle }) => officialTitle), ["Playing Sounds", "Exploring Samples", "Playing Sequences", "Recording a Sequence"]);
 for (const lesson of tutorialLessons) {
   assert.match(lesson.guideUrl, /^https:\/\/www\.akaipro\.com\/guides\/mpc-sample\//);
   assert.ok(lesson.steps.every(({ press, expect }) => press && expect), lesson.id);
@@ -125,6 +125,8 @@ assert.ok(sequencePatterns.every((pattern) => pattern.length === 8));
 assert.deepEqual(sequencePatterns[1][7], [2, 3]);
 assert.deepEqual(sequencePatterns[2][3], [1, 3]);
 assert.deepEqual(sequencePatterns[3].slice(6), [[], []]);
+assert.deepEqual([-0.01, 0, 0.36, 0.38, 2.25, 2.8, 3.75].map((time) => quantizedQuarterStep(time, 80)),
+  [null, 0, 0, 2, 6, 0, 2]);
 
 // 機身示意圖只認得 machineControls 內的 id，避免步驟標到不存在的按鍵。
 for (const lesson of [...tutorialLessons, ...integrationLessons]) {
