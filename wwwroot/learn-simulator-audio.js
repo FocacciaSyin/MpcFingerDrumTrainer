@@ -1,19 +1,24 @@
-import { getDrumWaveforms, playDrumSound, renderSoundBank } from "./drum-audio.js";
+import { loadSoundBank } from "./audio/sound-bank.js";
+import { tutorialFolders, tutorialPads } from "./audio/sound-library.js";
 import { mainPattern } from "./learn-sequences.js";
+
+// shortcut: 教學開始時預載小型音色庫，音檔多到影響首次播放時再改成按需載入。
+const sampleIds = [...tutorialPads, ...Object.values(tutorialFolders).flatMap((folders) =>
+  folders.flatMap(({ samples }) => samples.map(({ id }) => id)))];
 
 export function createSimulatorAudio(initialVolume) {
   const audio = new AudioContext();
   const output = audio.createGain();
   output.gain.value = initialVolume;
   output.connect(audio.destination);
-  const bank = renderSoundBank(audio.sampleRate);
+  const bank = loadSoundBank(audio, sampleIds);
   const lights = new Set();
   let sequence;
   let timer;
 
-  async function hit({ sound, rate, level }) {
+  async function hit({ id, level }) {
     const [, sounds] = await Promise.all([audio.resume(), bank]);
-    if (audio.state === "running") playDrumSound(audio, sounds, sound, audio.currentTime, output, rate, level);
+    if (audio.state === "running") sounds.play(id, audio.currentTime, output, level);
   }
 
   function stop() {
@@ -41,8 +46,8 @@ export function createSimulatorAudio(initialVolume) {
           const frame = getFrame(index);
           const { pads } = frame;
           for (const pad of pads) {
-            const { sound, rate, level } = getSample(pad);
-            playDrumSound(audio, sounds, sound, next, track, rate, level);
+            const { id, level } = getSample(pad);
+            sounds.play(id, next, track, level);
           }
           const light = setTimeout(() => {
             lights.delete(light);
@@ -67,7 +72,7 @@ export function createSimulatorAudio(initialVolume) {
     hit,
     play,
     stop,
-    waveforms: () => bank.then(getDrumWaveforms),
+    waveforms: () => bank.then((sounds) => sounds.waveforms()),
     setVolume(value) {
       output.gain.setTargetAtTime(value, audio.currentTime, 0.015);
     },

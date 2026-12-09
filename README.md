@@ -37,6 +37,8 @@ https://github.com/user-attachments/assets/aae926c8-793a-400c-a00a-90ef9466d8b4
 
 練習頁與 MIDI Debug 已從 C#／.NET 啟動層遷移至 React + Vite。使用 Node.js 22.12 以上，執行 `npm ci`、`npm run dev`，再開啟 [本機練習站](http://127.0.0.1:5278/)。
 
+新增、替換或指定預設音色：[音色庫使用方式](wwwroot/audio/samples/README.md)。
+
 </details>
 
 本專案使用 OpenCode + GPT-6.2 Sol 協作開發。

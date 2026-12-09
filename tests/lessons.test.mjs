@@ -1,19 +1,47 @@
 import assert from "node:assert/strict";
 import { blocksEn, lessonsEn } from "../wwwroot/course-en.js";
 import { integrationLessons, machineControls, practiceBlocks, tutorialLessons, tutorialUrl } from "../wwwroot/course-plan.js";
-import { getDrumWaveforms } from "../wwwroot/drum-audio.js";
+import { loadSoundBank } from "../wwwroot/audio/sound-bank.js";
+import { metronomeKit, practiceKit, soundLibrary, tutorialFolders, tutorialPads } from "../wwwroot/audio/sound-library.js";
 import { createSequencePlayer, sequencePatterns } from "../wwwroot/learn-sequences.js";
 import { messages } from "../wwwroot/messages.js";
 import { challengeSteps, createChallenge, getBar, judgeHit, lessons, sounds, weeks } from "../wwwroot/lessons.js";
 
 const pads = [1, 2, 5];
-const demoSamples = new Float32Array(1250);
-demoSamples[20] = 0.5;
-demoSamples[280] = 0.8;
-const demoWaveforms = getDrumWaveforms({ sampleRate: 1000, getChannelData: () => demoSamples });
-assert.equal(demoWaveforms.length, 5);
-assert.notEqual(demoWaveforms[0], demoWaveforms[1]);
-assert.ok(demoWaveforms.every((path) => !path.includes("NaN")));
+const metronomeIds = Object.values(metronomeKit);
+assert.ok(metronomeIds.every((id) => !tutorialPads.includes(id) && !Object.values(practiceKit).includes(id)));
+for (const id of [...metronomeIds, ...Object.values(practiceKit), ...tutorialPads]) assert.ok(soundLibrary[id], id);
+for (const { samples } of [...tutorialFolders.internal, ...tutorialFolders.external]) {
+  assert.ok(samples.every(({ id, name }) => soundLibrary[id]?.name === name));
+}
+
+// 同一份立體聲取樣要用於播放和波形；變速後波形應反映實際播放時長。
+const sampleChannels = [new Float32Array(200), new Float32Array(200)];
+sampleChannels[0][20] = 0.5;
+sampleChannels[1][150] = 0.8;
+const sampleBuffer = { sampleRate: 1000, duration: 0.2, numberOfChannels: 2, getChannelData: (channel) => sampleChannels[channel] };
+const source = { playbackRate: {}, connect() {}, addEventListener() {}, start(...args) { this.started = args; } };
+const audio = {
+  decodeAudioData(bytes) {
+    assert.equal(bytes.byteLength, 1);
+    return sampleBuffer;
+  },
+  createBufferSource: () => source,
+};
+const bank = await loadSoundBank(audio, ["test-snare"], {
+  "test-snare": { url: "data:application/octet-stream;base64,AA==", synth: "snare", rate: 0.5 },
+});
+bank.play("test-snare", 1, {});
+assert.equal(source.buffer, sampleBuffer);
+assert.equal(source.playbackRate.value, 0.5);
+assert.deepEqual(source.started, [1, 0, sampleBuffer.duration]);
+const { left, right, width } = bank.waveforms().get("test-snare");
+assert.notEqual(left, right);
+assert.ok(!`${left}${right}`.includes("NaN"));
+assert.equal(width, 1);
+await assert.rejects(loadSoundBank(audio, ["test-snare"], {
+  "test-snare": { synth: "snare", rate: 0 },
+}), /test-snare.*播放速率/);
 
 assert.deepEqual(judgeHit(lessons[0], pads, 1, 0.1, 0.5), { result: "correct", offsetMs: 100, expected: [1] });
 assert.deepEqual(judgeHit(lessons[0], pads, 2, 0.8, 0.5), { result: "correct", offsetMs: -200, expected: [2] });

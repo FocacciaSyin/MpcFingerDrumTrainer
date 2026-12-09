@@ -2,22 +2,8 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { refreshCopy, t } from "./i18n.js";
 import { createSimulatorAudio } from "./learn-simulator-audio.js";
 import { createSequencePlayer, sequenceBpm, sequenceNames, sequencePatterns } from "./learn-sequences.js";
+import { soundLibrary, tutorialFolders, tutorialPads } from "./audio/sound-library.js";
 
-const folders = [
-  { name: "Kicks", samples: [{ name: "Deep Kick", sound: 0, rate: 0.7 }, { name: "Punch Kick", sound: 0, rate: 1.3 }] },
-  { name: "Snares", samples: [{ name: "Low Snare", sound: 1, rate: 0.65 }, { name: "Bright Snare", sound: 1, rate: 1.5 }, { name: "Short Snare", sound: 1, rate: 2 }] },
-  { name: "Hi-hats", samples: [{ name: "Loose Hat", sound: 2, rate: 0.75 }, { name: "Tight Hat", sound: 2, rate: 1.4 }] },
-];
-const cardFolders = [
-  { name: "MPC-Sample/Samples", samples: [{ name: "Card Snare", sound: 1, rate: 0.85 }] },
-];
-const defaultSamples = [
-  { name: "Demo Kick", sound: 0, rate: 1 },
-  { name: "Demo Snare", sound: 1, rate: 1 },
-  { name: "Demo Hat", sound: 2, rate: 1 },
-  { name: "Low Perc", sound: 3, rate: 1 },
-  { name: "High Perc", sound: 4, rate: 1 },
-];
 const padIds = Array.from({ length: 16 }, (_, index) => `pad-${index + 1}`);
 const controls = {
   "main-volume": "MAIN VOLUME", play: "PLAY", stop: "STOP", sample: "SAMPLE",
@@ -68,19 +54,20 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   const [preview, setPreview] = useState(true);
   const [playing, setPlaying] = useState(false);
   const [notice, setNotice] = useState(null);
-  const [waveforms, setWaveforms] = useState([]);
+  const [waveforms, setWaveforms] = useState(null);
   const rear = targets.includes("power");
   const sampleView = !browser && !seqMode;
   const mixView = sampleView && mix;
   const padDb = padVolumes[pad] ?? 0;
   const padDbText = padDb === muteDb ? "−INF" : `${padDb > 0 ? "+" : ""}${padDb} dB`;
-  const driveFolders = externalDrive ? cardFolders : folders;
+  const driveFolders = tutorialFolders[externalDrive ? "external" : "internal"];
   const items = folder === null ? driveFolders : driveFolders[folder].samples;
-  const getSample = (number) => ({
-    ...(assignments.current[number] ?? defaultSamples[(number - 1) % defaultSamples.length]),
-    level: padLevels.current[number] ?? 1,
-  });
+  const getSample = (number) => {
+    const id = assignments.current[number] ?? tutorialPads[(number - 1) % tutorialPads.length];
+    return { id, name: soundLibrary[id].name, level: padLevels.current[number] ?? 1 };
+  };
   const sample = getSample(pad);
+  const waveform = waveforms?.get(sample.id);
 
   useLayoutEffect(() => {
     for (const [id, name] of Object.entries(controls)) {
@@ -215,7 +202,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   }
 
   function browseSamples(direction) {
-    if (!browser) return;
+    if (!browser || !items.length) return;
     const next = clamp(selection + direction, 0, items.length - 1);
     if (next === selection) return;
     setSelection(next);
@@ -345,13 +332,13 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
         browseSamples(1);
         break;
       case "encoder":
-        if (!browser) break;
+        if (!browser || !items.length) break;
         if (folder === null) {
           setFolder(selection);
           setSelection(0);
           if (preview) withSound((audio) => audio.hit(driveFolders[selection].samples[0]));
         } else {
-          assignments.current[pad] = items[selection];
+          assignments.current[pad] = items[selection].id;
           setNotice("simulationLoaded");
         }
         break;
@@ -462,7 +449,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
               <span data-active="true">{externalDrive ? "External" : "Internal"}</span>
               <span data-active={folder !== null && preview}>{folder !== null && "Preview"}</span>
             </small>
-            {items.map(({ name }, index) => <span key={name} data-selected={index === selection}>{name}</span>)}
+            {items.map(({ id, name }, index) => <span key={id ?? name} data-selected={index === selection}>{name}</span>)}
           </> : <>
             <small className="learn-soft-keys"><span data-active="true">{mixView ? "Mix" : "Trim"}</span><span>Tune</span><span>Filter</span></small>
             <strong>A{String(pad).padStart(2, "0")} {sample.name}</strong>
@@ -470,9 +457,9 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
               <path d="M-5 1v60" stroke="#545454" strokeWidth="4" />
               <path d={`M-5 61v${-60 * (padDb - muteDb) / (maxPadDb - muteDb)}`} stroke="#fff" strokeWidth="4" />
               <path d="M0 15h160M0 47h160" stroke="#665313" vectorEffect="non-scaling-stroke" />
-              {waveforms[sample.sound] && <g fill="#ffc400">
-                <path d={waveforms[sample.sound]} transform={`scale(${0.65 / sample.rate} 1)`} />
-                <path d={waveforms[sample.sound]} transform={`translate(0 32) scale(${0.65 / sample.rate} 1)`} />
+              {waveform && <g fill="#ffc400">
+                <path d={waveform.left} transform={`scale(${waveform.width} 1)`} />
+                <path d={waveform.right} transform={`translate(0 32) scale(${waveform.width} 1)`} />
               </g>}
               <path d="M0 31h160" stroke="#665313" vectorEffect="non-scaling-stroke" />
             </svg>
@@ -491,7 +478,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
           {" · "}{seqMode
             ? t("sequenceCurrent", { name: t(sequenceNames[position.active - 1]) })
             : browser ? t("simulationSelected", {
-              drive: t(externalDrive ? "simulationExternal" : "simulationInternal"), sample: items[selection].name,
+              drive: t(externalDrive ? "simulationExternal" : "simulationInternal"), sample: items[selection]?.name ?? "—",
             }) : t("simulationPad", { pad, sample: sample.name })}
           {seqMode && position.queued && ` · ${t("sequenceQueued", { pad: position.queued })}`}
           {sampleView && ` · ${t("simulationPadVolume", { level: padDbText })}`}

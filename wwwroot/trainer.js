@@ -2,7 +2,8 @@ import { challengeTarget, createChallenge, sounds, padNumbers, lessons, counts, 
 import { flashPad, setupMidi } from "./midi.js";
 import { mountPractice } from "./practice.jsx";
 import { setupDiagnostics } from "./diagnostics.js";
-import { playDrumSound, renderSoundBank } from "./drum-audio.js";
+import { loadSoundBank } from "./audio/sound-bank.js";
+import { metronomeKit, practiceKit } from "./audio/sound-library.js";
 import { setCopy, t } from "./i18n.js";
 
 const view = mountPractice();
@@ -102,7 +103,7 @@ function renderPads() {
     flashPad(pad);
     diagnostics.record("pad-flash", { source: "screen", pad: number, inputMs: timeStamp });
     showHitFeedback(number, timeStamp, "screen");
-    withAudio(() => playSound(soundIndex, audio.currentTime, master, "preview"));
+    withAudio(() => playSound(practiceKit[sounds[soundIndex].id], audio.currentTime, master, "preview"));
   });
 }
 
@@ -218,8 +219,8 @@ async function withAudio(action) {
       if (!soundBankPreparation) {
         diagnostics.record("audio-sound-bank-start", { sampleRate: audio.sampleRate });
         const started = performance.now();
-        soundBankPreparation = renderSoundBank(audio.sampleRate).then((buffer) => {
-          soundBank = buffer;
+        soundBankPreparation = loadSoundBank(audio, [...Object.values(practiceKit), ...Object.values(metronomeKit)]).then((bank) => {
+          soundBank = bank;
           diagnostics.record("audio-sound-bank", { ready: true, durationMs: Math.round(performance.now() - started) });
         }).finally(() => {
           soundBankPreparation = undefined;
@@ -235,12 +236,12 @@ async function withAudio(action) {
   }
 }
 
-function playSound(soundIndex, time, output, source, position) {
+function playSound(soundId, time, output, source, position) {
   diagnostics.record("audio-cue", {
-    runId: run?.id, source, position, soundIndex,
+    runId: run?.id, source, position, soundId,
     scheduledAudioMs: Math.round(time * 1000), audioMs: Math.round(audio.currentTime * 1000),
   });
-  playDrumSound(audio, soundBank, soundIndex, time, output);
+  soundBank.play(soundId, time, output);
 }
 
 function showPadCues(state, position) {
@@ -311,12 +312,12 @@ function startRun(focusStop) {
       const step = position % 8;
       const time = Math.max(now, state.start + position * state.duration);
       if (step % 2 === 0 && metronome.checked) {
-        playSound(step === 0 ? 4 : 3, time, clickOutput, "metronome", position);
+        playSound(step === 0 ? metronomeKit.downbeat : metronomeKit.beat, time, clickOutput, "metronome", position);
       }
       if (position >= 8 && byId("demo").checked) {
         const barIndex = Math.floor((position - 8) / 8);
         for (const [soundIndex, hits] of getBar(state.lesson, barIndex).entries()) {
-          if (hits.includes(step)) playSound(soundIndex, time, output, "demo", position);
+          if (hits.includes(step)) playSound(practiceKit[sounds[soundIndex].id], time, output, "demo", position);
         }
       }
     }
