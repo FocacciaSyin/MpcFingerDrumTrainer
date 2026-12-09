@@ -20,10 +20,11 @@ function queueUpdate() {
 }
 
 function revealLinkedRelease() {
-  const release = document.getElementById(location.hash.slice(1));
+  const release = document.getElementById(location.hash.slice(1))?.closest(".changelog-entry");
   const month = release?.closest(".changelog-month");
-  if (month && !month.open) {
+  if (month && (!month.open || !release.open)) {
     month.open = true;
+    release.open = true;
     release.scrollIntoView();
   }
   queueUpdate();
