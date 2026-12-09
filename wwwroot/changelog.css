@@ -12,17 +12,17 @@
 .changelog-top .wordmark { font-size: clamp(1.35rem, 4vw, 1.75rem); }
 .changelog-top .wordmark span { color: var(--red); }
 
-.changelog-month + .changelog-month { margin-top: 12px; }
-.changelog-month > summary {
+.changelog-series + .changelog-series { margin-top: 12px; }
+.changelog-series > summary {
   min-height: 44px;
   padding: 12px 10px;
   border-block-start: 1px solid #b3beb6;
   color: var(--muted);
   font: 700 .8rem / 1.5 var(--mono);
 }
-.changelog-month > summary::marker { color: var(--red); }
-.changelog-month[open] > summary { color: #28342d; }
-.changelog-month-entries { margin-inline-start: clamp(8px, 3vw, 28px); }
+.changelog-series > summary::marker { color: var(--red); }
+.changelog-series[open] > summary { color: #28342d; }
+.changelog-series-entries { margin-inline-start: clamp(8px, 3vw, 28px); }
 
 .changelog-entry {
   --release-accent: #31724f;

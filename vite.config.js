@@ -23,7 +23,7 @@ function renderChangelog() {
   if (!entries?.length) throw new Error("AGENTS.md 缺少版本更新紀錄。");
 
   const versions = new Set();
-  const months = new Map();
+  const series = new Map();
   for (const entry of entries) {
     const [heading, ...lines] = entry.trimEnd().split("\n");
     const release = /^(v\d+\.\d+\.\d+)｜(\d{4}-\d{2}-\d{2})(?:｜(.+))?$/.exec(heading);
@@ -52,16 +52,17 @@ function renderChangelog() {
       const title = href ? `<a href="${href}">${page}</a>` : page;
       return `<div class="changelog-group"><h3>${title}</h3><ul role="list">${items.join("\n")}</ul></div>`;
     }).join("\n");
-    const month = date?.slice(0, 7) ?? "";
-    if (!months.has(month)) months.set(month, []);
-    months.get(month).push({ version, date, headline: escapeText(headline || firstFeature), pageGroups });
+    const seriesName = date ? `${version.slice(1, version.lastIndexOf("."))}.x` : "";
+    if (!series.has(seriesName)) series.set(seriesName, []);
+    series.get(seriesName).push({ version, date, headline: escapeText(headline || firstFeature), pageGroups });
   }
 
-  return [...months.keys()].sort().reverse().map((month, index) => {
-    const [year, number] = month.split("-");
-    const label = month ? `<time datetime="${month}">${year} 年 ${Number(number)} 月</time>` : "尚未發布";
-    const releases = months.get(month).map(({ version, date, headline, pageGroups }, releaseIndex) => {
-      const latest = Boolean(date && index === 0 && releaseIndex === 0);
+  const versionOrder = new Intl.Collator("en", { numeric: true });
+  return [...series.keys()].sort(versionOrder.compare).reverse().map((seriesName, index) => {
+    const latestSeries = Boolean(seriesName && index === 0);
+    const orderedReleases = series.get(seriesName).sort((left, right) => versionOrder.compare(right.version, left.version));
+    const releases = orderedReleases.map(({ version, date, headline, pageGroups }, releaseIndex) => {
+      const latest = latestSeries && releaseIndex === 0;
       const meta = date ? `${version} <time datetime="${date}">${date}</time>` : "尚未發布";
       return `<details id="${version}" class="course changelog-entry"${latest ? " open" : ""}>
         <summary>
@@ -74,9 +75,9 @@ function renderChangelog() {
         <div class="changelog-entry-body">${pageGroups}</div>
       </details>`;
     }).join("\n");
-    return `<details class="changelog-month"${index === 0 ? " open" : ""}>
-      <summary>${label}</summary>
-      <div class="changelog-month-entries">${releases}</div>
+    return `<details class="changelog-series"${latestSeries ? " open" : ""}>
+      <summary>${seriesName || "尚未發布"}</summary>
+      <div class="changelog-series-entries">${releases}</div>
     </details>`;
   }).join("\n");
 }
