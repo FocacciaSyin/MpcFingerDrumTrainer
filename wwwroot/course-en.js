@@ -26,13 +26,13 @@ export const lessonsEn = {
     goal: "Use the demo from section 01. Stop playback and stay in Sample Mode.",
     steps: [
       { press: "Strike PAD 2 once", expect: "Hear the original sound on PAD 2. Remember it so you can compare it later." },
-      { press: "Press SAMPLE SELECT once", expect: "The sample browser opens so you can change the sound on PAD 2." },
-      { press: "Turn the ENCODER to find Snares", expect: "The Snares folder is highlighted in the list." },
-      { press: "Press the ENCODER", expect: "The Snares folder opens and shows a list of snare sounds." },
+      { press: "Press SAMPLE SELECT once", expect: "The Sample Browser opens. Internal at the top means you're browsing internal storage. It matches the middle button, B2.", detail: "Inside a folder, B1 shows Back and B3 shows Preview. On your MPC, B2 switches to External when a microSD card is inserted. The web panel has a demo card you can try." },
+      { press: "Turn the ENCODER or press − / + to find Snares", expect: "Highlighting Snares only moves the selection. In the next step, press the ENCODER to open the folder.", detail: "If you're on the demo microSD card, press B2 to switch back to internal storage." },
+      { press: "Press the ENCODER to open Snares", expect: "Push the knob down like a button. On the web panel, click it once to see the list of snare sounds." },
       {
-        press: "Turn the ENCODER to preview sounds",
+        press: "Turn the ENCODER or press − / + to preview sounds",
         expect: "The highlight moves between sounds. With Preview on, the highlighted sound plays.",
-        detail: "If you hear nothing, check whether Preview is on. Press B3 to toggle it. Pick a sound that is easy to tell apart from the original.",
+        detail: "Don't hear anything? Press B3 to turn Preview on, then highlight another sound. Press B1 to go back to the folder list.",
       },
       { press: "Press the ENCODER to load the sound", expect: "The highlighted sound loads onto PAD 2. Turning browses; pressing loads." },
       { press: "Press SAMPLE SELECT again", expect: "The browser closes and you return to Sample Mode." },

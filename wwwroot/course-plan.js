@@ -44,14 +44,14 @@ export const tutorialLessons = [
     goal: "接著用剛才的示範節奏。先按 STOP 停下來，留在 SAMPLE 模式。",
     steps: [
       { press: "先敲一下 PAD 2", expect: "聽聽它原本的聲音。等一下換完，再敲一次比比看。", targets: ["pad-2"] },
-      { press: "按一下 SAMPLE SELECT", expect: "螢幕打開取樣瀏覽器，可以替剛選的 PAD 2 換音色。", targets: ["sample-select"] },
-      { press: "轉動 ENCODER 找到 Snares", expect: "資料夾清單中的 Snares（小鼓）反白。", targets: ["encoder"] },
-      { press: "按下 ENCODER", expect: "打開 Snares 資料夾，看到小鼓音色清單。", targets: ["encoder"] },
+      { press: "按一下 SAMPLE SELECT", expect: "螢幕會打開音色瀏覽器。上方的 Internal 表示你正在看內部儲存，對應中間的 B2。", detail: "進入音色資料夾後，左邊 B1 會顯示 Back，右邊 B3 會顯示 Preview。實機插了 microSD 才能用 B2 切到 External；網頁有示範卡可試。", targets: ["sample-select"] },
+      { press: "轉 ENCODER，或按 − / + 找到 Snares", expect: "Snares（小鼓）反白時，只是移到這一項。下一步要按下 ENCODER 才會打開資料夾。", detail: "如果停在示範 microSD，按 B2 切回內部儲存。", targets: ["encoder", "minus", "plus"] },
+      { press: "按下 ENCODER，打開 Snares", expect: "像按按鈕一樣把旋鈕往下按。在網頁上輕點旋鈕一下，就會看到小鼓音色清單。", targets: ["encoder"] },
       {
-        press: "轉動 ENCODER 逐個試聽",
+        press: "轉 ENCODER，或按 − / + 逐個試聽",
         expect: "反白會移到不同音色；開啟 Preview 時，反白的音色就會出聲。",
-        detail: "沒有試聽聲時，確認螢幕上的 Preview 是否開啟；按 B3 可以切換。挑一個和原本差別明顯的音色，比較時更容易聽出來。",
-        targets: ["encoder"],
+        detail: "沒聽到聲音？按 B3 打開 Preview，再換到另一個音色。想回資料夾清單就按 B1。",
+        targets: ["encoder", "minus", "plus", "b3"],
       },
       { press: "選定後按下 ENCODER", expect: "將反白的音色載入 PAD 2。轉動只是瀏覽，按下才會載入。", targets: ["encoder"] },
       { press: "再按一次 SAMPLE SELECT", expect: "離開取樣瀏覽器，回到 Sample Mode。", targets: ["sample-select"] },
@@ -181,7 +181,7 @@ export const integrationLessons = [
 export const machineControls = [
   "power", "main-volume", "play", "stop", "shift", "erase", "encoder",
   "b1", "b2", "b3", "k1", "k2", "k3",  "sample", "seq", "seq-record", "sample-select", "sample-record",
-  "chop", "pad-bank", "pads",
+  "chop", "pad-bank", "pads", "minus", "plus",
   ...Array.from({ length: 16 }, (_, index) => `pad-${index + 1}`),
 ];
 

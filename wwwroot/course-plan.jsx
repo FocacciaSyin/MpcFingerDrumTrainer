@@ -196,7 +196,8 @@ function Teaches({ language }) {
         </nav>
       ))}
 
-      <section className={tutorial ? "learn-stage learn-tutorial" : "learn-stage"}>
+      <section className={tutorial ? "learn-stage learn-tutorial" : "learn-stage"}
+        data-sample-lesson={lesson.id === "tutorial-02" ? "true" : undefined}>
         {tutorial
           ? <TutorialMachine key={sequenceLesson ? `sequence-${practiceRun}` : "samples"}
               targets={current.targets} topMarkup={topMarkup} rearMarkup={rearMarkup}

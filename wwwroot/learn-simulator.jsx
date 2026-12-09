@@ -8,6 +8,9 @@ const folders = [
   { name: "Snares", samples: [{ name: "Low Snare", sound: 1, rate: 0.65 }, { name: "Bright Snare", sound: 1, rate: 1.5 }, { name: "Short Snare", sound: 1, rate: 2 }] },
   { name: "Hi-hats", samples: [{ name: "Loose Hat", sound: 2, rate: 0.75 }, { name: "Tight Hat", sound: 2, rate: 1.4 }] },
 ];
+const cardFolders = [
+  { name: "MPC-Sample/Samples", samples: [{ name: "Card Snare", sound: 1, rate: 0.85 }] },
+];
 const defaultSamples = [
   { name: "Demo Kick", sound: 0, rate: 1 },
   { name: "Demo Snare", sound: 1, rate: 1 },
@@ -18,10 +21,12 @@ const defaultSamples = [
 const padIds = Array.from({ length: 16 }, (_, index) => `pad-${index + 1}`);
 const controls = {
   "main-volume": "MAIN VOLUME", play: "PLAY", stop: "STOP", sample: "SAMPLE",
-  "sample-select": "SAMPLE SELECT", encoder: "ENCODER", b1: "B1 Back", b3: "B3 Preview",
+  "sample-select": "SAMPLE SELECT", encoder: "ENCODER",
+  b1: "B1 Back", b2: "B2 Internal / External", b3: "B3 Preview", minus: "−", plus: "+",
   ...Object.fromEntries(padIds.map((id, index) => [id, `PAD ${index + 1}`])),
 };
 const knobs = ["main-volume", "encoder"];
+const browserKeys = ["b1", "b2", "b3", "minus", "plus"];
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 function knobAngle(event, drag) {
@@ -51,6 +56,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   const [turn, setTurn] = useState(0);
   const [pad, setPad] = useState(1);
   const [browser, setBrowser] = useState(false);
+  const [externalDrive, setExternalDrive] = useState(false);
   const [folder, setFolder] = useState(null);
   const [selection, setSelection] = useState(0);
   const [preview, setPreview] = useState(true);
@@ -58,7 +64,8 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   const [notice, setNotice] = useState(null);
   const [waveforms, setWaveforms] = useState([]);
   const rear = targets.includes("power");
-  const items = folder === null ? folders : folders[folder].samples;
+  const driveFolders = externalDrive ? cardFolders : folders;
+  const items = folder === null ? driveFolders : driveFolders[folder].samples;
   const getSample = (number) => assignments.current[number] ?? defaultSamples[(number - 1) % defaultSamples.length];
   const sample = getSample(pad);
 
@@ -103,8 +110,14 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
     figure.querySelector("#encoder-cap").setAttribute("transform", `rotate(${turn})`);
     figure.querySelector("#play").setAttribute("aria-pressed", playing);
     figure.querySelector("#sample-select").setAttribute("aria-pressed", browser);
-    figure.querySelector("#b3").setAttribute("aria-pressed", browser && preview);
-  }, [volume, turn, playing, browser, preview]);
+    figure.querySelector("#b3").setAttribute("aria-pressed", browser && folder !== null && preview);
+    for (const id of browserKeys) {
+      const key = figure.querySelector(`#${id}`);
+      const enabled = browser && (folder !== null || (id !== "b1" && id !== "b3"));
+      key.setAttribute("aria-disabled", !enabled);
+      key.setAttribute("tabindex", enabled ? "0" : "-1");
+    }
+  }, [volume, turn, playing, browser, folder, preview]);
 
   useLayoutEffect(() => {
     if (!sequenceLesson) return;
@@ -164,6 +177,10 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
 
   function turnEncoder(direction) {
     setTurn((angle) => angle + direction * 18);
+    browseSamples(direction);
+  }
+
+  function browseSamples(direction) {
     if (!browser) return;
     const next = clamp(selection + direction, 0, items.length - 1);
     if (next === selection) return;
@@ -271,20 +288,32 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
         setNotice(null);
         break;
       case "b1":
-        if (folder !== null) {
+        if (browser && folder !== null) {
           setSelection(folder);
           setFolder(null);
         }
         break;
+      case "b2":
+        if (browser) {
+          setExternalDrive(!externalDrive);
+          toggleBrowser(true);
+        }
+        break;
       case "b3":
-        if (browser) setPreview(!preview);
+        if (browser && folder !== null) setPreview(!preview);
+        break;
+      case "minus":
+        browseSamples(-1);
+        break;
+      case "plus":
+        browseSamples(1);
         break;
       case "encoder":
         if (!browser) break;
         if (folder === null) {
           setFolder(selection);
           setSelection(0);
-          if (preview) withSound((audio) => audio.hit(folders[selection].samples[0]));
+          if (preview) withSound((audio) => audio.hit(driveFolders[selection].samples[0]));
         } else {
           assignments.current[pad] = items[selection];
           setNotice("simulationLoaded");
@@ -365,19 +394,23 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
           onPointerDown={startGesture} onPointerMove={dragGesture}
           onPointerUp={() => { if (gesture.current) gesture.current.released = true; }}
           onPointerCancel={() => { gesture.current = null; }} />
-        <div className="learn-sim-screen" aria-hidden="true" lang="en">
+        <div className={`learn-sim-screen${browser ? " learn-sample-browser" : ""}`} aria-hidden="true" lang="en">
           {seqMode ? <>
             <strong>SEQ {String(position.active).padStart(2, "0")}</strong>
             <span lang={document.documentElement.lang}>{t(sequenceNames[position.active - 1])}</span>
             <small>{sequenceBpm} BPM · 1 Bar</small>
             <small>{playing ? `1:${Math.floor(position.step / 2) + 1}${position.step % 2 ? "&" : ""}` : "STOP"}</small>
+          </> : browser ? <>
+            <small className="learn-soft-keys">
+              <span>{folder !== null && "‹ Back"}</span>
+              <span data-active="true">{externalDrive ? "External" : "Internal"}</span>
+              <span data-active={folder !== null && preview}>{folder !== null && "Preview"}</span>
+            </small>
+            {items.map(({ name }, index) => <span key={name} data-selected={index === selection}>{name}</span>)}
           </> : <>
-            <strong>{browser ? folder === null ? "Sample Browser" : folders[folder].name : `PAD ${pad}`}</strong>
-            {browser
-              ? items.map(({ name }, index) => <span key={name} data-selected={index === selection}>{name}</span>)
-              : <span>{sample.name}</span>}
-            {browser && <small>B3 Preview {preview ? "On" : "Off"}</small>}
-            {!browser && waveforms[sample.sound] && <svg viewBox="0 0 80 30" preserveAspectRatio="none">
+            <strong>PAD {pad}</strong>
+            <span>{sample.name}</span>
+            {waveforms[sample.sound] && <svg viewBox="0 0 80 30" preserveAspectRatio="none">
               <path d="M0 15h80" stroke="#46575d" />
               <path d={waveforms[sample.sound]} transform={`scale(${2 / sample.rate} 1)`} stroke="#f3cf62" />
             </svg>}
@@ -391,7 +424,9 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
           {t(playing ? "simulationPlaying" : "simulationStopped", { volume })}
           {" · "}{seqMode
             ? t("sequenceCurrent", { name: t(sequenceNames[position.active - 1]) })
-            : t(browser ? "simulationSelected" : "simulationPad", { pad, sample: browser ? items[selection].name : sample.name })}
+            : browser ? t("simulationSelected", {
+              drive: t(externalDrive ? "simulationExternal" : "simulationInternal"), sample: items[selection].name,
+            }) : t("simulationPad", { pad, sample: sample.name })}
           {seqMode && position.queued && ` · ${t("sequenceQueued", { pad: position.queued })}`}
           {notice && ` · ${t(notice, { pad, sample: sample.name })}`}
         </p>}
