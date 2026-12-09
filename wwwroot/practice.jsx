@@ -1,7 +1,7 @@
 import React from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { challengeTarget, counts, lessons, padNumbers, sounds, weeks } from "./lessons.js";
+import { challengeAccuracy, challengeTarget, counts, lessons, padNumbers, sounds, weeks } from "./lessons.js";
 import { initLanguage, refreshCopy, setCopy, t } from "./i18n.js";
 import "./style.css";
 
@@ -247,7 +247,9 @@ export function mountPractice() {
   const root = createRoot(document.getElementById("root"));
   flushSync(() => root.render(<PracticePage />));
   initLanguage();
-  setCopy(document.getElementById("challenge-rule"), "challengeRule", { target: challengeTarget });
+  setCopy(document.getElementById("challenge-rule"), "challengeRule", {
+    target: challengeTarget, accuracy: challengeAccuracy,
+  });
   const courseWeeks = document.querySelectorAll("#weeks .week");
   courseWeeks.forEach((week, index) => {
     setCopy(week.querySelector("summary"), "week", () => ({ number: index + 1, title: t(weeks[index]) }));

@@ -1,4 +1,4 @@
-import { challengeTarget, createChallenge, sounds, padNumbers, lessons, counts, getBar, judgeHit } from "./lessons.js";
+import { challengeAccuracy, challengeTarget, createChallenge, sounds, padNumbers, lessons, counts, getBar, judgeHit } from "./lessons.js";
 import { flashPad, setupMidi } from "./midi.js";
 import { mountPractice } from "./practice.jsx";
 import { setupDiagnostics } from "./diagnostics.js";
@@ -20,6 +20,10 @@ try {
 
 let current = Number.isInteger(saved.lesson) && lessons[saved.lesson] ? saved.lesson : 0;
 const completed = new Set(Array.isArray(saved.completed) ? saved.completed : []);
+const challengeRounds = lessons.map((_, index) => {
+  const rounds = saved.challengeRounds?.[index];
+  return !completed.has(index) && Number.isInteger(rounds) && rounds > 0 && rounds < challengeTarget ? rounds : 0;
+});
 let padMap = [1, 2, 5];
 if (Array.isArray(saved.pads) && saved.pads.length === sounds.length &&
     new Set(saved.pads).size === sounds.length && saved.pads.every((number) => padNumbers.includes(number))) {
@@ -56,21 +60,22 @@ let runId = 0;
 
 function save() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify({ lesson: current, completed: [...completed], pads: padMap }));
+    localStorage.setItem(storageKey, JSON.stringify({
+      lesson: current, completed: [...completed], pads: padMap, challengeRounds,
+    }));
     setCopy(storageError, "empty");
   } catch {
     setCopy(storageError, "storageWrite");
   }
 }
 
-function renderChallenge(streak = 0) {
+function renderChallenge() {
   const passed = completed.has(current);
-  const reached = passed ? challengeTarget : streak;
-  // 五顆燈表示連續達標輪數；文字只留給輔助技術。
+  const reached = passed ? challengeTarget : challengeRounds[current];
   for (const [index, light] of [...challengeProgress.children].entries()) {
     light.classList.toggle("on", index < reached);
   }
-  const label = passed ? "challengeComplete" : "streak";
+  const label = passed ? "challengeComplete" : "challengeRounds";
   const counts = { reached, target: challengeTarget };
   setCopy(challengeProgress, label, counts, "copyLabel");
   setCopy(challengeCount, label, counts);
@@ -194,6 +199,7 @@ byId("demo").addEventListener("change", (event) => diagnostics.record("demo", { 
 byId("complete").addEventListener("change", (event) => {
   if (event.target.checked) completed.add(current);
   else completed.delete(current);
+  challengeRounds[current] = 0;
   stopRun();
   renderProgress();
   save();
@@ -283,7 +289,7 @@ function startRun(focusStop) {
     id: ++runId,
     lesson: lessons[current], output, clickOutput, start: audio.currentTime + 0.06,
     duration: 30 / tempo.valueAsNumber, next: 0, visibleStep: -1, cuePosition: -1,
-    challenge: createChallenge(lessons[current]),
+    challenge: createChallenge(lessons[current], challengeRounds[current]),
     bars: new Map(),
   };
   // 每個拍點只亮前半拍或 150 ms，連打同一顆 Pad 時也能分辨。
@@ -340,13 +346,18 @@ function startRun(focusStop) {
       const result = !completed.has(current) && state.challenge.finish(position - 8);
       if (result) {
         diagnostics.record("round", { runId: state.id, position, ...result }, true);
-        if (result.streak === challengeTarget) {
+        if (result.passedRounds === challengeTarget) {
           completed.add(current);
+          challengeRounds[current] = 0;
           renderProgress(result.accuracy);
           save();
         } else {
-          renderChallenge(result.streak);
-          setCopy(challengeResult, result.streak ? "roundPassed" : "streakReset", result);
+          if (result.passedRounds !== challengeRounds[current]) {
+            challengeRounds[current] = result.passedRounds;
+            renderChallenge();
+            save();
+          }
+          setCopy(challengeResult, result.accuracy >= challengeAccuracy ? "roundPassed" : "roundMissed", result);
         }
       }
       state.visibleStep = position;

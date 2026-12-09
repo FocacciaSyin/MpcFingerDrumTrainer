@@ -57,13 +57,14 @@ export function getBar(lesson, barIndex) {
 
 export const challengeSteps = 32;
 export const challengeTarget = 5;
+export const challengeAccuracy = 90;
 
-export function createChallenge(lesson) {
+export function createChallenge(lesson, initialPassedRounds = 0) {
   const expected = lesson.beat.reduce((count, hits) => count + hits.length, 0) * 3
     + getBar(lesson, 3).reduce((count, hits) => count + hits.length, 0);
   const rounds = new Map();
   let nextRound = 0;
-  let streak = 0;
+  let passedRounds = initialPassedRounds;
 
   return {
     record(position, pad, correct) {
@@ -76,15 +77,15 @@ export function createChallenge(lesson) {
       rounds.set(roundIndex, round);
     },
     finish(position) {
-      if (position < (nextRound + 1) * challengeSteps || streak >= challengeTarget) return;
+      if (position < (nextRound + 1) * challengeSteps || passedRounds >= challengeTarget) return;
       let accuracy;
-      while (position >= (nextRound + 1) * challengeSteps && streak < challengeTarget) {
+      while (position >= (nextRound + 1) * challengeSteps && passedRounds < challengeTarget) {
         const round = rounds.get(nextRound);
         accuracy = Math.floor(100 * (round?.hits.size ?? 0) / (expected + (round?.extras ?? 0)));
-        streak = accuracy >= 90 ? streak + 1 : 0;
+        if (accuracy >= challengeAccuracy) passedRounds++;
         rounds.delete(nextRound++);
       }
-      return { accuracy, streak };
+      return { accuracy, passedRounds };
     },
   };
 }
