@@ -12,7 +12,8 @@ function renderChangelog() {
   if (!entries?.length) throw new Error("AGENTS.md 缺少版本更新紀錄。");
 
   const versions = new Set();
-  return entries.map((entry) => {
+  const months = new Map();
+  for (const entry of entries) {
     const [heading, ...lines] = entry.trimEnd().split("\n");
     const release = /^(v\d+\.\d+\.\d+)｜(\d{4}-\d{2}-\d{2})$/.exec(heading);
     const [version, date] = release?.slice(1) ?? ["unreleased"];
@@ -30,10 +31,24 @@ function renderChangelog() {
       return `<li>${text}</li>`;
     });
     const releaseDate = date ? `<time datetime="${date}">${date}</time>` : "";
-    return `<article id="${version}" class="course changelog-entry">
-      <header><h2>${release ? version : heading}</h2>${releaseDate}</header>
+    const month = date?.slice(0, 7) ?? "";
+    if (!months.has(month)) months.set(month, []);
+    months.get(month).push(`<article id="${version}" class="course changelog-entry">
+      <header>
+        <h2>${release ? version : heading}</h2>${releaseDate}
+        <span class="changelog-meter" aria-hidden="true"></span>
+      </header>
       <ul>${items.join("\n")}</ul>
-    </article>`;
+    </article>`);
+  }
+
+  return [...months.keys()].sort().reverse().map((month, index) => {
+    const [year, number] = month.split("-");
+    const label = month ? `<time datetime="${month}">${year} 年 ${Number(number)} 月</time>` : "尚未發布";
+    return `<details class="changelog-month"${index === 0 ? " open" : ""}>
+      <summary>${label}</summary>
+      <div class="changelog-month-entries">${months.get(month).join("\n")}</div>
+    </details>`;
   }).join("\n");
 }
 
