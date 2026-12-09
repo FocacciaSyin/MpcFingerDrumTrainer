@@ -4,6 +4,17 @@ import { defineConfig } from "vite";
 
 const path = (relative) => fileURLToPath(new URL(relative, import.meta.url));
 const changelogPlaceholder = "<!-- 版本更新紀錄 -->";
+const changelogPages = new Map([
+  ["練習頁", "./"],
+  ["實機教學", "./learn.html"],
+  ["MIDI 監看", "./midi-debug.html"],
+  ["更新紀錄", null],
+  ["操作短片", "./video.html"],
+  ["使用指南", "https://github.com/FocacciaSyin/MpcFingerDrumTrainer/tree/main/docs"],
+  ["全站", null],
+]);
+
+const escapeText = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 function renderChangelog() {
   const sections = readFileSync(path("./AGENTS.md"), "utf8").replaceAll("\r\n", "\n").split(/^#{1,2} /m);
@@ -22,14 +33,23 @@ function renderChangelog() {
     }
     versions.add(version);
 
-    const changes = lines.filter((line) => line.trim());
-    if (!changes.length || changes.some((line) => !line.startsWith("- "))) {
-      throw new Error("AGENTS.md 的每個版本須有至少一項以「- 」開頭的更新。");
+    const groups = new Map();
+    for (const line of lines.filter((line) => line.trim())) {
+      const change = /^- ([^｜]+)｜([^：]+)：(.+)$/.exec(line);
+      if (!change || !changelogPages.has(change[1])) {
+        throw new Error(`AGENTS.md 的 ${version} 須使用「- 頁面｜功能：變更說明」及已知頁面名稱。`);
+      }
+      const [, page, feature, description] = change;
+      if (!groups.has(page)) groups.set(page, []);
+      groups.get(page).push(`<li><strong>${escapeText(feature)}：</strong>${escapeText(description)}</li>`);
     }
-    const items = changes.map((line) => {
-      const text = line.slice(2).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-      return `<li>${text}</li>`;
-    });
+    if (!groups.size) throw new Error(`AGENTS.md 的 ${version} 至少需要一項更新。`);
+
+    const pageGroups = [...groups].map(([page, items]) => {
+      const href = changelogPages.get(page);
+      const title = href ? `<a href="${href}">${page}</a>` : page;
+      return `<div class="changelog-group"><h3>${title}</h3><ul role="list">${items.join("\n")}</ul></div>`;
+    }).join("\n");
     const releaseDate = date ? `<time datetime="${date}">${date}</time>` : "";
     const month = date?.slice(0, 7) ?? "";
     if (!months.has(month)) months.set(month, []);
@@ -38,7 +58,7 @@ function renderChangelog() {
         <h2>${release ? version : heading}</h2>${releaseDate}
         <span class="changelog-meter" aria-hidden="true"></span>
       </header>
-      <ul>${items.join("\n")}</ul>
+      ${pageGroups}
     </article>`);
   }
 
