@@ -24,7 +24,9 @@ const challengeRounds = lessons.map((_, index) => {
   const rounds = saved.challengeRounds?.[index];
   return !completed.has(index) && Number.isInteger(rounds) && rounds > 0 && rounds < challengeTarget ? rounds : 0;
 });
-let padMap = [1, 2, 5];
+const mobilePads = [1, 2, 7];
+const smallTouchScreen = navigator.maxTouchPoints > 0 && matchMedia("(max-width: 960px)").matches;
+let padMap = smallTouchScreen ? [...mobilePads] : [1, 2, 5];
 if (Array.isArray(saved.pads) && saved.pads.length === sounds.length &&
     new Set(saved.pads).size === sounds.length && saved.pads.every((number) => padNumbers.includes(number))) {
   padMap = saved.pads;
@@ -143,7 +145,10 @@ previousLesson.addEventListener("click", () => switchLesson(current - 1));
 nextLesson.addEventListener("click", () => switchLesson(current + 1));
 challengeNext.addEventListener("click", () => {
   switchLesson(current + 1);
-  byId("exercise-title").closest("summary").focus();
+  const target = lessonDisplay.closest(".practice-focus")
+    ? lessonDisplay
+    : byId("exercise-title").closest("summary");
+  target.focus();
 });
 
 let swipeStart;
@@ -162,23 +167,39 @@ lessonDisplay.addEventListener("pointerup", (event) => {
 });
 
 const selects = [...byId("mapping-fields").querySelectorAll("select")];
+const applyMobilePads = byId("apply-mobile-pads");
+
+function syncPadMapping() {
+  selects.forEach((select, index) => { select.value = padMap[index]; });
+  setCopy(applyMobilePads, mobilePads.every((pad, index) => padMap[index] === pad)
+    ? "mobilePadsApplied" : "applyMobilePads");
+}
+
+function updatePadMapping() {
+  syncPadMapping();
+  renderPads();
+  if (run) {
+    showPadCues(run, run.cuePosition);
+    renderBars(run);
+  }
+  save();
+}
+
+syncPadMapping();
 selects.forEach((select, index) => {
-  select.value = padMap[index];
   select.addEventListener("change", () => {
     const newPad = Number(select.value);
     const other = padMap.indexOf(newPad);
     if (other !== -1 && other !== index) {
       padMap[other] = padMap[index];
-      selects[other].value = padMap[other];
     }
     padMap[index] = newPad;
-    renderPads();
-    if (run) {
-      showPadCues(run, run.cuePosition);
-      renderBars(run);
-    }
-    save();
+    updatePadMapping();
   });
+});
+applyMobilePads.addEventListener("click", () => {
+  padMap = [...mobilePads];
+  updatePadMapping();
 });
 
 function setTempo(value) {

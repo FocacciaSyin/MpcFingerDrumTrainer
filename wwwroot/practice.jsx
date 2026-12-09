@@ -8,7 +8,7 @@ import "./style.css";
 function LessonDisplay() {
   return (
     <div className="lcd">
-      <div id="lesson-display">
+      <div id="lesson-display" tabIndex={-1}>
         <div className="lcd-top"><span id="lesson-number" /><span>4/4</span></div>
         <h2 id="lesson-title" aria-live="polite" />
         <p id="playhead" data-copy="ready" />
@@ -58,9 +58,7 @@ function Machine() {
     <section className="machine" data-copy-label="machine">
       <div className="practice-toolbar">
         <span className="wordmark" aria-hidden="true">MPC <span>sample</span></span>
-        <span className="speaker" aria-hidden="true" />
         <button id="practice-fullscreen" type="button" data-copy="practiceFullscreen" />
-        <div className="fullscreen-language" data-language-switch />
       </div>
       <div className="faceplate">
         <div className="wordmark">MPC <span>sample</span><small data-copy="trainerMark" /></div>
@@ -77,7 +75,7 @@ function Machine() {
             <input id="volume" type="range" min="0" max="100" defaultValue="70" />
           </label>
         </div>
-        <div>
+        <div className="pad-bank">
           <div className="pad-heading"><span data-copy="padLayout" /><span id="midi-bank" data-copy="padCount" /></div>
           <div id="pads" className="pads" data-copy-label="padGrid" />
         </div>
@@ -105,7 +103,7 @@ function Machine() {
         <p id="challenge-count" className="sr-only" />
         <details className="challenge-help">
           <summary data-copy="challengeRules" />
-          <p id="challenge-rule" />
+          <p className="challenge-rule" />
         </details>
         <p id="challenge-result" role="status" />
         <button id="challenge-next" type="button" data-copy="challengeNext" hidden />
@@ -192,6 +190,11 @@ function PracticePage() {
               <p id="instruction" />
               <label className="complete"><input id="complete" type="checkbox" /> <span data-copy="markComplete" /></label>
               <p id="storage-error" className="notice" role="status" />
+              <div className="focus-rules">
+                <button id="apply-mobile-pads" className="practice-preset" type="button" />
+                <h3 data-copy="challengeRules" />
+                <p className="challenge-rule" />
+              </div>
             </div>
             <div id="notation" />
           </div>
@@ -247,9 +250,9 @@ export function mountPractice() {
   const root = createRoot(document.getElementById("root"));
   flushSync(() => root.render(<PracticePage />));
   initLanguage();
-  setCopy(document.getElementById("challenge-rule"), "challengeRule", {
-    target: challengeTarget, accuracy: challengeAccuracy,
-  });
+  for (const rule of document.querySelectorAll(".challenge-rule")) {
+    setCopy(rule, "challengeRule", { target: challengeTarget, accuracy: challengeAccuracy });
+  }
   const courseWeeks = document.querySelectorAll("#weeks .week");
   courseWeeks.forEach((week, index) => {
     setCopy(week.querySelector("summary"), "week", () => ({ number: index + 1, title: t(weeks[index]) }));
@@ -275,6 +278,7 @@ export function mountPractice() {
     if (focused) exerciseWasOpen = exercise.open;
     machine.classList.toggle("practice-focus", focused);
     exercise.open = focused ? false : exerciseWasOpen;
+    if (focused) workspace.scrollTop = 0;
     setCopy(fullscreenButton, focused ? "exitFullscreen" : "practiceFullscreen");
     for (const section of outsidePractice) section.inert = focused;
     fullscreenButton.focus({ preventScroll: true });

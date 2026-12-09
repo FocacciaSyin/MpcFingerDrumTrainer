@@ -38,6 +38,8 @@ export const messages = {
   hitWaiting: ["開始後會顯示敲擊結果。", "Hit feedback appears when you start."],
   padMapping: ["對照實機 Pad 編號", "Match your hardware pads"],
   padMappingHelp: ["在 MPC 上找出三種鼓聲，選擇對應編號。畫面的亮燈會跟著換位置。", "Find the three drum sounds on your MPC and select their pad numbers. The on-screen cues will follow your setup."],
+  applyMobilePads: ["套用手機配置 01／02／07", "Use phone layout: 01 / 02 / 07"],
+  mobilePadsApplied: ["已套用手機配置 01／02／07", "Phone layout active: 01 / 02 / 07"],
   kick: ["大鼓", "Kick"],
   snare: ["小鼓", "Snare"],
   hat: ["閉合 Hi-hat", "Closed hi-hat"],
