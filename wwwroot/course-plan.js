@@ -8,12 +8,12 @@ export const tutorialLessons = [
     id: "tutorial-01",
     officialTitle: "Playing Sounds",
     guideUrl: "https://www.akaipro.com/guides/mpc-sample/sample_mode.htm",
-    title: "播放 Demo 與單敲 Pad",
-    goal: "播停開機 Demo，並用 Pad 聽單一音色、看它的波形。",
+    title: "先播一段，再敲幾下",
+    goal: "先聽一段示範節奏（Demo），再敲幾顆 Pad，聽聽各自的聲音。",
     steps: [
       {
-        press: "按下背面的 POWER",
-        expect: "螢幕亮起。若保留原廠開機設定，會自動載入 Demo。",
+        press: "有實機的話，按下背面的 POWER",
+        expect: "實機螢幕會亮起；如果是原廠開機設定，會自動載入示範節奏。用網頁練習的話，直接按「下一步」。",
         detail: "若開機回到自己的作品，先用 Save Project 保留它，再按住 SHIFT 敲 PAD 16，選 Load Project → Demos 載入示範專案。",
         guideUrl: "https://www.akaipro.com/guides/mpc-sample/project.htm",
         targets: ["power"],
@@ -24,7 +24,7 @@ export const tutorialLessons = [
         detail: "先從低音量開始。這顆旋鈕調整整體輸出音量。",
         targets: ["main-volume"],
       },
-      { press: "按一下 PLAY", expect: "聽到 Demo 節奏；每當一個音色出聲，對應的 Pad 就會亮起。", targets: ["play"] },
+      { press: "按一下 PLAY", expect: "聽到節奏了嗎？看看哪幾顆 Pad 跟著亮。", targets: ["play"] },
       {
         press: "按一下 STOP",
         expect: "節奏停止播放。",
@@ -34,16 +34,16 @@ export const tutorialLessons = [
       { press: "按一下 SAMPLE", expect: "進入 Sample Mode，Pad 用來觸發個別音色。", targets: ["sample"] },
       { press: "敲幾顆不同的 Pad", expect: "每次只觸發敲到的音色，螢幕會顯示該取樣的波形。", targets: ["pads"] },
     ],
-    check: "能播停 Demo，並在停播時敲兩顆不同的 Pad，聽出差別、看到波形跟著切換。",
+    check: "播一段再按停，接著敲兩顆不同的 Pad。聽聽聲音有什麼不一樣，再看看螢幕上的波形。",
   },
   {
     id: "tutorial-02",
     officialTitle: "Exploring Samples",
     guideUrl: "https://www.akaipro.com/guides/mpc-sample/loading_and_saving_samples.htm",
-    title: "只換一顆 Pad 的音色",
-    goal: "練習素材：第 01 節的 Demo。先停播，留在 SAMPLE 模式。",
+    title: "幫一顆 Pad 換個聲音",
+    goal: "接著用剛才的示範節奏。先按 STOP 停下來，留在 SAMPLE 模式。",
     steps: [
-      { press: "敲一下 PAD 2", expect: "聽到 PAD 2 原來的聲音。先記住它，待會拿來比較。", targets: ["pad-2"] },
+      { press: "先敲一下 PAD 2", expect: "聽聽它原本的聲音。等一下換完，再敲一次比比看。", targets: ["pad-2"] },
       { press: "按一下 SAMPLE SELECT", expect: "螢幕打開取樣瀏覽器，可以替剛選的 PAD 2 換音色。", targets: ["sample-select"] },
       { press: "轉動 ENCODER 找到 Snares", expect: "資料夾清單中的 Snares（小鼓）反白。", targets: ["encoder"] },
       { press: "按下 ENCODER", expect: "打開 Snares 資料夾，看到小鼓音色清單。", targets: ["encoder"] },
@@ -58,21 +58,21 @@ export const tutorialLessons = [
       { press: "再敲一下 PAD 2", expect: "聽到剛載入的小鼓聲，螢幕顯示這個音色的波形。", targets: ["pad-2"] },
       { press: "按 PLAY 回聽原本的節奏", expect: "節奏落點維持原樣，PAD 2 出聲的位置改用新的小鼓聲。聽完可以按 STOP。", targets: ["play"] },
     ],
-    check: "單敲 PAD 2 聽得到新聲，重播時聽得出換音，但原來的節奏沒變。",
+    check: "敲一下 PAD 2，再按 PLAY 聽整段。聲音換了，節奏還是一樣。",
   },
   {
     id: "tutorial-03",
     officialTitle: "Playing Sequences",
     guideUrl: "https://www.akaipro.com/guides/mpc-sample/sequence_mode.htm",
-    title: "播放、切段與節奏變化",
-    goal: "在 SAMPLE，Pad 是一個音色；在 SEQ，Pad 是一整段節奏。先練排隊換段，再改一格聽出差別。",
+    title: "讓下一段節奏接上來",
+    goal: "在 SAMPLE 模式，敲 Pad 是在敲一個聲音；切到 SEQ 模式，Pad 就能選一整段節奏。先試試換段，再改一格聽聽差別。",
     steps: [
       { press: "按 SEQ", expect: "機身螢幕顯示目前段落；Pad 改為選擇段落。", targets: ["seq"], sequenceCheck: "seq" },
       { press: "敲 PAD 1 選主段", expect: "停播時 PAD 1 閃爍，表示已選好，等你播放。", targets: ["pad-1"], sequenceCheck: "selectMain" },
       { press: "按 PLAY，聽主段循環", expect: "PAD 1 轉為恆亮，螢幕上的拍點開始前進。", targets: ["play"], sequenceCheck: "playMain" },
       {
         press: "播放中敲 PAD 2，等過門接上",
-        expect: "PAD 2 先閃爍排隊；等整段播完，它才轉為恆亮，螢幕切到過門。聽尾巴的小鼓是不是變成兩下。",
+        expect: "PAD 2 會先閃，等主段播完，才會一直亮著、接上過門（用來換段的小變化）。聽聽結尾的小鼓是不是變成兩下。",
         detail: "如果剛重開頁面，先按 PLAY，再敲 PAD 2 排隊。網站的段落用本站鼓聲示範；實機可先練習切換 Demo 裡的兩段。",
         targets: ["pad-2"], sequenceCheck: "switchFill",
       },
@@ -89,27 +89,27 @@ export const tutorialLessons = [
         targets: ["pad-2", "pad-3", "pad-4"], sequenceCheck: "playEdit",
       },
     ],
-    check: "能指出改了哪一拍，以及哪顆 Pad 在排隊、哪顆正在播放。",
+    check: "再換段一次，看看哪顆 Pad 在等、哪顆正在播。播到你改過的那一拍時，聽聽有什麼不同。",
   },
 ];
 
 export const integrationLessons = [
   {
     id: "i01",
-    title: "第一次操作",
-    goal: "知道開機後怎麼播放、停止、敲 Pad 聽音色。",
+    title: "同一顆 Pad，試試另一組聲音",
+    goal: "先暖個身：播一下示範節奏，再用 PAD BANK 換到另一組聲音。",
     steps: [
       { press: "PLAY", expect: "內建 Demo 專案開始播放。", targets: ["play"] },
       { press: "STOP", expect: "播放停下，畫面停在第 1 拍。", targets: ["stop"] },
       { press: "SAMPLE", expect: "進入 Sample Mode，敲 Pad 會發出對應音色。", targets: ["sample"] },
       { press: "PAD BANK", expect: "Bank 從 A 依序換到 H，同一顆 Pad 換成另一組音色。", targets: ["pad-bank"] },
     ],
-    check: "不看筆記也能播出 Demo、停下來，並敲出四顆不同音色。",
+    check: "敲一顆 Pad，按一下 PAD BANK，再敲同一顆。聽聽聲音怎麼變。",
     video: "https://www.youtube.com/watch?v=Q3DzJ2t6p68",
   },
   {
     id: "i02",
-    title: "換音色與存檔",
+    title: "換一整組鼓聲，再存起來",
     goal: "能換鼓組、另存專案，重開後找回同一份作品。",
     steps: [
       { press: "SHIFT + PAD 16 – PROJECT", expect: "開啟 Project 選單，看到 Load Project、Save Project、New Project。", targets: ["shift", "pad-16"] },
@@ -123,7 +123,7 @@ export const integrationLessons = [
   },
   {
     id: "i03",
-    title: "錄製與變奏",
+    title: "錄一段自己的節奏，改一點試試",
     goal: "錄一段四小節，複製成 A、B 兩段。",
     steps: [
       { press: "SEQ", expect: "進入 Sequence Mode，螢幕顯示 Sequence 名稱、速度與小節數。", targets: ["seq"] },

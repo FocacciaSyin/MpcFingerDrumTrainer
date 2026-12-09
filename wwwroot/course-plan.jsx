@@ -14,8 +14,8 @@ const storageKey = "mpc-learn-v1";
 const banks = [..."ABCDEFGH"];
 const meterChannels = ["left", "right"];
 const lessonGroups = [
-  { label: "officialTutorial", lessons: tutorialLessons },
-  { label: "guidedPractice", lessons: integrationLessons.slice(0, 3) },
+  { label: "officialBeginner", hint: "officialBeginnerHint", lessons: tutorialLessons },
+  { label: "guidedPractice", hint: "guidedPracticeHint", lessons: integrationLessons.slice(0, 3) },
 ];
 const topMarkup = { __html: topPanel };
 const rearMarkup = { __html: rearPanel };
@@ -184,9 +184,9 @@ function Teaches({ language }) {
         <p>{t("learnIntro")}</p>
       </header>
 
-      {lessonGroups.map(({ label, lessons: options }) => (
+      {lessonGroups.map(({ label, hint, lessons: options }) => (
         <nav key={label} className="learn-nav" aria-label={t(label)}>
-          <p>{t(label)}</p>
+          <p>{t(label)}<br /><span className="learn-nav-hint">{t(hint)}</span></p>
           {options.map((item, index) => (
             <button key={item.id} type="button" aria-current={item.id === lesson.id}
               onClick={() => selectLesson(item.id)}>
@@ -216,9 +216,7 @@ function Teaches({ language }) {
               {tutorial && <span className="learn-action-label">{t("doNow")}</span>}
               {stepCopy.press ?? current.press}
             </p>
-            <p className="learn-expect">
-              {t(tutorial ? "tutorialResult" : "expectedResult", { result: stepCopy.expect })}
-            </p>
+            <p className="learn-expect">{stepCopy.expect}</p>
             {last && <p className="learn-check">{t("lessonCheck", { check: copy.check })}</p>}
           </div>
 
@@ -246,7 +244,7 @@ function Teaches({ language }) {
                   {t(finished ? "lessonComplete" : "finishLesson")}
                 </button>
               : <button type="button" className="primary" onClick={() => move(1)} disabled={needsAction}>
-                  {t(sequenceLesson && !realHardware ? "sequenceNext" : "stepDone")}
+                   {t("sequenceNext")}
                 </button>}
             {!last && !tutorial && <button type="button" onClick={() => move(1)}>{t("skipStep")}</button>}
             {finished && lessonIndex < lessons.length - 1 &&
@@ -257,17 +255,18 @@ function Teaches({ language }) {
           </div>
 
           <p className="learn-progress">
-            {t("learnProgress", { done: lessons.filter(({ id }) => done.has(id)).length, count: lessons.length })}
+            {t(tutorial ? "tutorialProgress" : "learnProgress", { done: lessons.filter(({ id }) => done.has(id)).length, count: lessons.length })}
             {" · "}<a href="./index.html">{t("backToPractice")}</a>
           </p>
         </div>
       </section>
 
-      <section className="learn-blocks" aria-label={t("skillPractice")}>
+      <section className="learn-blocks" aria-labelledby="learn-skills">
+        <h2 id="learn-skills">{t("skillPractice")}</h2>
         {practiceBlocks.map((block) => {
           const description = english ? blocksEn[block.id] : block;
           return <article key={block.id} className="learn-block">
-            <h2>{description.title}</h2>
+            <h3>{description.title}</h3>
             <ol>
               {description.levels.map((level, index) => <li key={index}>{level}</li>)}
             </ol>

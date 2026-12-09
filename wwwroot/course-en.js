@@ -5,8 +5,8 @@ export const lessonsEn = {
     goal: "Start and stop the demo, then trigger a sound and view its waveform.",
     steps: [
       {
-        press: "Press POWER on the rear panel",
-        expect: "The display turns on. With the factory startup settings, the demo loads automatically.",
+        press: "On your MPC, press POWER on the rear panel",
+        expect: "The display lights up. With the factory settings, the demo loads automatically. If you're using the on-screen panel, just select Next step.",
         detail: "If your own project opens, keep it with Save Project first. Then hold SHIFT and press PAD 16, and choose Load Project → Demos.",
       },
       {
@@ -55,15 +55,15 @@ export const lessonsEn = {
     check: "Point out the beat you changed and identify which pad is queued and which is playing.",
   },
   i01: {
-    title: "First steps",
-    goal: "Start and stop playback, then strike pads to hear their sounds.",
+    title: "Try new sounds on the same pads",
+    goal: "Warm up with the demo beat, then use PAD BANK to try another set of sounds.",
     steps: [
       { expect: "The built-in demo project starts playing." },
       { expect: "Playback stops and the display returns to beat 1." },
       { expect: "Sample Mode opens. Strike a pad to hear its sound." },
       { expect: "The bank advances from A through H. The same pad plays a different set of sounds." },
     ],
-    check: "Without looking at the guide, play and stop the demo, then trigger four different sounds.",
+    check: "Hit a pad, press PAD BANK, then hit the same pad again. Listen for what changed.",
   },
   i02: {
     title: "Change kits and save",

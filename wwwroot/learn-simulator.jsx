@@ -24,6 +24,12 @@ const controls = {
 const knobs = ["main-volume", "encoder"];
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
+function knobAngle(event, drag) {
+  const x = event.clientX - drag.centerX;
+  const y = event.clientY - drag.centerY;
+  return Math.hypot(x, y) < drag.deadRadius ? null : Math.atan2(y, x) * 180 / Math.PI;
+}
+
 export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson, startInSequence, startPad,
   practice, onSequenceAction }) {
   const panel = useRef(null);
@@ -292,24 +298,40 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
     gesture.current = null;
     const control = event.target.closest("[data-sim-control]");
     if (!knobs.includes(control?.id)) return;
-    gesture.current = { id: event.pointerId, control: control.id, y: event.clientY, volume, steps: 0, moved: false };
+    const face = control.querySelector("use, circle");
+    const { left, top, width, height } = face.getBoundingClientRect();
+    const drag = {
+      id: event.pointerId, control: control.id,
+      x: event.clientX, y: event.clientY,
+      centerX: left + width / 2, centerY: top + height / 2,
+      deadRadius: Math.max(4, Math.min(width, height) * 0.15),
+      volume, remainder: 0, moved: false,
+    };
+    drag.angle = knobAngle(event, drag);
+    gesture.current = drag;
     control.setPointerCapture(event.pointerId);
   }
 
   function dragGesture(event) {
     const drag = gesture.current;
     if (!drag || drag.released || event.pointerId !== drag.id) return;
-    const distance = drag.y - event.clientY;
-    if (!drag.moved && Math.abs(distance) < 6) return;
+    if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 4) return;
     drag.moved = true;
+    const previous = drag.angle;
+    drag.angle = knobAngle(event, drag);
+    if (previous === null || drag.angle === null) return;
+    // 跨過 ±180° 時仍沿原方向繼續轉，避免數值突然跳動。
+    const degrees = (drag.angle - previous + 540) % 360 - 180;
     if (drag.control === "main-volume") {
-      changeVolume(drag.volume + Math.round(distance));
+      drag.volume = clamp(drag.volume + degrees / 2.7, 0, 100);
+      changeVolume(Math.round(drag.volume));
       return;
     }
-    const steps = Math.trunc(distance / 18);
-    if (steps === drag.steps) return;
-    turnEncoder(steps - drag.steps);
-    drag.steps = steps;
+    drag.remainder += degrees;
+    const steps = Math.trunc(drag.remainder / 18);
+    if (!steps) return;
+    drag.remainder -= steps * 18;
+    turnEncoder(steps);
   }
 
   function click(event) {

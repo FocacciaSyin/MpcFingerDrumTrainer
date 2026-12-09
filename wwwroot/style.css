@@ -268,7 +268,8 @@ body:has(.practice-focus) { overflow: hidden; }
 .mp figcaption { color: var(--muted); font-size: .9rem; }
 .learn-sim-panel { position: relative; }
 .learn-sim-panel [data-sim-control] { cursor: pointer; user-select: none; }
-.learn-sim-panel :is(#main-volume, #encoder) { cursor: ns-resize; touch-action: none; }
+.learn-sim-panel :is(#main-volume, #encoder) { cursor: grab; touch-action: none; }
+.learn-sim-panel :is(#main-volume, #encoder):active { cursor: grabbing; }
 .learn-sim-panel .sim-encoder-mark { visibility: visible; }
 .learn-sim-panel #meters rect { fill: #717476; }
 .learn-sim-panel [data-sim-control]:is(:active, [data-sim-flash], [aria-pressed="true"]) > :is(use, circle:first-of-type) {
@@ -310,6 +311,7 @@ body:has(.practice-focus) { overflow: hidden; }
 
 .learn-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
 .learn-nav p { flex-basis: 100%; color: var(--muted); font-size: .85rem; font-weight: 700; }
+.learn-nav-hint { font-weight: 400; }
 .learn-nav button {
   min-height: 44px; padding: 6px 12px; border: 1px solid #b9bab1; border-radius: 6px;
   background: #f5f4ee; color: inherit;
@@ -345,8 +347,9 @@ body:has(.practice-focus) { overflow: hidden; }
 .learn-progress { margin-top: 12px; color: #a0d5ca; font-size: .85rem; }
 .learn-progress a { color: inherit; }
 .learn-blocks { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 24px; }
+.learn-blocks > h2 { grid-column: 1 / -1; }
 .learn-block { padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #f7f6f0; }
-.learn-block h2 { font-size: 1rem; }
+.learn-block h3 { font-size: 1rem; }
 .learn-block ol { margin: 8px 0 0; padding-left: 20px; color: var(--muted); line-height: 1.6; }
 
 @media (max-width: 760px) {
