@@ -164,31 +164,46 @@ export const integrationLessons = [
     check: "新錄的拍手聲一敲就響，結尾沒有多餘空白。",
     video: "https://www.youtube.com/playlist?list=PLyawkFIWnO1N7khexebKN0vxrlPsi3MsF",
   },
+];
+
+export const songPracticeLessons = [
   {
     id: "i05",
-    title: "切歌與重組",
-    goal: "把一段短旋律切成四片，換順序彈出自己的版本。",
+    title: "切四片，重排旋律",
+    goal: "用同一段兩小節的旋律做完這組練習。這一課先切成四片，錄成只有旋律的 A 段。",
+    guideUrl: "https://www.akaipro.com/guides/mpc-sample/pad_play.htm",
     steps: [
-      { press: "載入一段含旋律的 Sample", expect: "整段聲音放在一顆 Pad 上。", targets: ["sample-select"] },
-      { press: "選那顆 Pad → CHOP", expect: "Sample 依切片類型自動切開，每顆 Pad 對應一片。", targets: ["pads", "chop"] },
-      { press: "逐一試聽 → 修切點", expect: "每片結尾不拖到下一個音。", targets: ["pads", "pad-13"] },
-      { press: "照 1–3–2–4 的順序敲，再 REC 成 Sequence", expect: "播放時是新的旋律，不是原本順序。", targets: ["pads", "seq-record"] },
+      { press: "在 SAMPLE 選空白 Pad → SAMPLE SELECT → B2 切到 External", expect: "在 microSD 上找到一段已剪好的兩小節旋律，反白後按下 ENCODER 載入。退出瀏覽器後敲 Pad，確認能聽到原旋律。", detail: "用已知 BPM、拍點清楚的 4/4 音檔。準備至少五顆空白 Sample Pad 放原音和切片，保留鼓聲 Pad；若音檔已在內部儲存，可留在 Internal。", targets: ["sample", "sample-select", "b2", "encoder"], guideUrl: "https://www.akaipro.com/guides/mpc-sample/loading_and_saving_samples.htm" },
+      { press: "選旋律 Pad → CHOP → 用 K3 選 Regions 4", expect: "PAD 1–4 可以試聽四片。先敲 1–2–3–4，再敲 1–3–2–4，聽聽哪兩片交換了位置。", detail: "四等分按 Sample 的起訖時間切。若切到一半的音，選中那片，用 K1／K2 微調起訖；調整後會切到 Manual，先試聽確認再抽取。", targets: ["chop", "k3", "pad-1", "pad-2", "pad-3", "pad-4"] },
+      { press: "選一片，按住 SHIFT 再按 B1（Extract）", expect: "每片各抽一次，記下四片被放到哪些新 Pad。再按 CHOP 退出，用新 Pad 也能彈出四片。", targets: ["shift", "b1", "chop"] },
+      { press: "在 SEQ 選空白段落，設兩小節，再按 SEQ RECORD → PLAY", expect: "用新 Pad 錄下 1–3–2–4：每小節第 1、3 拍各敲一片。按 STOP 再按 PLAY，你會聽到重排後的 A 段。", detail: "用 K1 選 2 Bars，按住 B1 轉 ENCODER，把速度設成素材的 BPM。若要對齊整拍，用 K2 選 Q 1/4，再查看 B3 的錄製量化是否已開。", targets: ["seq", "k1", "seq-record", "play"], guideUrl: "https://www.akaipro.com/guides/mpc-sample/recording_sequences.htm" },
     ],
-    check: "你能指出哪一片換過位置，並說出改成什麼順序。",
-    video: "https://www.youtube.com/playlist?list=PLyawkFIWnO1N7khexebKN0vxrlPsi3MsF",
+    check: "放開雙手回聽 A 段，可以聽出第 2、3 片對調，這時還沒有鼓。",
+  },
+  {
+    id: "overdub",
+    title: "在同一段旋律上疊鼓",
+    goal: "保留只有旋律的 A 段，複製成 B，再一輪一輪加鼓。",
+    guideUrl: "https://www.akaipro.com/guides/mpc-sample/recording_sequences.htm",
+    steps: [
+      { press: "停播後選 A，按住 SHIFT＋ERASE（COPY），敲空白段落 Pad，再放開兩鍵", expect: "放開兩鍵才完成複製。先播放確認 A、B 都是同一段旋律，再停播並選 B。", targets: ["seq", "shift", "erase", "pads"], guideUrl: "https://www.akaipro.com/guides/mpc-sample/features.htm" },
+      { press: "按 SEQ RECORD → PLAY，第一輪先加大鼓", expect: "旋律繼續播，大鼓也被記下。等迴圈回到開頭，聽聽前一輪敲的大鼓有沒有出現。", targets: ["seq-record", "play"] },
+      { press: "下一輪加小鼓，想再加一層就等下一輪敲 Hi-hat", expect: "旋律和前一輪的鼓都保留。加夠了再按 SEQ RECORD，只停錄，音樂繼續播。", targets: ["seq-record", "pads"] },
+    ],
+    check: "A 只有旋律，B 是同一段旋律加鼓。先保留這兩段，組歌時會用到。",
   },
   {
     id: "i06",
-    title: "組歌與匯出",
-    goal: "用 Song Mode 把 A、B 段排成約 30 秒作品並匯出。",
+    title: "把段落排成一首歌",
+    goal: "讓 A 當開頭和結尾、B 當主段，再做一個留白的 C 段接回 A。",
+    guideUrl: "https://www.akaipro.com/guides/mpc-sample/song_mode.htm",
     steps: [
+      { press: "把 B 複製成 C，選 C 後按 SHIFT＋SEQ 開啟 Step Edit", expect: "只移除最後一拍的鼓點，保留旋律。如果這一拍本來就沒鼓，移除最靠近結尾的一下。", detail: "轉 ENCODER 找到拍點，用 −／＋ 選中鼓的敲擊，再按 B3 刪除這一個敲擊。", targets: ["seq", "shift", "encoder", "minus", "plus", "b3"], guideUrl: "https://www.akaipro.com/guides/mpc-sample/step_edit.htm" },
       { press: "SHIFT + PAD 12 – SONG", expect: "開啟 Song Mode，看到可組合的 Sequence 清單。", targets: ["shift", "pad-12"] },
-      { press: "依序插入 A、A、B、A", expect: "播放時段落照順序接起來，沒有中斷。", targets: ["encoder"] },
-      { press: "設定重複次數到約 30 秒", expect: "總長度符合目標，結尾不突然被切掉。", targets: ["encoder"] },
-      { press: "匯出成新的音檔", expect: "存出的檔案能在電腦或手機播放。", targets: ["b3"] },
+      { press: "用 Pad 選段，每次按 B3 插入，排成 A → B → B → C → A", expect: "按 PLAY 從頭聽，段落會依清單自動接上。", detail: "插錯時先用 ENCODER 選中錯誤項目，再按 B2 移除。選中正確位置的上一段，再用 Pad 選段並按 B3 插入。", targets: ["pads", "b3", "encoder", "play"] },
+      { press: "回聽後按 STOP，再按 B1 → B2（Audio Mixdown），命名後按 B3 Do It!", expect: "回聽匯出的音檔，確認鼓在哪裡進來、哪裡留白，以及最後有沒有回到單獨的旋律。", detail: "轉 ENCODER 選字元，按下確認並移到下一格；也可用 −／＋ 移動游標。按 B3 才開始匯出。", targets: ["stop", "b1", "b2", "encoder", "b3"] },
     ],
-    check: "匯出的檔案從頭聽到尾，段落順序和你排的一樣。",
-    video: "https://www.youtube.com/playlist?list=PLyawkFIWnO1N7khexebKN0vxrlPsi3MsF",
+    check: "從頭聽到尾，能指出旋律開場、鼓進來、C 段留白，以及回到 A 的結尾。",
   },
 ];
 
@@ -241,6 +256,7 @@ export const practiceBlocks = [
   },
   {
     id: "chop",
+    lessonId: "i05",
     title: "切歌與重組",
     levels: [
       "把一段旋律切成四片，逐一試聽。",
@@ -250,6 +266,7 @@ export const practiceBlocks = [
   },
   {
     id: "arrange",
+    lessonId: "i06",
     title: "組歌與匯出",
     levels: [
       "在 A、B 兩個 Sequence 之間切換播放。",

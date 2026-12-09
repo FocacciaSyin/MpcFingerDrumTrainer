@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { blocksEn, lessonsEn } from "../wwwroot/course-en.js";
-import { integrationLessons, machineControls, practiceBlocks, tutorialLessons, tutorialUrl } from "../wwwroot/course-plan.js";
+import { integrationLessons, machineControls, practiceBlocks, songPracticeLessons, tutorialLessons, tutorialUrl } from "../wwwroot/course-plan.js";
 import { loadSoundBank } from "../wwwroot/audio/sound-bank.js";
 import { metronomeKit, practiceKit, soundLibrary, tutorialFolders, tutorialPads } from "../wwwroot/audio/sound-library.js";
 import { createSequencePlayer, quantizedQuarterStep, sequencePatterns } from "../wwwroot/learn-sequences.js";
@@ -99,12 +99,17 @@ for (const lesson of integrationLessons) {
   assert.match(lesson.video, /^https:\/\//);
 }
 
-assert.equal(new Set([...tutorialLessons, ...integrationLessons].map(({ id }) => id)).size, tutorialLessons.length + integrationLessons.length);
+const allLearnLessons = [...tutorialLessons, ...integrationLessons, ...songPracticeLessons];
+assert.equal(new Set(allLearnLessons.map(({ id }) => id)).size, allLearnLessons.length);
 assert.match(tutorialUrl, /^https:\/\/www\.akaipro\.com\/.*\/tutorial\.htm$/);
 assert.deepEqual(tutorialLessons.map(({ officialTitle }) => officialTitle), ["Playing Sounds", "Exploring Samples", "Playing Sequences", "Recording a Sequence"]);
-for (const lesson of tutorialLessons) {
+for (const lesson of [...tutorialLessons, ...songPracticeLessons]) {
   assert.match(lesson.guideUrl, /^https:\/\/www\.akaipro\.com\/guides\/mpc-sample\//);
   assert.ok(lesson.steps.every(({ press, expect }) => press && expect), lesson.id);
+}
+assert.deepEqual(songPracticeLessons.map(({ id }) => id), ["i05", "overdub", "i06"]);
+for (const { lessonId } of practiceBlocks.filter((block) => block.lessonId)) {
+  assert.ok(songPracticeLessons.some(({ id }) => id === lessonId), lessonId);
 }
 
 const player = createSequencePlayer();
@@ -129,7 +134,7 @@ assert.deepEqual([-0.01, 0, 0.36, 0.38, 2.25, 2.8, 3.75].map((time) => quantized
   [null, 0, 0, 2, 6, 0, 2]);
 
 // 機身示意圖只認得 machineControls 內的 id，避免步驟標到不存在的按鍵。
-for (const lesson of [...tutorialLessons, ...integrationLessons]) {
+for (const lesson of allLearnLessons) {
   for (const { targets } of lesson.steps) {
     assert.ok(Array.isArray(targets) && targets.length, `${lesson.id} 步驟缺少 targets`);
     assert.ok(targets.every((id) => machineControls.includes(id)), `${lesson.id} 標到未知控制項`);
@@ -151,7 +156,7 @@ for (const [key, pair] of Object.entries(messages)) {
 }
 assert.ok(weeks.every(pairIsComplete));
 assert.ok(lessons.every(({ title, tip }) => pairIsComplete(title) && pairIsComplete(tip)));
-for (const lesson of [...tutorialLessons, ...integrationLessons]) {
+for (const lesson of allLearnLessons) {
   const copy = lessonsEn[lesson.id];
   assert.ok(copy?.title && copy.goal && copy.check, lesson.id);
   assert.equal(copy.steps.length, lesson.steps.length, lesson.id);

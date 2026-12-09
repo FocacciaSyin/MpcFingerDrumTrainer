@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
-import { integrationLessons, practiceBlocks, tutorialLessons, tutorialUrl } from "./course-plan.js";
+import { integrationLessons, practiceBlocks, songPracticeLessons, tutorialLessons, tutorialUrl } from "./course-plan.js";
 import { blocksEn, lessonsEn } from "./course-en.js";
 import { getLanguage, initLanguage, onLanguageChange, refreshCopy, t } from "./i18n.js";
 import { playMeterDemo } from "./learn-meter.js";
@@ -17,6 +17,7 @@ const meterChannels = ["left", "right"];
 const lessonGroups = [
   { label: "officialBeginner", hint: "officialBeginnerHint", lessons: tutorialLessons },
   { label: "guidedPractice", hint: "guidedPracticeHint", lessons: integrationLessons.slice(0, 3) },
+  { label: "songPractice", hint: "songPracticeHint", lessons: songPracticeLessons },
 ];
 const topMarkup = { __html: topPanel };
 const rearMarkup = { __html: rearPanel };
@@ -39,7 +40,7 @@ function readProgress() {
   return { step: 0, steps: {}, done: [], bank: "A" };
 }
 
-function Machine({ targets, bank, onBankChange }) {
+function Machine({ targets, bank, onBankChange, referenceOnly }) {
   const panel = useRef(null);
   const meterSegments = useRef([]);
   const stopDemo = useRef(null);
@@ -104,7 +105,7 @@ function Machine({ targets, bank, onBankChange }) {
 
   return (
     <>
-      <div className="learn-actions learn-panel-actions">
+      {!referenceOnly && <div className="learn-actions learn-panel-actions">
         <label>
           {t("panelBank")}{" "}
           <select value={bank} onChange={(event) => onBankChange(event.target.value)}>
@@ -112,12 +113,12 @@ function Machine({ targets, bank, onBankChange }) {
           </select>
         </label>
         <button type="button" onClick={toggleDemo}>{t(playing ? "stopMeter" : "playMeter")}</button>
-      </div>
+      </div>}
       {error && <p role="status">{t("meterError")}</p>}
       <figure ref={panel} className="mp">
         <div dangerouslySetInnerHTML={topMarkup} />
         {showRear && <div dangerouslySetInnerHTML={rearMarkup} />}
-        <figcaption>{t("highlightHint")}</figcaption>
+        <figcaption>{t(referenceOnly ? "songPracticePanelHint" : "highlightHint")}</figcaption>
       </figure>
     </>
   );
@@ -133,6 +134,7 @@ function Teaches({ language }) {
   const lessonIndex = Math.max(0, lessons.findIndex(({ id }) => id === state.lesson));
   const lesson = lessons[lessonIndex];
   const tutorial = Boolean(lesson.officialTitle);
+  const songPractice = group?.label === "songPractice";
   const step = group && Number.isInteger(state.step) ? Math.max(0, Math.min(state.step, lesson.steps.length - 1)) : 0;
   const current = lesson.steps[step];
   const sequenceLesson = lesson.id === "tutorial-03";
@@ -173,7 +175,7 @@ function Teaches({ language }) {
   }
 
   function complete() {
-    save({ ...state, lesson: lesson.id, step: tutorial ? step : 0, done: [...done, lesson.id] });
+    save({ ...state, lesson: lesson.id, step: tutorial || songPractice ? step : 0, done: [...done, lesson.id] });
   }
 
   return (
@@ -209,8 +211,9 @@ function Teaches({ language }) {
               startInSequence={recordingLesson || (sequenceLesson && step > 0)}
               startPad={sequenceLesson && step === 4 ? 2 : 1} practice={sequenceLesson && last && !realHardware}
               onSequenceAction={(action) => { if (action === current.sequenceCheck) setVerifiedStep(step); }} />
-          : <Machine targets={current.targets} bank={state.bank} onBankChange={(bank) => save({ ...state, bank })} />}
-        <div className="learn-card" id="learn-instruction" tabIndex={tutorial ? -1 : undefined} aria-label={t("currentStep")}>
+          : <Machine key={songPractice ? "reference" : "demo"} referenceOnly={songPractice}
+              targets={current.targets} bank={state.bank} onBankChange={(bank) => save({ ...state, bank })} />}
+        <div className="learn-card" id="learn-instruction" tabIndex={tutorial || songPractice ? -1 : undefined} aria-label={t("currentStep")}>
           <div aria-live="polite">
             <p className="eyebrow">
               {t(tutorial ? "tutorialStepProgress" : "stepProgress", { lesson: String(lessonIndex + 1).padStart(2, "0"), step: step + 1, count: lesson.steps.length })}
@@ -226,11 +229,11 @@ function Teaches({ language }) {
             {last && <p className="learn-check">{t("lessonCheck", { check: copy.check })}</p>}
           </div>
 
-          {tutorial && <details className="learn-details" key={`${lesson.id}-${step}`}>
+          {(tutorial || songPractice) && <details className="learn-details" key={`${lesson.id}-${step}`}>
             <summary>{t("operationDetails")}</summary>
             {stepCopy.detail && <p>{stepCopy.detail}</p>}
-            <a href={tutorialUrl} target="_blank" rel="noreferrer">{t("officialTutorial")}</a>
-            {" · "}<a href={current.guideUrl ?? lesson.guideUrl} target="_blank" rel="noreferrer">{t("officialOperation")}</a>
+            {tutorial && <><a href={tutorialUrl} target="_blank" rel="noreferrer">{t("officialTutorial")}</a>{" · "}</>}
+            <a href={current.guideUrl ?? lesson.guideUrl} target="_blank" rel="noreferrer">{t("officialOperation")}</a>
             {sequenceLesson && last && <>{" · "}
               <a href="https://github.com/FocacciaSyin/MpcFingerDrumTrainer/blob/main/docs/guides/mpc-sample-tutorial.md#加練一小節做三種-sequence-變化"
                 target="_blank" rel="noreferrer">{t("sequenceHardwareGuide")}</a>
@@ -258,12 +261,14 @@ function Teaches({ language }) {
               : <button type="button" className="primary" onClick={() => move(1)} disabled={needsAction}>
                    {t("sequenceNext")}
                 </button>}
-            {!last && !tutorial && <button type="button" onClick={() => move(1)}>{t("skipStep")}</button>}
-            {finished && lessonIndex < lessons.length - 1 &&
+            {!last && !tutorial && !songPractice && <button type="button" onClick={() => move(1)}>{t("skipStep")}</button>}
+            {finished && (!songPractice || last) && lessonIndex < lessons.length - 1 &&
               <button type="button" className="primary" onClick={() => selectLesson(lessons[lessonIndex + 1].id)}>{t("nextLesson")}</button>}
             {tutorial && <a className="learn-jump" href="#learn-machine">{t("seeControl")}</a>}
             {sequenceLesson && last && !realHardware &&
               <a className="learn-jump" href="#sequence-practice">{t("sequencePractice")}</a>}
+            {recordingLesson && finished && <a className="learn-jump" href="#learn-instruction"
+              onClick={() => selectLesson(songPracticeLessons[0].id)}>{t("startSongPractice")}</a>}
           </div>
 
           <p className="learn-progress">
@@ -282,6 +287,9 @@ function Teaches({ language }) {
             <ol>
               {description.levels.map((level, index) => <li key={index}>{level}</li>)}
             </ol>
+            {block.lessonId && <a href="#learn-instruction" onClick={() => selectLesson(block.lessonId)}>
+              {t("openPracticeLesson")}
+            </a>}
           </article>;
         })}
       </section>

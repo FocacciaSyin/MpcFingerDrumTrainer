@@ -9,7 +9,7 @@
 
 ## 與專案課程的對照
 
-`/learn` 的「官方 Tutorial」開放 **01 Playing Sounds** 到 **04 Recording a Sequence**，可對照主機按鍵逐步跟做。第 03 節能練排隊換段與修改鼓譜；第 04 節能從空白段落錄下一小節的 Pad 敲擊，再停下來回聽。下表是「整合練習」：01–03 已開放逐步教學，04–06 目前只有課綱。
+`/learn` 的「官方 Tutorial」開放 **01 Playing Sounds** 到 **04 Recording a Sequence**。第 03 節能練排隊換段與修改鼓譜；第 04 節能從空白段落錄下一小節的 Pad 敲擊，再停下來回聽。練完可接「自我練習：從切片到成歌」，在 MPC 上用同一段旋律完成三堂練習。取樣與修剪目前保留課綱。
 
 | 整合練習 | 先看手冊哪裡 | 在實機上練到什麼 |
 | --- | --- | --- |
@@ -18,6 +18,7 @@
 | 03｜錄製與變奏 | [Sequence Mode][sequence_mode]、[Recording Sequences][recording_sequences]、[Features][features]（COPY） | 選空白 Sequence，錄四小節，再做一份只改一處的變奏。 |
 | 04｜取樣與修剪 | [Sample Record Mode][sample_record_mode]、[Sample Mode][sample_mode]、[Tutorial][tutorial] | 錄一聲拍手，自行調整起點與終點，試聽時不再有多餘空白。 |
 | 05｜切歌與重組 | [Loading and Saving Samples][loading_and_saving_samples]、[Pad Play][pad_play]（Chop） | 先將短音訊等分四片，逐片試聽與修切點，再換順序錄成一段。 |
+| 加練｜疊鼓 | [Recording Sequences][recording_sequences]、[Features][features]（COPY） | 保留旋律 A 段，複製成 B，一輪一輪加大鼓、小鼓和 Hi-hat。 |
 | 06｜組歌與匯出 | [Song Mode][song_mode]、[Project][project] | 把現成的 Sequence 排成開頭、主段和結尾，輸出音檔後從頭回聽。 |
 
 ## 分塊練習與後續靈感
