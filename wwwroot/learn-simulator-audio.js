@@ -11,9 +11,9 @@ export function createSimulatorAudio(initialVolume) {
   let sequence;
   let timer;
 
-  async function hit({ sound, rate }) {
+  async function hit({ sound, rate, level }) {
     const [, sounds] = await Promise.all([audio.resume(), bank]);
-    if (audio.state === "running") playDrumSound(audio, sounds, sound, audio.currentTime, output, rate);
+    if (audio.state === "running") playDrumSound(audio, sounds, sound, audio.currentTime, output, rate, level);
   }
 
   function stop() {
@@ -41,8 +41,8 @@ export function createSimulatorAudio(initialVolume) {
           const frame = getFrame(index);
           const { pads } = frame;
           for (const pad of pads) {
-            const { sound, rate } = getSample(pad);
-            playDrumSound(audio, sounds, sound, next, track, rate);
+            const { sound, rate, level } = getSample(pad);
+            playDrumSound(audio, sounds, sound, next, track, rate, level);
           }
           const light = setTimeout(() => {
             lights.delete(light);

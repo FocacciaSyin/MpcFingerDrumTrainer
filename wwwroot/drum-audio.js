@@ -1,33 +1,43 @@
 const soundSlot = 0.25;
 const soundDurations = [0.19, 0.13, 0.045, 0.045, 0.045];
 
-export function playDrumSound(audio, soundBank, soundIndex, time, output, rate = 1) {
+export function playDrumSound(audio, soundBank, soundIndex, time, output, rate = 1, level = 1) {
   const source = audio.createBufferSource();
   source.buffer = soundBank;
   source.playbackRate.value = rate;
-  source.connect(output);
-  source.addEventListener("ended", () => source.disconnect(), { once: true });
+  const gain = level === 1 ? null : audio.createGain();
+  if (gain) {
+    gain.gain.value = level;
+    gain.connect(output);
+  }
+  source.connect(gain ?? output);
+  source.addEventListener("ended", () => {
+    source.disconnect();
+    gain?.disconnect();
+  }, { once: true });
   source.start(time, soundIndex * soundSlot, soundDurations[soundIndex]);
 }
 
 export function getDrumWaveforms(soundBank) {
   const samples = soundBank.getChannelData(0);
-  const columns = 40;
+  const columns = 160;
   return soundDurations.map((duration, sound) => {
     const start = Math.round(sound * soundSlot * soundBank.sampleRate);
     const step = duration * soundBank.sampleRate / columns;
     const peaks = Array.from({ length: columns }, (_, column) => {
-      let peak = 0;
+      let low = 0;
+      let high = 0;
       for (let frame = start + Math.floor(column * step); frame < start + Math.floor((column + 1) * step); frame++) {
-        peak = Math.max(peak, Math.abs(samples[frame]));
+        low = Math.min(low, samples[frame]);
+        high = Math.max(high, samples[frame]);
       }
-      return peak;
+      return { low, high };
     });
-    const max = Math.max(...peaks) || 1;
-    return peaks.map((peak, x) => {
-      const height = Math.max(0.5, Math.round(peak / max * 14));
-      return `M${x} ${15 - height}v${height * 2}`;
-    }).join(" ");
+    const max = Math.max(...peaks.map(({ low, high }) => Math.max(-low, high))) || 1;
+    const point = (value, x) => `${x} ${(15 - value / max * 14).toFixed(2)}`;
+    const upper = peaks.map(({ high }, x) => point(high, x));
+    const lower = peaks.map(({ low }, x) => point(low, x)).reverse();
+    return `M${upper.join("L")}L${lower.join("L")}Z`;
   });
 }
 

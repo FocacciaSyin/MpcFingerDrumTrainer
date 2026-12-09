@@ -22,12 +22,15 @@ const padIds = Array.from({ length: 16 }, (_, index) => `pad-${index + 1}`);
 const controls = {
   "main-volume": "MAIN VOLUME", play: "PLAY", stop: "STOP", sample: "SAMPLE",
   "sample-select": "SAMPLE SELECT", encoder: "ENCODER",
-  b1: "B1 Back", b2: "B2 Internal / External", b3: "B3 Preview", minus: "−", plus: "+",
+  b1: "B1", b2: "B2 Internal / External", b3: "B3 Preview", k1: "K1 Volume",
+  fader: "Pad volume fader", minus: "−", plus: "+",
   ...Object.fromEntries(padIds.map((id, index) => [id, `PAD ${index + 1}`])),
 };
-const knobs = ["main-volume", "encoder"];
+const knobs = ["main-volume", "encoder", "k1"];
 const browserKeys = ["b1", "b2", "b3", "minus", "plus"];
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const muteDb = -75;
+const maxPadDb = 6;
 
 function knobAngle(event, drag) {
   const x = event.clientX - drag.centerX;
@@ -42,6 +45,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   const gesture = useRef(null);
   const flashes = useRef(new Map());
   const assignments = useRef({});
+  const padLevels = useRef({});
   const [player] = useState(createSequencePlayer);
   const patterns = useRef(sequencePatterns);
   const edited = useRef(new Set());
@@ -53,6 +57,8 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   const [practicePad, setPracticePad] = useState(2);
   const [draft, setDraft] = useState(sequencePatterns);
   const [volume, setVolume] = useState(35);
+  const [padVolumes, setPadVolumes] = useState({});
+  const [mix, setMix] = useState(false);
   const [turn, setTurn] = useState(0);
   const [pad, setPad] = useState(1);
   const [browser, setBrowser] = useState(false);
@@ -64,16 +70,23 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   const [notice, setNotice] = useState(null);
   const [waveforms, setWaveforms] = useState([]);
   const rear = targets.includes("power");
+  const sampleView = !browser && !seqMode;
+  const mixView = sampleView && mix;
+  const padDb = padVolumes[pad] ?? 0;
+  const padDbText = padDb === muteDb ? "−INF" : `${padDb > 0 ? "+" : ""}${padDb} dB`;
   const driveFolders = externalDrive ? cardFolders : folders;
   const items = folder === null ? driveFolders : driveFolders[folder].samples;
-  const getSample = (number) => assignments.current[number] ?? defaultSamples[(number - 1) % defaultSamples.length];
+  const getSample = (number) => ({
+    ...(assignments.current[number] ?? defaultSamples[(number - 1) % defaultSamples.length]),
+    level: padLevels.current[number] ?? 1,
+  });
   const sample = getSample(pad);
 
   useLayoutEffect(() => {
     for (const [id, name] of Object.entries(controls)) {
       const control = panel.current.querySelector(`#${id}`);
       control.dataset.simControl = id;
-      control.setAttribute("role", id === "main-volume" ? "slider" : "button");
+      control.setAttribute("role", ["main-volume", "k1", "fader"].includes(id) ? "slider" : "button");
       control.setAttribute("tabindex", "0");
       control.setAttribute("aria-label", name);
     }
@@ -111,13 +124,28 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
     figure.querySelector("#play").setAttribute("aria-pressed", playing);
     figure.querySelector("#sample-select").setAttribute("aria-pressed", browser);
     figure.querySelector("#b3").setAttribute("aria-pressed", browser && folder !== null && preview);
+    figure.querySelector("#b1").setAttribute("aria-label", browser ? "B1 Back" : "B1 Trim / Mix");
     for (const id of browserKeys) {
       const key = figure.querySelector(`#${id}`);
-      const enabled = browser && (folder !== null || (id !== "b1" && id !== "b3"));
+      const enabled = (id === "b1" && sampleView) || (browser && (folder !== null || (id !== "b1" && id !== "b3")));
       key.setAttribute("aria-disabled", !enabled);
       key.setAttribute("tabindex", enabled ? "0" : "-1");
     }
-  }, [volume, turn, playing, browser, folder, preview]);
+    for (const id of ["k1", "fader"]) {
+      const slider = figure.querySelector(`#${id}`);
+      const enabled = id === "fader" ? sampleView : mixView;
+      slider.setAttribute("aria-disabled", !enabled);
+      slider.setAttribute("tabindex", enabled ? "0" : "-1");
+      slider.setAttribute("aria-valuemin", muteDb);
+      slider.setAttribute("aria-valuemax", maxPadDb);
+      slider.setAttribute("aria-valuenow", padDb);
+      slider.setAttribute("aria-valuetext", padDbText);
+    }
+    const levelPosition = (padDb - muteDb) / (maxPadDb - muteDb);
+    figure.querySelector("#k1-cap").setAttribute("transform", mixView ? `rotate(${levelPosition * 270 - 135})` : "");
+    figure.querySelector("#fader-thumb").setAttribute("transform", sampleView ? `translate(0 ${(0.5 - levelPosition) * 148})` : "");
+    figure.querySelector("#fader").setAttribute("aria-orientation", "vertical");
+  }, [volume, turn, playing, browser, folder, preview, sampleView, mixView, padDb, padDbText]);
 
   useLayoutEffect(() => {
     if (!sequenceLesson) return;
@@ -173,6 +201,12 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
     const next = clamp(value, 0, 100);
     setVolume(next);
     sound.current?.setVolume(next / 100);
+  }
+
+  function changePadVolume(value) {
+    const next = clamp(value, muteDb, maxPadDb);
+    padLevels.current[pad] = next === muteDb ? 0 : 10 ** (next / 20);
+    setPadVolumes((previous) => ({ ...previous, [pad]: next }));
   }
 
   function turnEncoder(direction) {
@@ -291,6 +325,8 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
         if (browser && folder !== null) {
           setSelection(folder);
           setFolder(null);
+        } else if (sampleView) {
+          setMix(!mix);
         }
         break;
       case "b2":
@@ -326,7 +362,14 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
     if (!event.isPrimary || event.button !== 0) return;
     gesture.current = null;
     const control = event.target.closest("[data-sim-control]");
-    if (!knobs.includes(control?.id)) return;
+    if (control?.id === "fader" && sampleView) {
+      const { top, height } = control.querySelector("rect:nth-of-type(2)").getBoundingClientRect();
+      gesture.current = { id: event.pointerId, control: "fader", top, height, moved: true };
+      control.setPointerCapture(event.pointerId);
+      dragGesture(event);
+      return;
+    }
+    if (!knobs.includes(control?.id) || (control.id === "k1" && !mixView)) return;
     const face = control.querySelector("use, circle");
     const { left, top, width, height } = face.getBoundingClientRect();
     const drag = {
@@ -334,7 +377,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
       x: event.clientX, y: event.clientY,
       centerX: left + width / 2, centerY: top + height / 2,
       deadRadius: Math.max(4, Math.min(width, height) * 0.15),
-      volume, remainder: 0, moved: false,
+      volume: control.id === "k1" ? padDb : volume, remainder: 0, moved: false,
     };
     drag.angle = knobAngle(event, drag);
     gesture.current = drag;
@@ -344,6 +387,11 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   function dragGesture(event) {
     const drag = gesture.current;
     if (!drag || drag.released || event.pointerId !== drag.id) return;
+    if (drag.control === "fader") {
+      const fraction = (event.clientY - drag.top) / drag.height;
+      changePadVolume(Math.round(maxPadDb - fraction * (maxPadDb - muteDb)));
+      return;
+    }
     if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 4) return;
     drag.moved = true;
     const previous = drag.angle;
@@ -354,6 +402,11 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
     if (drag.control === "main-volume") {
       drag.volume = clamp(drag.volume + degrees / 2.7, 0, 100);
       changeVolume(Math.round(drag.volume));
+      return;
+    }
+    if (drag.control === "k1") {
+      drag.volume = clamp(drag.volume + degrees * (maxPadDb - muteDb) / 270, muteDb, maxPadDb);
+      changePadVolume(Math.round(drag.volume));
       return;
     }
     drag.remainder += degrees;
@@ -377,6 +430,9 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
     if (id === "main-volume" && (direction || event.key === "Home" || event.key === "End")) {
       event.preventDefault();
       changeVolume(direction ? volume + direction * 5 : event.key === "Home" ? 0 : 100);
+    } else if (((id === "k1" && mixView) || (id === "fader" && sampleView)) && (direction || event.key === "Home" || event.key === "End")) {
+      event.preventDefault();
+      changePadVolume(direction ? padDb + direction : event.key === "Home" ? muteDb : maxPadDb);
     } else if (id === "encoder" && direction) {
       event.preventDefault();
       turnEncoder(direction);
@@ -394,7 +450,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
           onPointerDown={startGesture} onPointerMove={dragGesture}
           onPointerUp={() => { if (gesture.current) gesture.current.released = true; }}
           onPointerCancel={() => { gesture.current = null; }} />
-        <div className={`learn-sim-screen${browser ? " learn-sample-browser" : ""}`} aria-hidden="true" lang="en">
+        <div className="learn-sim-screen" data-view={seqMode ? "sequence" : browser ? "browser" : "trim"} aria-hidden="true" lang="en">
           {seqMode ? <>
             <strong>SEQ {String(position.active).padStart(2, "0")}</strong>
             <span lang={document.documentElement.lang}>{t(sequenceNames[position.active - 1])}</span>
@@ -408,18 +464,28 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
             </small>
             {items.map(({ name }, index) => <span key={name} data-selected={index === selection}>{name}</span>)}
           </> : <>
-            <strong>PAD {pad}</strong>
-            <span>{sample.name}</span>
-            {waveforms[sample.sound] && <svg viewBox="0 0 80 30" preserveAspectRatio="none">
-              <path d="M0 15h80" stroke="#46575d" />
-              <path d={waveforms[sample.sound]} transform={`scale(${2 / sample.rate} 1)`} stroke="#f3cf62" />
-            </svg>}
+            <small className="learn-soft-keys"><span data-active="true">{mixView ? "Mix" : "Trim"}</span><span>Tune</span><span>Filter</span></small>
+            <strong>A{String(pad).padStart(2, "0")} {sample.name}</strong>
+            <svg className="learn-waveform" viewBox="-10 0 170 62" preserveAspectRatio="none">
+              <path d="M-5 1v60" stroke="#545454" strokeWidth="4" />
+              <path d={`M-5 61v${-60 * (padDb - muteDb) / (maxPadDb - muteDb)}`} stroke="#fff" strokeWidth="4" />
+              <path d="M0 15h160M0 47h160" stroke="#665313" vectorEffect="non-scaling-stroke" />
+              {waveforms[sample.sound] && <g fill="#ffc400">
+                <path d={waveforms[sample.sound]} transform={`scale(${0.65 / sample.rate} 1)`} />
+                <path d={waveforms[sample.sound]} transform={`translate(0 32) scale(${0.65 / sample.rate} 1)`} />
+              </g>}
+              <path d="M0 31h160" stroke="#665313" vectorEffect="non-scaling-stroke" />
+            </svg>
+            {mixView
+              ? <small className="learn-trim-labels"><span>Volume</span><span>{padDbText}</span></small>
+              : <small className="learn-trim-labels"><span>Start</span><span>End</span><span>Loop</span></small>}
           </>}
         </div>
       </div>
       {rear && <div dangerouslySetInnerHTML={rearMarkup} />}
       <figcaption>
-        {t(rear ? "highlightHint" : "simulationHint")}
+        {t(rear ? "highlightHint" : mixView ? "simulationMixHint" : "simulationHint")}
+        {!rear && sampleView && !mixView && <p>{t("simulationOpenMix")}</p>}
         {!rear && <p role="status" className="learn-sim-status">
           {t(playing ? "simulationPlaying" : "simulationStopped", { volume })}
           {" · "}{seqMode
@@ -428,6 +494,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
               drive: t(externalDrive ? "simulationExternal" : "simulationInternal"), sample: items[selection].name,
             }) : t("simulationPad", { pad, sample: sample.name })}
           {seqMode && position.queued && ` · ${t("sequenceQueued", { pad: position.queued })}`}
+          {sampleView && ` · ${t("simulationPadVolume", { level: padDbText })}`}
           {notice && ` · ${t(notice, { pad, sample: sample.name })}`}
         </p>}
         <a className="learn-jump" href="#learn-instruction">{t("seeInstruction")}</a>
