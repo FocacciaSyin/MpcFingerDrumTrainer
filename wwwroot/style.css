@@ -358,8 +358,9 @@ body:has(.practice-focus) { overflow: hidden; }
 .learn-details { margin-top: 12px; color: #cfe6df; line-height: 1.6; }
 .learn-details summary { align-content: center; min-height: 44px; }
 .learn-details p { margin-bottom: 8px; }
-.learn-details a, .learn-jump { color: inherit; }
+.learn-details a, .learn-jump, .learn-continue { color: inherit; }
 .learn-jump { display: none; }
+.learn-continue { display: inline-flex; align-items: center; min-height: 44px; }
 .learn-check { margin-top: 12px; padding-top: 12px; border-top: 1px solid #3b4a48; line-height: 1.7; }
 .learn-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .learn-actions button {

@@ -267,7 +267,7 @@ function Teaches({ language }) {
             {tutorial && <a className="learn-jump" href="#learn-machine">{t("seeControl")}</a>}
             {sequenceLesson && last && !realHardware &&
               <a className="learn-jump" href="#sequence-practice">{t("sequencePractice")}</a>}
-            {recordingLesson && finished && <a className="learn-jump" href="#learn-instruction"
+            {recordingLesson && finished && <a className="learn-continue" href="#learn-instruction"
               onClick={() => selectLesson(songPracticeLessons[0].id)}>{t("startSongPractice")}</a>}
           </div>
 

@@ -16,6 +16,23 @@ const changelogPages = new Map([
 
 const escapeText = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
+function renderSeriesDates(releases) {
+  const months = releases.map(({ date }) => date?.slice(0, 7)).filter(Boolean).sort();
+  if (!months.length) return "";
+
+  const first = months[0];
+  const last = months.at(-1);
+  const sameYear = first.slice(0, 4) === last.slice(0, 4);
+  const renderMonth = (value, showYear) => {
+    const [year, month] = value.split("-");
+    return `<time datetime="${value}">${showYear ? `${year} 年 ` : ""}${Number(month)} 月</time>`;
+  };
+  const period = first === last
+    ? `最近更新：${renderMonth(last, true)}`
+    : `發布期間：${renderMonth(first, true)}–${renderMonth(last, !sameYear)}`;
+  return ` <span class="changelog-series-date">${period}</span>`;
+}
+
 function renderChangelog() {
   const sections = readFileSync(path("./AGENTS.md"), "utf8").replaceAll("\r\n", "\n").split(/^#{1,2} /m);
   const changelog = sections.find((section) => section.startsWith("版本更新紀錄\n"));
@@ -23,23 +40,25 @@ function renderChangelog() {
   if (!entries?.length) throw new Error("AGENTS.md 缺少版本更新紀錄。");
 
   const versions = new Set();
-  const months = new Map();
+  const series = new Map();
   for (const entry of entries) {
     const [heading, ...lines] = entry.trimEnd().split("\n");
-    const release = /^(v\d+\.\d+\.\d+)｜(\d{4}-\d{2}-\d{2})$/.exec(heading);
-    const [version, date] = release?.slice(1) ?? ["unreleased"];
+    const release = /^(v\d+\.\d+\.\d+)｜(\d{4}-\d{2}-\d{2})(?:｜(.+))?$/.exec(heading);
+    const [version, date, headline] = release?.slice(1) ?? ["unreleased"];
     if ((!release && heading !== "尚未發布") || versions.has(version)) {
       throw new Error("AGENTS.md 的版本更新紀錄標題格式錯誤或版號重複。");
     }
     versions.add(version);
 
     const groups = new Map();
+    let firstFeature;
     for (const line of lines.filter((line) => line.trim())) {
       const change = /^- ([^｜]+)｜([^：]+)：(.+)$/.exec(line);
       if (!change || !changelogPages.has(change[1])) {
         throw new Error(`AGENTS.md 的 ${version} 須使用「- 頁面｜功能：變更說明」及已知頁面名稱。`);
       }
       const [, page, feature, description] = change;
+      firstFeature ??= feature;
       if (!groups.has(page)) groups.set(page, []);
       groups.get(page).push(`<li><strong>${escapeText(feature)}：</strong>${escapeText(description)}</li>`);
     }
@@ -50,24 +69,32 @@ function renderChangelog() {
       const title = href ? `<a href="${href}">${page}</a>` : page;
       return `<div class="changelog-group"><h3>${title}</h3><ul role="list">${items.join("\n")}</ul></div>`;
     }).join("\n");
-    const releaseDate = date ? `<time datetime="${date}">${date}</time>` : "";
-    const month = date?.slice(0, 7) ?? "";
-    if (!months.has(month)) months.set(month, []);
-    months.get(month).push(`<article id="${version}" class="course changelog-entry">
-      <header>
-        <h2>${release ? version : heading}</h2>${releaseDate}
-        <span class="changelog-meter" aria-hidden="true"></span>
-      </header>
-      ${pageGroups}
-    </article>`);
+    const seriesName = date ? `${version.slice(1, version.lastIndexOf("."))}.x` : "";
+    if (!series.has(seriesName)) series.set(seriesName, []);
+    series.get(seriesName).push({ version, date, headline: escapeText(headline || firstFeature), pageGroups });
   }
 
-  return [...months.keys()].sort().reverse().map((month, index) => {
-    const [year, number] = month.split("-");
-    const label = month ? `<time datetime="${month}">${year} 年 ${Number(number)} 月</time>` : "尚未發布";
-    return `<details class="changelog-month"${index === 0 ? " open" : ""}>
-      <summary>${label}</summary>
-      <div class="changelog-month-entries">${months.get(month).join("\n")}</div>
+  const versionOrder = new Intl.Collator("en", { numeric: true });
+  return [...series.keys()].sort(versionOrder.compare).reverse().map((seriesName, index) => {
+    const latestSeries = Boolean(seriesName && index === 0);
+    const orderedReleases = series.get(seriesName).sort((left, right) => versionOrder.compare(right.version, left.version));
+    const releases = orderedReleases.map(({ version, date, headline, pageGroups }, releaseIndex) => {
+      const latest = latestSeries && releaseIndex === 0;
+      const meta = date ? `${version} <time datetime="${date}">${date}</time>` : "尚未發布";
+      return `<details id="${version}" class="course changelog-entry"${latest ? " open" : ""}>
+        <summary>
+          <h2>
+            <span class="changelog-headline">${headline}</span>
+            <span class="changelog-meta">${latest ? '<span class="changelog-latest">最新版本</span>' : ""}${meta}</span>
+            <span class="changelog-meter" aria-hidden="true"></span>
+          </h2>
+        </summary>
+        <div class="changelog-entry-body">${pageGroups}</div>
+      </details>`;
+    }).join("\n");
+    return `<details class="changelog-series"${latestSeries ? " open" : ""}>
+      <summary>${seriesName || "尚未發布"}${renderSeriesDates(orderedReleases)}</summary>
+      <div class="changelog-series-entries">${releases}</div>
     </details>`;
   }).join("\n");
 }
