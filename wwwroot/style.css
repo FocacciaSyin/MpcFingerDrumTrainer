@@ -215,9 +215,28 @@ th:first-child { width: 32%; text-align: left; }
 .practice-toolbar { display: none; }
 .practice-toolbar .wordmark, .focus-rules { display: none; }
 #practice-fullscreen {
-  min-height: 44px; border: 1px solid #92968e; border-radius: 5px; padding: 6px 12px;
+  min-height: 48px; border: 1px solid #92968e; border-radius: 5px; padding: 6px 16px;
   background: #f5f4ee; color: inherit; font-weight: 700;
 }
+#practice-settings { display: none; }
+.practice-focus .transport #practice-settings, .practice-settings-header button {
+  min-height: 48px; min-width: 48px; padding: 6px 10px; border: 1px solid #92968e;
+  border-radius: 5px; background: #f5f4ee; color: inherit; font-weight: 700;
+}
+.practice-focus .transport #practice-settings { display: block; letter-spacing: normal; }
+.practice-settings {
+  width: min(360px, calc(100% - 32px)); max-height: calc(100% - 32px);
+  padding: 16px; border: 1px solid #92968e; border-radius: 10px; background: #faf9f4; color: inherit;
+  overscroll-behavior: contain;
+}
+.practice-settings::backdrop { background: #191b1c99; }
+.practice-settings-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.practice-settings-header h2 { font-size: 1.15rem; }
+.practice-settings-controls .modes { display: grid; margin-top: 8px; }
+.practice-settings-controls .modes label + label { border-top: 1px solid var(--line); }
+.practice-settings-controls .tempo { padding-top: 12px; margin-top: 0; border-top: 1px solid var(--line); }
+.practice-tempo-locked { display: none; margin-top: 8px; color: var(--muted); font-size: .85rem; }
+.practice-settings:has(#tempo:disabled) .practice-tempo-locked { display: block; }
 body:has(.practice-focus) { overflow: hidden; }
 .workspace:has(> .practice-focus) {
   position: fixed; inset: 0; z-index: 2; width: 100%; height: 100%; max-width: none; max-height: none;
@@ -225,6 +244,12 @@ body:has(.practice-focus) { overflow: hidden; }
   margin: 0; overflow: auto; overscroll-behavior: contain;
   padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
     max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+@media (orientation: portrait) {
+  .workspace:has(> .practice-focus) { padding-top: max(12px, calc(env(safe-area-inset-top) + 8px)); }
+}
+@media (orientation: portrait) and (min-height: 800px) {
+  .workspace:has(> .practice-focus) { padding-top: max(32px, calc(env(safe-area-inset-top) + 8px)); }
 }
 .workspace:has(> .practice-focus) > :is(.course, #compact-wordmark) { display: none; }
 .machine.practice-focus {
@@ -248,11 +273,11 @@ body:has(.practice-focus) { overflow: hidden; }
 .practice-focus .practice-toolbar {
   display: flex; position: sticky; z-index: 1; top: env(safe-area-inset-top);
   justify-content: space-between; align-items: center; gap: 8px;
-  margin: 0; border-bottom: 1px solid var(--red); background: #e9e6da;
+  margin: 0; padding-bottom: 6px; border-bottom: 1px solid var(--red); background: #e9e6da;
 }
 .practice-focus .practice-toolbar .wordmark { display: inline; font-size: 1.22rem; }
 .practice-focus #practice-fullscreen {
-  border: 0; padding-inline: 4px; background: none; color: var(--muted); font-size: .85rem;
+  color: var(--muted); font-size: .95rem;
 }
 .practice-focus #practice-fullscreen:is(:hover, :active) { color: var(--red); }
 .practice-focus .wordmark span { color: var(--red); }
@@ -263,12 +288,15 @@ body:has(.practice-focus) { overflow: hidden; }
 .practice-focus #playhead { font-size: .8rem; color: #a0d5ca; }
 .practice-focus .steps { margin-top: 4px; }
 .practice-focus .faceplate .wordmark, .practice-focus .faceplate .speaker,
-.practice-focus .lesson-controls, .practice-focus .left, .practice-focus .tempo, .practice-focus .pad-heading,
+.practice-focus .lesson-controls, .practice-focus .left, .practice-focus .pad-heading,
 .practice-focus .play-caption, .practice-focus > .mapping, .practice-focus .challenge-help,
 .practice-focus #audio-error:empty { display: none; }
 .practice-focus .panel { display: contents; }
 .practice-focus .right { grid-row: 3; }
-.practice-focus .transport { grid-template-columns: 1fr 1.6fr; gap: 8px; margin-top: 0; }
+.practice-focus .transport {
+  grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1.6fr) auto; gap: 8px; margin-top: 0;
+}
+.practice-focus .transport button { min-height: 48px; padding-inline: 6px; }
 .practice-focus .pads { background: #242a2d; box-shadow: inset 0 0 0 2px #414a4f, inset 0 3px 6px #101517; }
 .practice-focus .pad { inline-size: 100%; aspect-ratio: 1.5; }
 .practice-focus .pad.flash { color: #f1fff9; }
@@ -287,6 +315,13 @@ body:has(.practice-focus) { overflow: hidden; }
 }
 .practice-focus .bar { gap: 2px 4px; }
 .practice-focus .chip-note { overflow-wrap: anywhere; }
+@media (orientation: portrait) and (height < 800px) {
+  .practice-focus .lcd { padding-block: 4px; }
+  .practice-focus .steps { margin-top: 2px; }
+  .practice-focus #hit-feedback { padding-top: 0; }
+  .practice-focus .bars { gap: 2px; }
+  .practice-focus .bar { row-gap: 0; }
+}
 
 .learn-stage { display: grid; gap: 8px 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; }
 @media (min-width: 761px) {

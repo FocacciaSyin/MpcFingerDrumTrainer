@@ -60,6 +60,14 @@ function Machine() {
         <span className="wordmark" aria-hidden="true">MPC <span>sample</span></span>
         <button id="practice-fullscreen" type="button" data-copy="practiceFullscreen" />
       </div>
+      <dialog id="practice-settings-dialog" className="practice-settings" aria-labelledby="practice-settings-title">
+        <div className="practice-settings-header">
+          <h2 id="practice-settings-title" data-copy="practiceSettingsTitle" />
+          <form method="dialog"><button type="submit" data-copy="closePracticeSettings" /></form>
+        </div>
+        <div className="practice-settings-controls" />
+        <p className="practice-tempo-locked" data-copy="stopToChangeTempo" />
+      </dialog>
       <div className="faceplate">
         <div className="wordmark">MPC <span>sample</span><small data-copy="trainerMark" /></div>
         <LessonDisplay />
@@ -91,6 +99,8 @@ function Machine() {
           <div className="transport">
             <button id="stop" type="button" disabled>■ <span>STOP</span></button>
             <button id="play" type="button">▶ <span>PLAY</span> <span className="play-caption" data-copy="playCaption" /></button>
+            <button id="practice-settings" type="button" aria-haspopup="dialog" aria-controls="practice-settings-dialog"
+              data-copy="practiceSettings" />
           </div>
         </div>
       </div>
@@ -268,6 +278,12 @@ export function mountPractice() {
   const workspace = machine.closest(".workspace");
   const exercise = workspace.querySelector(".exercise");
   const fullscreenButton = document.getElementById("practice-fullscreen");
+  const settings = document.getElementById("practice-settings-dialog");
+  const settingsControls = settings.querySelector(".practice-settings-controls");
+  const modes = machine.querySelector(".modes");
+  const tempo = machine.querySelector(".tempo");
+  const soundPanel = modes.parentElement;
+  const transportPanel = tempo.parentElement;
   const outsidePractice = document.querySelectorAll(".intro, .course");
   let nativeFullscreen = false;
   let changingFullscreen = false;
@@ -276,6 +292,13 @@ export function mountPractice() {
   function setPracticeFocus(focused) {
     if (focused === machine.classList.contains("practice-focus")) return;
     if (focused) exerciseWasOpen = exercise.open;
+    if (focused) {
+      settingsControls.append(modes, tempo);
+    } else {
+      settings.close();
+      soundPanel.prepend(modes);
+      transportPanel.prepend(tempo);
+    }
     machine.classList.toggle("practice-focus", focused);
     exercise.open = focused ? false : exerciseWasOpen;
     if (focused) workspace.scrollTop = 0;
@@ -284,6 +307,7 @@ export function mountPractice() {
     fullscreenButton.focus({ preventScroll: true });
   }
 
+  document.getElementById("practice-settings").addEventListener("click", () => settings.showModal());
   fullscreenButton.addEventListener("click", async () => {
     if (changingFullscreen) return;
     changingFullscreen = true;
@@ -318,7 +342,7 @@ export function mountPractice() {
     }
   });
   workspace.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !nativeFullscreen && machine.classList.contains("practice-focus")) {
+    if (event.key === "Escape" && !settings.open && !nativeFullscreen && machine.classList.contains("practice-focus")) {
       setPracticeFocus(false);
     }
   });
