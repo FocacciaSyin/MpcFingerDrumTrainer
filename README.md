@@ -6,7 +6,7 @@
 
 **[開始手指鼓練習](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/)** · **[開啟 MPC 實機教學](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/learn)**
 
-**[觀看 34 秒繁中導覽（MP4）](docs/media/videos/mpc-platform-tour-zh.mp4)**：打開練習站、用 USB-C 接上 MPC 跟打第一拍，再看錄製回聽與切片組歌。
+**[看 34 秒導覽](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/video)**：打開練習站、用 USB-C 接上 MPC 跟打第一拍，再看錄製回聽與切片組歌。操作短片頁可切換繁中與英文版，預設繁中。
 
 ## 跟打練習
 
