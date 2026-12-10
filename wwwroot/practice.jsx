@@ -9,8 +9,14 @@ function LessonDisplay() {
   return (
     <div className="lcd">
       <div id="lesson-display" tabIndex={-1}>
-        <div className="lcd-top"><span id="lesson-number" /><span>4/4</span></div>
-        <h2 id="lesson-title" aria-live="polite" />
+        <div className="lcd-lesson">
+          <div>
+            <div className="lcd-top"><span id="lesson-number" /><span>4/4</span></div>
+            <h2 id="lesson-title" aria-live="polite" />
+          </div>
+          <button id="practice-course" type="button" aria-haspopup="dialog" aria-controls="practice-course-dialog"
+            data-copy="chooseLesson" />
+        </div>
         <p id="playhead" data-copy="ready" />
         <div id="steps" className="steps" data-copy-label="beatCounts">
           {counts.map((count, index) => <span key={index}>{count}</span>)}
@@ -68,6 +74,14 @@ function Machine() {
         <div className="practice-settings-controls" />
         <p className="practice-tempo-locked" data-copy="stopToChangeTempo" />
       </dialog>
+      <dialog id="practice-course-dialog" className="practice-settings practice-course" aria-labelledby="practice-course-title">
+        <div className="practice-settings-header">
+          <h2 id="practice-course-title" data-copy="fourWeeks" />
+          <form method="dialog"><button type="submit" data-copy="closePracticeSettings" /></form>
+        </div>
+        <p className="practice-course-locked" data-copy="stopToChangeLesson" />
+        <fieldset id="practice-course-lessons" data-copy-label="lessonNavigation" />
+      </dialog>
       <div className="faceplate">
         <div className="wordmark">MPC <span>sample</span><small data-copy="trainerMark" /></div>
         <LessonDisplay />
@@ -116,7 +130,7 @@ function Machine() {
           <p className="challenge-rule" />
         </details>
         <p id="challenge-result" role="status" />
-        <button id="challenge-next" type="button" data-copy="challengeNext" hidden />
+        <button id="challenge-next" type="button" hidden />
       </div>
       <div id="hit-feedback" role="group" data-copy-label="hitFeedback" />
       <details className="mapping">
@@ -279,6 +293,10 @@ export function mountPractice() {
   const exercise = workspace.querySelector(".exercise");
   const fullscreenButton = document.getElementById("practice-fullscreen");
   const settings = document.getElementById("practice-settings-dialog");
+  const courseDialog = document.getElementById("practice-course-dialog");
+  const courseNav = document.getElementById("weeks");
+  const coursePanel = courseNav.parentElement;
+  const courseLessons = document.getElementById("practice-course-lessons");
   const settingsControls = settings.querySelector(".practice-settings-controls");
   const modes = machine.querySelector(".modes");
   const tempo = machine.querySelector(".tempo");
@@ -294,8 +312,11 @@ export function mountPractice() {
     if (focused) exerciseWasOpen = exercise.open;
     if (focused) {
       settingsControls.append(modes, tempo);
+      courseLessons.append(courseNav);
     } else {
       settings.close();
+      courseDialog.close();
+      coursePanel.append(courseNav);
       soundPanel.prepend(modes);
       transportPanel.prepend(tempo);
     }
@@ -308,6 +329,10 @@ export function mountPractice() {
   }
 
   document.getElementById("practice-settings").addEventListener("click", () => settings.showModal());
+  document.getElementById("practice-course").addEventListener("click", () => {
+    courseNav.querySelector('[aria-current="true"]').closest(".week").open = true;
+    courseDialog.showModal();
+  });
   fullscreenButton.addEventListener("click", async () => {
     if (changingFullscreen) return;
     changingFullscreen = true;
@@ -342,7 +367,7 @@ export function mountPractice() {
     }
   });
   workspace.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !settings.open && !nativeFullscreen && machine.classList.contains("practice-focus")) {
+    if (event.key === "Escape" && !settings.open && !courseDialog.open && !nativeFullscreen && machine.classList.contains("practice-focus")) {
       setPracticeFocus(false);
     }
   });

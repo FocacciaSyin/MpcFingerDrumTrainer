@@ -50,23 +50,27 @@ label:has(> select) {
 .changelog-link { display: grid; place-items: center; min-height: 44px; color: var(--muted); font-size: .8rem; }
 [data-language-switch] { display: inline-flex; flex: none; align-items: center; }
 [data-language-switch] button {
+  display: grid; place-items: center;
   min-width: 44px; min-height: 44px; border: 0; padding: 0;
-  background: transparent; color: var(--muted); font: .8rem var(--mono);
+  background: transparent; color: var(--muted); font: 600 .875rem/1.25 "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
 }
-[data-language-switch] button span { padding: 5px 6px; border-radius: 4px; }
-[data-language-switch] button[aria-pressed="true"] span { background: #f5e6e1; color: #7f271f; font-weight: 700; }
+[data-language-switch] button span {
+  display: grid; place-items: center; min-width: 34px; min-height: 28px; padding: 2px 4px;
+  border: 1px solid #92968e; border-radius: 5px;
+}
+[data-language-switch] button[aria-pressed="true"] span {
+  border-color: #d9a59d; background: #f5e6e1; color: #7f271f;
+}
 .repo-link {
   display: grid; place-items: center; flex: none; width: 44px; height: 44px;
   border: 1px solid #92968e; border-radius: 5px; background: #f5f4ee; color: var(--muted);
 }
 .repo-link:is(:hover, :active) { color: inherit; border-color: currentColor; }
 .practice-top { font-size: .875rem; line-height: 1.25; font-weight: 600; }
-.practice-top :is(.eyebrow, .changelog-link, button, button[aria-pressed="true"] span) {
+.practice-top :is(.eyebrow, .changelog-link, button) {
   font: inherit; letter-spacing: normal;
 }
-.practice-top :is(.eyebrow, button) { display: grid; align-content: center; min-height: 44px; }
-.practice-top .eyebrow { overflow-wrap: anywhere; }
-.practice-top button { justify-items: center; }
+.practice-top .eyebrow { display: grid; align-content: center; min-height: 44px; overflow-wrap: anywhere; }
 .intro > p:last-child { color: var(--muted); line-height: 1.6; }
 .learn-link { display: inline-block; min-block-size: 44px; padding-block: 9px; color: var(--red); text-decoration: none; }
 .learn-link span:not(.learn-question) { text-decoration: underline; text-underline-offset: .18em; }
@@ -169,7 +173,7 @@ progress { display: block; width: 100%; height: 8px; margin: 12px 0; accent-colo
   width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 6px; min-height: 44px;
   padding: 5px 9px; border: 1px solid transparent; border-radius: 5px; text-align: left; background: transparent; color: inherit;
 }
-.week button:hover { background: #f0eee8; }
+.week button:not(:disabled):hover { background: #f0eee8; }
 .week button[aria-current="true"] { background: #f5e6e1; border-color: #d9a59d; color: #7f271f; font-weight: 700; }
 .lesson-done { font-size: .78rem; white-space: nowrap; color: #35644b; }
 .exercise { grid-column: 1 / -1; }
@@ -225,7 +229,7 @@ th:first-child { width: 32%; text-align: left; }
   min-height: 48px; border: 1px solid #92968e; border-radius: 5px; padding: 6px 16px;
   background: #f5f4ee; color: inherit; font-weight: 700;
 }
-#practice-settings { display: none; }
+#practice-settings, #practice-course { display: none; }
 .practice-focus .transport #practice-settings, .practice-settings-header button {
   min-height: 48px; min-width: 48px; padding: 6px 10px; border: 1px solid #92968e;
   border-radius: 5px; background: #f5f4ee; color: inherit; font-weight: 700;
@@ -237,6 +241,23 @@ th:first-child { width: 32%; text-align: left; }
   overscroll-behavior: contain;
 }
 .practice-settings::backdrop { background: #191b1c99; }
+.practice-course {
+  background: #19282a; color: #c2f8eb; border: 5px solid #343b39;
+  box-shadow: inset 0 0 16px #060b0b, 0 12px 24px #10151799;
+}
+.practice-course fieldset { min-width: 0; margin: 8px 0 0; padding: 0; border: 0; }
+.practice-course .week + .week { border-color: #414a4f; }
+.practice-course .lesson-done, .practice-course-locked { color: #a0d5ca; }
+.practice-course-locked { display: none; margin-top: 8px; font-size: .85rem; }
+.practice-course:has(fieldset:disabled) .practice-course-locked { display: block; }
+.practice-course .week button:not(:disabled):hover,
+.practice-course .week button[aria-current="true"] {
+  background: #30474a; border-color: #577168; color: #f1fff9;
+}
+.practice-course .practice-settings-header button, .practice-focus #practice-course {
+  min-height: 44px; padding: 4px 8px; border: 1px solid #577168; border-radius: 5px;
+  background: #30474a; color: #c2f8eb; font-weight: 700;
+}
 .practice-settings-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .practice-settings-header h2 { font-size: 1.15rem; }
 .practice-settings-controls .modes { display: grid; margin-top: 8px; }
@@ -292,6 +313,8 @@ body:has(.practice-focus) { overflow: hidden; }
 .practice-focus .lcd { padding: 6px 8px; border-color: #343b39; }
 .practice-focus .lcd-top { color: #a0d5ca; font-size: .68rem; }
 .practice-focus .lcd h2 { margin: 1px 0; font-size: 1rem; }
+.practice-focus .lcd-lesson { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.practice-focus #practice-course { display: block; font-size: .8rem; }
 .practice-focus #playhead { font-size: .8rem; color: #a0d5ca; }
 .practice-focus .steps { margin-top: 4px; }
 .practice-focus .faceplate .wordmark, .practice-focus .faceplate .speaker,

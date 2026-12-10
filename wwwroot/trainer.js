@@ -43,6 +43,8 @@ const hitFeedback = byId("hit-feedback");
 const barsPerPage = 2;
 const previousLesson = byId("previous-lesson");
 const nextLesson = byId("next-lesson");
+const courseDialog = byId("practice-course-dialog");
+const courseLessons = byId("practice-course-lessons");
 const challengeNext = byId("challenge-next");
 const challengeResult = byId("challenge-result");
 const challengeProgress = byId("challenge-progress");
@@ -99,7 +101,9 @@ function renderProgress(accuracy) {
   else setCopy(challengeResult, "challengeWithAccuracy", () => ({
     summary: t(summary, tally), accuracy: t("finalAccuracy", { accuracy }),
   }));
-  challengeNext.hidden = !passed || total === lessons.length || current === lessons.length - 1;
+  const next = lessons[current + 1];
+  challengeNext.hidden = !passed || total === lessons.length || !next;
+  if (next) setCopy(challengeNext, "challengeNext", () => ({ title: t(next.title) }));
   for (const [index, button] of [...byId("weeks").querySelectorAll("button")].entries()) {
     button.setAttribute("aria-current", String(index === current));
     setCopy(button.lastElementChild, completed.has(index) ? "complete" : "empty");
@@ -135,11 +139,14 @@ function selectLesson(index) {
 }
 
 byId("weeks").querySelectorAll("button").forEach((button, index) => {
-  button.addEventListener("click", () => switchLesson(index));
+  button.addEventListener("click", () => {
+    switchLesson(index);
+    if (courseDialog.open) courseDialog.close();
+  });
 });
 
 function switchLesson(index) {
-  if (index === current || !lessons[index]) return;
+  if (index === current || !lessons[index] || (courseLessons.disabled && lessonDisplay.closest(".practice-focus"))) return;
   selectLesson(index);
   save();
 }
@@ -156,7 +163,7 @@ challengeNext.addEventListener("click", () => {
 
 let swipeStart;
 lessonDisplay.addEventListener("pointerdown", (event) => {
-  if (event.pointerType === "touch") swipeStart = event.isPrimary ? event : undefined;
+  if (event.pointerType === "touch") swipeStart = event.isPrimary && !event.target.closest("button") ? event : undefined;
 });
 lessonDisplay.addEventListener("pointercancel", () => { swipeStart = undefined; });
 lessonDisplay.addEventListener("pointerup", (event) => {
@@ -516,6 +523,12 @@ function stopRun() {
   }
   for (const control of [play, tempo, byId("slower"), byId("faster")]) control.disabled = false;
   stop.disabled = true;
+  setCourseLocked(false);
+}
+
+function setCourseLocked(locked) {
+  courseLessons.disabled = locked;
+  challengeNext.disabled = locked;
 }
 
 async function requestStart(fromMidi = false) {
@@ -531,12 +544,16 @@ async function requestStart(fromMidi = false) {
 
   const request = {};
   pendingStart = request;
+  setCourseLocked(true);
   try {
     await withAudio(() => {
       if (pendingStart === request) startRun(!fromMidi);
     });
   } finally {
-    if (pendingStart === request) pendingStart = undefined;
+    if (pendingStart === request) {
+      pendingStart = undefined;
+      setCourseLocked(Boolean(run));
+    }
   }
 }
 
