@@ -69,14 +69,14 @@ function recordRound(challenge, round, misses) {
 assert.equal(challenge.finish(challengeSteps - 1), undefined);
 assert.deepEqual(recordRound(challenge, 0, 0), { accuracy: 90, passedRounds: 1 });
 assert.deepEqual(recordRound(challenge, 1, 1), { accuracy: 80, passedRounds: 1 });
-for (let round = 2; round <= 5; round++) {
+for (let round = 2; round <= 3; round++) {
   assert.deepEqual(recordRound(challenge, round, 0), { accuracy: 90, passedRounds: round });
 }
 assert.equal(challenge.finish(8 * challengeSteps), undefined);
 
-const resumedChallenge = createChallenge(challengeLesson, 4);
-assert.deepEqual(resumedChallenge.finish(challengeSteps), { accuracy: 0, passedRounds: 4 });
-assert.deepEqual(recordRound(resumedChallenge, 1, 0), { accuracy: 90, passedRounds: 5 });
+const resumedChallenge = createChallenge(challengeLesson, 2);
+assert.deepEqual(resumedChallenge.finish(challengeSteps), { accuracy: 0, passedRounds: 2 });
+assert.deepEqual(recordRound(resumedChallenge, 1, 0), { accuracy: 90, passedRounds: 3 });
 
 assert.equal(lessons.length, weeks.length * 3);
 for (const lesson of lessons) {

@@ -210,7 +210,7 @@ export const messages = {
   skipStep: ["跳過這步", "Skip this step"],
   tutorialProgress: ["官方入門 · 已完成 {done} / {count} 節", "Official tutorial · {done} / {count} complete"],
   learnProgress: ["實機練習 · 已完成 {done} / {count} 堂", "Hardware practice · {done} / {count} complete"],
-  skillPractice: ["接下來可以練什麼？", "What can I try next?"],
+  skillPractice: ["延伸練習：依技能分級", "Extra practice: by skill and level"],
 
   flowTitle: ["MPC Sample 如何讓網頁 Pad 亮起來？", "How do MPC Sample hits light up web pads?"],
   flowHeading: ["敲下實體 Pad，網頁為什麼會亮？", "Why does hitting a hardware pad light up the web pad?"],

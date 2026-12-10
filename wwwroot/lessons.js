@@ -56,7 +56,7 @@ export function getBar(lesson, barIndex) {
 }
 
 export const challengeSteps = 32;
-export const challengeTarget = 5;
+export const challengeTarget = 3;
 export const challengeAccuracy = 90;
 
 export function createChallenge(lesson, initialPassedRounds = 0) {

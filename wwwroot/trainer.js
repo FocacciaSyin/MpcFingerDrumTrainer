@@ -22,7 +22,10 @@ let current = Number.isInteger(saved.lesson) && lessons[saved.lesson] ? saved.le
 const completed = new Set(Array.isArray(saved.completed) ? saved.completed : []);
 const challengeRounds = lessons.map((_, index) => {
   const rounds = saved.challengeRounds?.[index];
-  return !completed.has(index) && Number.isInteger(rounds) && rounds > 0 && rounds < challengeTarget ? rounds : 0;
+  if (completed.has(index) || !Number.isInteger(rounds) || rounds <= 0) return 0;
+  if (rounds < challengeTarget) return rounds;
+  completed.add(index);
+  return 0;
 });
 const mobilePads = [1, 2, 7];
 const smallTouchScreen = navigator.maxTouchPoints > 0 && matchMedia("(max-width: 960px)").matches;

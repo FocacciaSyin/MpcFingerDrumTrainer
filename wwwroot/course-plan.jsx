@@ -278,21 +278,23 @@ function Teaches({ language }) {
         </div>
       </section>
 
-      <section className="learn-blocks" aria-labelledby="learn-skills">
-        <h2 id="learn-skills">{t("skillPractice")}</h2>
-        {practiceBlocks.map((block) => {
-          const description = english ? blocksEn[block.id] : block;
-          return <article key={block.id} className="learn-block">
-            <h3>{description.title}</h3>
-            <ol>
-              {description.levels.map((level, index) => <li key={index}>{level}</li>)}
-            </ol>
-            {block.lessonId && <a href="#learn-instruction" onClick={() => selectLesson(block.lessonId)}>
-              {t("openPracticeLesson")}
-            </a>}
-          </article>;
-        })}
-      </section>
+      <details className="learn-extension">
+        <summary><h2 id="learn-skills">{t("skillPractice")}</h2></summary>
+        <div className="learn-blocks">
+          {practiceBlocks.map((block) => {
+            const description = english ? blocksEn[block.id] : block;
+            return <article key={block.id} className="learn-block">
+              <h3>{description.title}</h3>
+              <ol>
+                {description.levels.map((level, index) => <li key={index}>{level}</li>)}
+              </ol>
+              {block.lessonId && <a href="#learn-instruction" onClick={() => selectLesson(block.lessonId)}>
+                {t("openPracticeLesson")}
+              </a>}
+            </article>;
+          })}
+        </div>
+      </details>
     </main>
   );
 }

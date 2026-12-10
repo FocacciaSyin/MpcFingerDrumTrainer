@@ -14,7 +14,7 @@ Select **EN** at the top of the site to switch the interface to English.
 
 ## Play along
 
-Work through 12 lessons over four weeks. Choose a lesson, press **PLAY**, and wait for the four-beat count-in. The page shows two bars at a time and scores each pad separately, even when two pads land on the same beat. Earn five lights to pass a lesson.
+Work through 12 lessons over four weeks. Choose a lesson, press **PLAY**, and wait for the four-beat count-in. The page shows two bars at a time and scores each pad separately, even when two pads land on the same beat. Earn three lights to pass a lesson.
 
 On a phone, use full-screen practice. Open **Settings** next to **PLAY / STOP** to toggle the metronome and demo drums, or adjust the tempo with playback stopped.
 
