@@ -245,11 +245,9 @@ th:first-child { width: 32%; text-align: left; }
   background: #19282a; color: #c2f8eb; border: 5px solid #343b39;
   box-shadow: inset 0 0 16px #060b0b, 0 12px 24px #10151799;
 }
-.practice-course fieldset { min-width: 0; margin: 8px 0 0; padding: 0; border: 0; }
+.practice-course #weeks { margin-top: 8px; }
 .practice-course .week + .week { border-color: #414a4f; }
-.practice-course .lesson-done, .practice-course-locked { color: #a0d5ca; }
-.practice-course-locked { display: none; margin-top: 8px; font-size: .85rem; }
-.practice-course:has(fieldset:disabled) .practice-course-locked { display: block; }
+.practice-course .lesson-done { color: #a0d5ca; }
 .practice-course .week button:not(:disabled):hover,
 .practice-course .week button[aria-current="true"] {
   background: #30474a; border-color: #577168; color: #f1fff9;

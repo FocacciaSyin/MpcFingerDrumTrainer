@@ -23,7 +23,6 @@ export const messages = {
   previousLesson: ["上一課", "Previous lesson"],
   nextLesson: ["下一課", "Next lesson"],
   chooseLesson: ["選課 ▾", "Lessons ▾"],
-  stopToChangeLesson: ["停止播放後即可切換課程。", "Stop playback to switch lessons."],
   swipeLessons: ["左右滑動換課", "Swipe to change lessons"],
   metronome: ["節拍聲", "Metronome"],
   demoDrums: ["示範鼓聲", "Demo drums"],

@@ -44,7 +44,6 @@ const barsPerPage = 2;
 const previousLesson = byId("previous-lesson");
 const nextLesson = byId("next-lesson");
 const courseDialog = byId("practice-course-dialog");
-const courseLessons = byId("practice-course-lessons");
 const challengeNext = byId("challenge-next");
 const challengeResult = byId("challenge-result");
 const challengeProgress = byId("challenge-progress");
@@ -146,7 +145,7 @@ byId("weeks").querySelectorAll("button").forEach((button, index) => {
 });
 
 function switchLesson(index) {
-  if (index === current || !lessons[index] || (courseLessons.disabled && lessonDisplay.closest(".practice-focus"))) return;
+  if (index === current || !lessons[index]) return;
   selectLesson(index);
   save();
 }
@@ -523,12 +522,6 @@ function stopRun() {
   }
   for (const control of [play, tempo, byId("slower"), byId("faster")]) control.disabled = false;
   stop.disabled = true;
-  setCourseLocked(false);
-}
-
-function setCourseLocked(locked) {
-  courseLessons.disabled = locked;
-  challengeNext.disabled = locked;
 }
 
 async function requestStart(fromMidi = false) {
@@ -544,16 +537,12 @@ async function requestStart(fromMidi = false) {
 
   const request = {};
   pendingStart = request;
-  setCourseLocked(true);
   try {
     await withAudio(() => {
       if (pendingStart === request) startRun(!fromMidi);
     });
   } finally {
-    if (pendingStart === request) {
-      pendingStart = undefined;
-      setCourseLocked(Boolean(run));
-    }
+    if (pendingStart === request) pendingStart = undefined;
   }
 }
 

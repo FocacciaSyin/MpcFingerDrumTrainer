@@ -79,8 +79,6 @@ function Machine() {
           <h2 id="practice-course-title" data-copy="fourWeeks" />
           <form method="dialog"><button type="submit" data-copy="closePracticeSettings" /></form>
         </div>
-        <p className="practice-course-locked" data-copy="stopToChangeLesson" />
-        <fieldset id="practice-course-lessons" data-copy-label="lessonNavigation" />
       </dialog>
       <div className="faceplate">
         <div className="wordmark">MPC <span>sample</span><small data-copy="trainerMark" /></div>
@@ -296,7 +294,6 @@ export function mountPractice() {
   const courseDialog = document.getElementById("practice-course-dialog");
   const courseNav = document.getElementById("weeks");
   const coursePanel = courseNav.parentElement;
-  const courseLessons = document.getElementById("practice-course-lessons");
   const settingsControls = settings.querySelector(".practice-settings-controls");
   const modes = machine.querySelector(".modes");
   const tempo = machine.querySelector(".tempo");
@@ -312,7 +309,7 @@ export function mountPractice() {
     if (focused) exerciseWasOpen = exercise.open;
     if (focused) {
       settingsControls.append(modes, tempo);
-      courseLessons.append(courseNav);
+      courseDialog.append(courseNav);
     } else {
       settings.close();
       courseDialog.close();
