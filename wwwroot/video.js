@@ -1,8 +1,8 @@
 import { getLanguage, initLanguage, onLanguageChange } from "./i18n.js";
 
 const sources = {
-  "zh-TW": new URL("../docs/media/videos/mpc-sample-intro.mp4", import.meta.url).href,
-  en: new URL("../docs/media/videos/mpc-sample-intro-en.mp4", import.meta.url).href,
+  "zh-TW": new URL("../docs/media/videos/mpc-platform-tour-zh.mp4", import.meta.url).href,
+  en: new URL("../docs/media/videos/mpc-platform-tour-en.mp4", import.meta.url).href,
 };
 const video = document.querySelector("video");
 let previous;
