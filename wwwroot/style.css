@@ -522,8 +522,23 @@ body:has(.practice-focus) { overflow: hidden; }
   .faceplate { grid-template-columns: 1fr auto; }
   .lcd { grid-column: 1 / -1; grid-row: 2; }
   .panel, .exercise-content { grid-template-columns: minmax(0, 1fr); }
-  .left { grid-row: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
-  .volume { flex: 1 1 100px; }
+  .left { grid-row: 3; display: grid; grid-template-columns: 2fr minmax(0, 1fr); gap: 8px; }
+  .left .modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .left .modes input { flex: none; margin: 0; }
+  .left .modes span { overflow-wrap: anywhere; }
+  .left .volume { grid-template-rows: auto 1fr; align-items: center; }
+  #mapping-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  #mapping-fields label {
+    display: grid; grid-template-rows: subgrid; grid-row: span 2;
+  }
+  #mapping-fields select { width: 100%; padding-inline: 8px; }
+  @media (forced-colors: none) {
+    #mapping-fields select {
+      appearance: none; padding-inline-end: 24px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%23575c55' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 8px center; background-size: 12px;
+    }
+  }
   .right { grid-row: 1; }
   .tempo { margin-top: 0; }
   .transport { grid-template-columns: 1fr 1.6fr; }
