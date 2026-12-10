@@ -490,8 +490,8 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   }
 
   return (
-    <div>
-    <figure ref={panel} className="mp" id="learn-machine" tabIndex={-1}>
+    <div className="learn-simulator">
+    <figure ref={panel} className="mp" id="learn-machine" tabIndex={-1} aria-describedby="learn-machine-hint">
       <div className="learn-sim-panel" hidden={rear}>
         <div dangerouslySetInnerHTML={topMarkup} onClick={click} onKeyDown={keydown}
           onPointerDown={startGesture} onPointerMove={dragGesture}
@@ -535,8 +535,9 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
         </div>
       </div>
       {rear && <div dangerouslySetInnerHTML={rearMarkup} />}
-      <figcaption>
-        {t(recordingLesson ? "recordingPracticeHint" : rear ? "highlightHint" : mixView ? "simulationMixHint" : "simulationHint")}
+    </figure>
+      <div className="learn-sim-notes">
+        <p id="learn-machine-hint">{t(recordingLesson ? "recordingPracticeHint" : rear ? "highlightHint" : mixView ? "simulationMixHint" : "simulationHint")}</p>
         {!rear && sampleView && !mixView && <p>{t("simulationOpenMix")}</p>}
         {!rear && <p role="status" className="learn-sim-status">
           {t(playing ? "simulationPlaying" : "simulationStopped", { volume })}
@@ -550,8 +551,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
           {notice && ` · ${t(notice, { pad, sample: sample.name })}`}
         </p>}
         <a className="learn-jump" href="#learn-instruction">{t("seeInstruction")}</a>
-      </figcaption>
-    </figure>
+      </div>
       {practice && <section id="sequence-practice" className="sequence-practice" aria-label={t("sequencePractice")}>
         <h3>{t("sequencePractice")}</h3>
         <p>{t("sequencePracticeHint")}</p>

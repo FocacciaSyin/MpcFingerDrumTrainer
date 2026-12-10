@@ -215,17 +215,19 @@ function Teaches({ language }) {
     {tutorial && <p className="learn-source-title" lang="en">{lesson.officialTitle}</p>}
     <p className="learn-goal">{copy.goal}</p>
   </>;
+  const outcome = <p className="learn-expect">{stepCopy.expect}</p>;
+  const lessonCheck = last && <p className="learn-check">{t("lessonCheck", { check: copy.check })}</p>;
 
   return (
     <main className="learn">
       <header className="intro">
         <div className="intro-top">
           <p className="eyebrow">{t("learnEyebrow")}</p>
+          <h1 className="learn-mobile-only">{t("learnPageTitle")}</h1>
           <div data-language-switch />
         </div>
         <h1>{t("learnHeading")}</h1>
         <p className="learn-intro-wide">{t("learnIntro")}</p>
-        <p className="learn-intro-compact">{t("learnIntroCompact")}</p>
       </header>
 
       <div className="learn-desktop-nav">{renderLessonMenu(selectLesson)}</div>
@@ -288,26 +290,14 @@ function Teaches({ language }) {
                 {tutorial && <span className="learn-action-label">{t("doNow")}</span>}
                 {stepCopy.press ?? current.press}
               </p>
-              <p className="learn-expect">{stepCopy.expect}</p>
-              {last && <p className="learn-check">{t("lessonCheck", { check: copy.check })}</p>}
+              <div className="learn-outcome">{outcome}</div>
+              <div className="learn-overview">{lessonCheck}</div>
               <div className="learn-step-lights" aria-hidden="true">
                 {lesson.steps.map((_, index) => <span key={index} data-state={index === step ? "current" : index < step ? "past" : undefined} />)}
               </div>
             </div>
 
             <div className="learn-controls">
-              <details className={`learn-details${tutorial || songPractice ? "" : " learn-mobile-only"}`} key={`${lesson.id}-${step}`}>
-                <summary>{t("operationDetails")}</summary>
-                <div className="learn-mobile-only">{overview}</div>
-                {stepCopy.detail && <p>{stepCopy.detail}</p>}
-                {tutorial && <><a href={tutorialUrl} target="_blank" rel="noreferrer">{t("officialTutorial")}</a>{" · "}</>}
-                <a href={current.guideUrl ?? lesson.guideUrl} target="_blank" rel="noreferrer">{t("officialOperation")}</a>
-                {sequenceLesson && last && <>{" · "}
-                  <a href="https://github.com/FocacciaSyin/MpcFingerDrumTrainer/blob/main/docs/guides/mpc-sample-tutorial.md#加練一小節做三種-sequence-變化"
-                    target="_blank" rel="noreferrer">{t("sequenceHardwareGuide")}</a>
-                </>}
-              </details>
-
               {interactiveSequence && <div className="learn-sequence-progress">
                 <label><input type="checkbox" checked={realHardware}
                   onChange={(event) => {
@@ -320,11 +310,11 @@ function Teaches({ language }) {
                   : "sequenceVerified")}</p>}
               </div>}
 
-              <div className="learn-actions">
+              <div className="learn-actions learn-step-nav">
                 <button type="button" onClick={() => move(-1)} disabled={step === 0}>{t("previousStep")}</button>
                 {last
                   ? <button type="button" className="primary" onClick={complete} disabled={finished || needsAction}>
-                      {t(finished ? "lessonComplete" : "finishLesson")}
+                      {finished ? <><span className="learn-overview">{t("lessonComplete")}</span><span className="learn-mobile-only">{t("chapterDoneShort")}</span></> : t("finishLesson")}
                     </button>
                   : <button type="button" className="primary" onClick={() => move(1)} disabled={needsAction}>
                       {t("sequenceNext")}
@@ -332,17 +322,34 @@ function Teaches({ language }) {
                 {!last && !tutorial && !songPractice && <button type="button" onClick={() => move(1)}>{t("skipStep")}</button>}
                 {finished && (!songPractice || last) && lessonIndex < lessons.length - 1 &&
                   <button type="button" className="primary" onClick={() => selectLesson(lessons[lessonIndex + 1].id)}>{t("nextLesson")}</button>}
-                {tutorial && <a className="learn-jump" href="#learn-machine">{t("seeControl")}</a>}
-                {sequenceLesson && last && !realHardware &&
-                  <a className="learn-jump" href="#sequence-practice">{t("sequencePractice")}</a>}
                 {recordingLesson && finished && <a className="learn-continue" href="#learn-instruction"
                   onClick={() => selectLesson(songPracticeLessons[0].id)}>{t("startSongPractice")}</a>}
               </div>
 
-              <p className="learn-progress">
-                {t(tutorial ? "tutorialProgress" : "learnProgress", { done: lessons.filter(({ id }) => done.has(id)).length, count: lessons.length })}
-                {" · "}<a href="./index.html">{t("backToPractice")}</a>
-              </p>
+              <div className="learn-support">
+                {tutorial && <div className="learn-step-links">
+                  <a className="learn-jump" href="#learn-machine">{t("seeControl")}</a>
+                  {sequenceLesson && last && !realHardware &&
+                    <a className="learn-jump" href="#sequence-practice">{t("sequencePractice")}</a>}
+                </div>}
+
+                <details className={`learn-details${tutorial || songPractice ? "" : " learn-mobile-only"}`} key={`${lesson.id}-${step}`}>
+                  <summary>{t("operationDetails")}</summary>
+                  <div className="learn-mobile-only">{overview}<div className="learn-outcome-details">{outcome}</div>{lessonCheck}</div>
+                  {stepCopy.detail && <p>{stepCopy.detail}</p>}
+                  {tutorial && <><a href={tutorialUrl} target="_blank" rel="noreferrer">{t("officialTutorial")}</a>{" · "}</>}
+                  <a href={current.guideUrl ?? lesson.guideUrl} target="_blank" rel="noreferrer">{t("officialOperation")}</a>
+                  {sequenceLesson && last && <>{" · "}
+                    <a href="https://github.com/FocacciaSyin/MpcFingerDrumTrainer/blob/main/docs/guides/mpc-sample-tutorial.md#加練一小節做三種-sequence-變化"
+                      target="_blank" rel="noreferrer">{t("sequenceHardwareGuide")}</a>
+                  </>}
+                </details>
+
+                <p className="learn-progress">
+                  {t(tutorial ? "tutorialProgress" : "learnProgress", { done: lessons.filter(({ id }) => done.has(id)).length, count: lessons.length })}
+                  {" · "}<a href="./index.html">{t("backToPractice")}</a>
+                </p>
+              </div>
             </div>
           </div>
         </section>
