@@ -60,6 +60,13 @@ label:has(> select) {
   border: 1px solid #92968e; border-radius: 5px; background: #f5f4ee; color: var(--muted);
 }
 .repo-link:is(:hover, :active) { color: inherit; border-color: currentColor; }
+.practice-top { font-size: .875rem; line-height: 1.25; font-weight: 600; }
+.practice-top :is(.eyebrow, .changelog-link, button, button[aria-pressed="true"] span) {
+  font: inherit; letter-spacing: normal;
+}
+.practice-top :is(.eyebrow, button) { display: grid; align-content: center; min-height: 44px; }
+.practice-top .eyebrow { overflow-wrap: anywhere; }
+.practice-top button { justify-items: center; }
 .intro > p:last-child { color: var(--muted); line-height: 1.6; }
 .learn-link { display: inline-block; min-block-size: 44px; padding-block: 9px; color: var(--red); text-decoration: none; }
 .learn-link span:not(.learn-question) { text-decoration: underline; text-underline-offset: .18em; }

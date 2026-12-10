@@ -171,7 +171,7 @@ function PracticePage() {
   return (
     <main>
       <header className="intro">
-        <div className="intro-top">
+        <div className="intro-top practice-top">
           <p className="eyebrow" data-copy="workstation" />
           <div className="intro-actions">
           <a className="changelog-link" href="./changelog.html" data-copy="changelog" />
