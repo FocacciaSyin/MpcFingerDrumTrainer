@@ -8,7 +8,9 @@ Follow the cues on the practice page and learn your way around the **Akai MPC Sa
 
 Select **EN** at the top of the site to switch the interface to English.
 
-**[Watch the 34-second tour](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/video)**: open the trainer, connect your MPC over USB-C for your first beat, then see recording and how slices become a song. The video page has Traditional Chinese and English versions; it defaults to Traditional Chinese.
+![34-second tour: open the trainer, connect your MPC over USB-C, record and listen back, then arrange slices into a song](docs/media/videos/mpc-platform-tour-en.gif)
+
+[Full 34-second video (language switch)](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/video)
 
 ## Play along
 
