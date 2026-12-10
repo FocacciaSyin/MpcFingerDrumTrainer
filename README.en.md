@@ -8,7 +8,7 @@ Follow the cues on the practice page and learn your way around the **Akai MPC Sa
 
 Select **EN** at the top of the site to switch the interface to English.
 
-**[Watch the 45-second English walkthrough (MP4)](docs/media/videos/mpc-platform-tour-en.mp4)**: open the trainer, connect your MPC over USB-C, play your first beat, then see how to record, chop, layer drums, and arrange a song.
+**[Watch the 34-second English walkthrough (MP4)](docs/media/videos/mpc-platform-tour-en.mp4)**: open the trainer, connect your MPC over USB-C for your first beat, then see recording and how slices become a song.
 
 ## Play along
 

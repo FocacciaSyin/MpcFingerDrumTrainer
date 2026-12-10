@@ -228,8 +228,8 @@ export const messages = {
   flowPrivacyTitle: ["訊息去哪裡？", "Where does the data go?"],
   flowPrivacy: ["敲擊由接著 MPC 的電腦上的瀏覽器處理，不會送到伺服器。MIDI 傳的是演奏指令，像是「哪顆被敲、多大力」，不是鼓聲錄音。", "Pad hits are processed by the browser on the computer connected to the MPC and never sent to a server. MIDI carries performance instructions, like which pad you hit and how hard, rather than an audio recording."],
 
-  videoTitle: ["45 秒導覽｜MPC 手指鼓練習站", "45-second tour | MPC Finger Drum Trainer"],
-  videoHeading: ["45 秒導覽", "45-second tour"],
+  videoTitle: ["34 秒導覽｜MPC 手指鼓練習站", "34-second tour | MPC Finger Drum Trainer"],
+  videoHeading: ["34 秒導覽", "34-second tour"],
   videoIntro: ["從打開練習站、接上 MPC 跟打第一拍，到錄製回聽，再把切片排成一首歌。", "Open the trainer, connect your MPC for your first beat, record and listen back, then arrange slices into a song."],
   videoLabel: ["MPC 手指鼓跟打與實機操作示範", "MPC finger drumming and hardware walkthrough"],
   videoFallback: ["你的瀏覽器無法播放這支影片。", "Your browser can't play this video."],
