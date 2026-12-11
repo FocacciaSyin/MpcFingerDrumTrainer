@@ -3,6 +3,22 @@
 
 export const tutorialUrl = "https://www.akaipro.com/guides/mpc-sample/tutorial.htm";
 
+export const midiSetupLesson = {
+  id: "midi-setup",
+  title: "USB MIDI 設定",
+  goal: "用 USB-C 資料線接到開網頁的裝置。",
+  guideUrl: "https://www.akaipro.com/guides/mpc-sample/midi_configuration.htm",
+  steps: [{
+    press: "按住 SHIFT 再敲 PAD 8。轉 ENCODER 找項目 → 按下 → 轉動改值 → 再按確認。",
+    port: ["MIDI Port", "USB"],
+    outputs: [["Pad MIDI Out", "Always"], ["MIDI Sync Out", "Midi Clock"]],
+    expect: "按「連接 USB MIDI」，敲 Pad 看到「音符開啟」就成功。",
+    detail: "連不上？確認 USB-C 線能傳資料、網頁開在接著 MPC 的裝置上，並允許網站存取 MIDI。",
+    targets: ["shift", "pad-8", "encoder"],
+  }],
+  check: "敲 Pad，再按實機 PLAY 和 STOP，確認監看頁收到敲擊、開始和停止訊息。",
+};
+
 export const tutorialLessons = [
   {
     id: "tutorial-01",

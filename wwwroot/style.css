@@ -358,6 +358,12 @@ body:has(.practice-focus) { overflow: hidden; }
 .learn-stage > .learn-panel-actions, .learn-stage > [role="status"] { grid-column: 1 / -1; }
 .mp { display: grid; gap: 8px; margin: 0; }
 .mp svg { display: block; width: 100%; height: auto; }
+.learn-reference-panel { position: relative; container-type: inline-size; }
+.learn-reference-screen {
+  position: absolute; inset: 8.5% 34% auto; height: 15.5%; padding: 2% 1%;
+  background: #0b0f12; color: #e8f3ef; font: 1.7cqw/1.35 var(--mono); pointer-events: none;
+}
+.learn-reference-screen .learn-midi-row { padding: 0; gap: 0; }
 .mp .is-lit {
   --control-outline: #d0342a;
   --control-outline-width: 4;
@@ -470,6 +476,18 @@ body:has(.practice-focus) { overflow: hidden; }
 .learn-details { margin-top: 12px; color: #cfe6df; line-height: 1.6; }
 .learn-details summary { align-content: center; min-height: 44px; }
 .learn-details p { margin-bottom: 8px; }
+.learn-midi-screen {
+  margin-top: 8px; padding: 8px; border: 2px solid #555e59; border-radius: 6px;
+  background: #0b0f12; color: #e8f3ef; font: .85rem/1.4 var(--mono);
+}
+.learn-midi-screen p, .learn-midi-row { display: flex; justify-content: space-between; gap: 6px; }
+.learn-midi-screen p { margin-bottom: 4px; font-weight: 700; }
+.learn-midi-screen small { color: #a0d5ca; }
+.learn-midi-row { padding: 2px 4px; }
+.learn-midi-row strong { color: #c2ffdb; }
+.learn-midi-screen > .learn-midi-row { background: #303937; }
+.learn-midi-screen ol { margin: 0; padding-inline-start: 24px; }
+.learn-midi-hint { margin-top: 4px; font-size: .85rem; }
 .learn-details a, .learn-jump, .learn-continue { color: inherit; }
 .learn-jump { display: none; }
 .learn-continue { display: inline-flex; align-items: center; min-height: 44px; }
@@ -532,6 +550,11 @@ body:has(.practice-focus) { overflow: hidden; }
     width: min(100%, clamp(220px, calc((100dvh - var(--learn-panel-reserve) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 720 / 876), 420px));
     margin-inline: auto;
   }
+  .learn-stage[data-midi-setup] .mp { --learn-panel-reserve: 410px; }
+  .learn-stage[data-midi-setup] :is(.mp figcaption, .learn-cue .eyebrow) { display: none; }
+  .learn-stage[data-midi-setup] .learn-cue > p { font-size: .85rem; line-height: 1.35; }
+  .learn-stage[data-midi-setup] .learn-midi-row { padding-block: 0; }
+  .learn-stage[data-midi-setup] .learn-step-nav { padding-block: 6px; }
   .learn-sim-notes { order: 1; margin-block-start: 0; }
   .learn-simulator > .sequence-practice { order: 2; }
   .learn-cue, .learn-step-nav, .learn-sequence-progress, .learn-support {

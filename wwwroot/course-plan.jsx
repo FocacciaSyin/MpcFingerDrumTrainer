@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
-import { integrationLessons, practiceBlocks, songPracticeLessons, tutorialLessons, tutorialUrl } from "./course-plan.js";
+import { integrationLessons, midiSetupLesson, practiceBlocks, songPracticeLessons, tutorialLessons, tutorialUrl } from "./course-plan.js";
 import { blocksEn, lessonsEn } from "./course-en.js";
 import { getLanguage, initLanguage, onLanguageChange, refreshCopy, t } from "./i18n.js";
 import { playMeterDemo } from "./learn-meter.js";
@@ -15,10 +15,13 @@ const recordingLessonId = "tutorial-04";
 const banks = [..."ABCDEFGH"];
 const meterChannels = ["left", "right"];
 const lessonGroups = [
+  { label: "beforeFirstLesson", hint: "midiSetupHint", lessons: [midiSetupLesson] },
   { label: "officialBeginner", hint: "officialBeginnerHint", lessons: tutorialLessons },
   { label: "guidedPractice", hint: "guidedPracticeHint", lessons: integrationLessons.slice(0, 3) },
   { label: "songPractice", hint: "songPracticeHint", lessons: songPracticeLessons },
 ];
+const beginnerChapters = [midiSetupLesson, ...tutorialLessons];
+const chapterNumber = (lesson, index) => lesson === midiSetupLesson ? "00" : String(index + 1).padStart(2, "0");
 const topMarkup = { __html: topPanel };
 const rearMarkup = { __html: rearPanel };
 
@@ -40,7 +43,7 @@ function readProgress() {
   return { step: 0, steps: {}, done: [], bank: "A" };
 }
 
-function Machine({ targets, bank, onBankChange, referenceOnly }) {
+function Machine({ targets, bank, onBankChange, referenceOnly, screen, hint = referenceOnly ? "songPracticePanelHint" : "highlightHint" }) {
   const panel = useRef(null);
   const meterSegments = useRef([]);
   const stopDemo = useRef(null);
@@ -116,9 +119,12 @@ function Machine({ targets, bank, onBankChange, referenceOnly }) {
       </div>}
       {error && <p role="status">{t("meterError")}</p>}
       <figure ref={panel} className="mp">
-        <div dangerouslySetInnerHTML={topMarkup} />
+        <div className="learn-reference-panel">
+          <div dangerouslySetInnerHTML={topMarkup} />
+          {screen && <div className="learn-reference-screen" aria-hidden="true">{screen}</div>}
+        </div>
         {showRear && <div dangerouslySetInnerHTML={rearMarkup} />}
-        <figcaption>{t(referenceOnly ? "songPracticePanelHint" : "highlightHint")}</figcaption>
+        <figcaption>{t(hint)}</figcaption>
       </figure>
     </>
   );
@@ -136,7 +142,9 @@ function Teaches({ language }) {
   const { lessons } = group ?? lessonGroups[0];
   const lessonIndex = Math.max(0, lessons.findIndex(({ id }) => id === state.lesson));
   const lesson = lessons[lessonIndex];
+  const midiSetup = lesson === midiSetupLesson;
   const tutorial = Boolean(lesson.officialTitle);
+  const rulerLessons = midiSetup || tutorial ? beginnerChapters : lessons;
   const songPractice = group?.label === "songPractice";
   const step = group && Number.isInteger(state.step) ? Math.max(0, Math.min(state.step, lesson.steps.length - 1)) : 0;
   const current = lesson.steps[step];
@@ -198,13 +206,13 @@ function Teaches({ language }) {
     return lessonGroups.map(({ label, hint, lessons: options }) => (
       <nav key={label} className="learn-nav" aria-label={t(label)}>
         <p>{t(label)}
-          {showProgress && <> · {t("chapterGroupProgress", { done: options.filter(({ id }) => done.has(id)).length, count: options.length })}</>}
+          {showProgress && label !== "beforeFirstLesson" && <> · {t("chapterGroupProgress", { done: options.filter(({ id }) => done.has(id)).length, count: options.length })}</>}
           <br /><span className="learn-nav-hint">{t(hint)}</span>
         </p>
         {options.map((item, index) => (
           <button key={item.id} type="button" aria-current={item.id === lesson.id}
             onClick={() => onSelect(item.id)}>
-            {String(index + 1).padStart(2, "0")} {english ? lessonsEn[item.id].title : item.title}{done.has(item.id) ? " ✓" : ""}
+            {chapterNumber(item, index)} {english ? lessonsEn[item.id].title : item.title}{done.has(item.id) ? " ✓" : ""}
           </button>
         ))}
       </nav>
@@ -248,9 +256,9 @@ function Teaches({ language }) {
             }}>
             {t("chapters")}
           </button>
-          <div className="learn-ruler-ticks" style={{ "--chapter": lessonIndex }}>
-            {lessons.map((item, index) => {
-              const number = String(index + 1).padStart(2, "0");
+          <div className="learn-ruler-ticks" style={{ "--chapter": rulerLessons.indexOf(lesson) }}>
+            {rulerLessons.map((item, index) => {
+              const number = chapterNumber(item, rulerLessons === beginnerChapters ? index - 1 : index);
               const active = item.id === lesson.id;
               const completed = done.has(item.id);
               return (
@@ -267,6 +275,7 @@ function Teaches({ language }) {
         </nav>
 
         <section className={tutorial ? "learn-stage learn-tutorial" : "learn-stage"}
+          data-midi-setup={midiSetup ? "" : undefined}
           data-sample-lesson={lesson.id === "tutorial-02" ? "true" : undefined}>
           {tutorial
             ? <TutorialMachine key={interactiveSequence ? `${lesson.id}-${practiceRun}` : "samples"}
@@ -276,25 +285,43 @@ function Teaches({ language }) {
                 startInSequence={recordingLesson || (sequenceLesson && step > 0)}
                 startPad={sequenceLesson && step === 4 ? 2 : 1} practice={sequenceLesson && last && !realHardware}
                 onSequenceAction={(action) => { if (action === current.sequenceCheck) setVerifiedStep(step); }} />
-            : <Machine key={songPractice ? "reference" : "demo"} referenceOnly={songPractice}
+            : <Machine key={songPractice || midiSetup ? "reference" : "demo"} referenceOnly={songPractice || midiSetup}
+                hint={midiSetup ? "highlightHint" : undefined}
+                screen={midiSetup && <>
+                  <b>MIDI CONFIG</b>
+                  {[current.port, ...current.outputs].map(([label, value]) =>
+                    <span key={label} className="learn-midi-row"><span>{label}</span><span>{value}</span></span>)}
+                </>}
                 targets={current.targets} bank={state.bank} onBankChange={(bank) => save({ ...state, bank })} />}
           <div className="learn-card">
             <div ref={instruction} className="learn-cue" id="learn-instruction"
               tabIndex={tutorial || songPractice ? -1 : undefined} aria-label={t("currentStep")} aria-live="polite">
-              <p className="eyebrow">
-                {t(tutorial ? "tutorialStepProgress" : "stepProgress", { lesson: String(lessonIndex + 1).padStart(2, "0"), step: step + 1, count: lesson.steps.length })}
-              </p>
+              <p className="eyebrow">{midiSetup ? `00 · ${t("beforeFirstLesson")}`
+                : t(tutorial ? "tutorialStepProgress" : "stepProgress", { lesson: chapterNumber(lesson, lessonIndex), step: step + 1, count: lesson.steps.length })}</p>
               <h2>{copy.title}</h2>
-              <div className="learn-overview">{overview}</div>
+              {midiSetup ? <p>{copy.goal}</p> : <div className="learn-overview">{overview}</div>}
               <p className="learn-press" key={`${lesson.id}-${step}`}>
                 {tutorial && <span className="learn-action-label">{t("doNow")}</span>}
                 {stepCopy.press ?? current.press}
               </p>
-              <div className="learn-outcome">{outcome}</div>
-              <div className="learn-overview">{lessonCheck}</div>
-              <div className="learn-step-lights" aria-hidden="true">
-                {lesson.steps.map((_, index) => <span key={index} data-state={index === step ? "current" : index < step ? "past" : undefined} />)}
-              </div>
+              {midiSetup ? <>
+                <div className="learn-midi-screen">
+                  <p>MIDI CONFIG <small>{t("midiScreenPreview")}</small></p>
+                  <div className="learn-midi-row"><span>{current.port[0]}</span><strong>{current.port[1]}</strong></div>
+                  <ol>
+                    {current.outputs.map(([label, value]) => <li key={label}><div className="learn-midi-row">
+                      <span>{label}</span><strong>{value}</strong>
+                    </div></li>)}
+                  </ol>
+                </div>
+                <p className="learn-midi-hint">{t("midiEnableBoth")}</p>
+              </> : <>
+                <div className="learn-outcome">{outcome}</div>
+                <div className="learn-overview">{lessonCheck}</div>
+                <div className="learn-step-lights" aria-hidden="true">
+                  {lesson.steps.map((_, index) => <span key={index} data-state={index === step ? "current" : index < step ? "past" : undefined} />)}
+                </div>
+              </>}
             </div>
 
             <div className="learn-controls">
@@ -310,7 +337,9 @@ function Teaches({ language }) {
                   : "sequenceVerified")}</p>}
               </div>}
 
-              <div className="learn-actions learn-step-nav">
+              {midiSetup ? <div className="learn-actions learn-step-nav">
+                <button type="button" className="primary" onClick={() => selectLesson(tutorialLessons[0].id)}>{t("startOfficialTutorial")}</button>
+              </div> : <div className="learn-actions learn-step-nav">
                 <button type="button" onClick={() => move(-1)} disabled={step === 0}>{t("previousStep")}</button>
                 {last
                   ? <button type="button" className="primary" onClick={complete} disabled={finished || needsAction}>
@@ -324,7 +353,7 @@ function Teaches({ language }) {
                   <button type="button" className="primary" onClick={() => selectLesson(lessons[lessonIndex + 1].id)}>{t("nextLesson")}</button>}
                 {recordingLesson && finished && <a className="learn-continue" href="#learn-instruction"
                   onClick={() => selectLesson(songPracticeLessons[0].id)}>{t("startSongPractice")}</a>}
-              </div>
+              </div>}
 
               <div className="learn-support">
                 {tutorial && <div className="learn-step-links">
@@ -333,9 +362,10 @@ function Teaches({ language }) {
                     <a className="learn-jump" href="#sequence-practice">{t("sequencePractice")}</a>}
                 </div>}
 
-                <details className={`learn-details${tutorial || songPractice ? "" : " learn-mobile-only"}`} key={`${lesson.id}-${step}`}>
+                {midiSetup && <p><a className="learn-continue" href="./midi-debug.html">{t("midiDebugTitle")}</a>{t("midiSetupVerify", { instruction: stepCopy.expect })}</p>}
+                <details className={`learn-details${tutorial || songPractice || midiSetup ? "" : " learn-mobile-only"}`} key={`${lesson.id}-${step}`}>
                   <summary>{t("operationDetails")}</summary>
-                  <div className="learn-mobile-only">{overview}<div className="learn-outcome-details">{outcome}</div>{lessonCheck}</div>
+                  {midiSetup ? lessonCheck : <div className="learn-mobile-only">{overview}<div className="learn-outcome-details">{outcome}</div>{lessonCheck}</div>}
                   {stepCopy.detail && <p>{stepCopy.detail}</p>}
                   {tutorial && <><a href={tutorialUrl} target="_blank" rel="noreferrer">{t("officialTutorial")}</a>{" · "}</>}
                   <a href={current.guideUrl ?? lesson.guideUrl} target="_blank" rel="noreferrer">{t("officialOperation")}</a>
@@ -346,8 +376,8 @@ function Teaches({ language }) {
                 </details>
 
                 <p className="learn-progress">
-                  {t(tutorial ? "tutorialProgress" : "learnProgress", { done: lessons.filter(({ id }) => done.has(id)).length, count: lessons.length })}
-                  {" · "}<a href="./index.html">{t("backToPractice")}</a>
+                  {!midiSetup && <>{t(tutorial ? "tutorialProgress" : "learnProgress", { done: lessons.filter(({ id }) => done.has(id)).length, count: lessons.length })}{" · "}</>}
+                  <a href="./index.html">{t("backToPractice")}</a>
                 </p>
               </div>
             </div>

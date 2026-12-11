@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { blocksEn, lessonsEn } from "../wwwroot/course-en.js";
-import { integrationLessons, machineControls, practiceBlocks, songPracticeLessons, tutorialLessons, tutorialUrl } from "../wwwroot/course-plan.js";
+import { integrationLessons, machineControls, midiSetupLesson, practiceBlocks, songPracticeLessons, tutorialLessons, tutorialUrl } from "../wwwroot/course-plan.js";
 import { loadSoundBank } from "../wwwroot/audio/sound-bank.js";
 import { metronomeKit, practiceKit, soundLibrary, tutorialFolders, tutorialPads } from "../wwwroot/audio/sound-library.js";
 import { createSequencePlayer, quantizedQuarterStep, sequencePatterns } from "../wwwroot/learn-sequences.js";
@@ -99,15 +99,17 @@ for (const lesson of integrationLessons) {
   assert.match(lesson.video, /^https:\/\//);
 }
 
-const allLearnLessons = [...tutorialLessons, ...integrationLessons, ...songPracticeLessons];
+const allLearnLessons = [midiSetupLesson, ...tutorialLessons, ...integrationLessons, ...songPracticeLessons];
 assert.equal(new Set(allLearnLessons.map(({ id }) => id)).size, allLearnLessons.length);
 assert.match(tutorialUrl, /^https:\/\/www\.akaipro\.com\/.*\/tutorial\.htm$/);
 assert.deepEqual(tutorialLessons.map(({ officialTitle }) => officialTitle), ["Playing Sounds", "Exploring Samples", "Playing Sequences", "Recording a Sequence"]);
-for (const lesson of [...tutorialLessons, ...songPracticeLessons]) {
+for (const lesson of [midiSetupLesson, ...tutorialLessons, ...songPracticeLessons]) {
   assert.match(lesson.guideUrl, /^https:\/\/www\.akaipro\.com\/guides\/mpc-sample\//);
   assert.ok(lesson.steps.every(({ press, expect }) => press && expect), lesson.id);
 }
 assert.deepEqual(songPracticeLessons.map(({ id }) => id), ["i05", "overdub", "i06"]);
+assert.deepEqual(midiSetupLesson.steps[0].port, ["MIDI Port", "USB"]);
+assert.deepEqual(midiSetupLesson.steps[0].outputs, [["Pad MIDI Out", "Always"], ["MIDI Sync Out", "Midi Clock"]]);
 for (const { lessonId } of practiceBlocks.filter((block) => block.lessonId)) {
   assert.ok(songPracticeLessons.some(({ id }) => id === lessonId), lessonId);
 }

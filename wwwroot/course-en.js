@@ -1,5 +1,15 @@
 // 以課程 ID 對照繁中課綱；steps 依照原課綱順序，未指定 press 應保留原廠印字。
 export const lessonsEn = {
+  "midi-setup": {
+    title: "USB MIDI setup",
+    goal: "Connect with a USB-C data cable.",
+    steps: [{
+      press: "Hold SHIFT + press PAD 8. ENCODER: turn to find → press → turn to change → press to save.",
+      expect: "Select “Connect USB MIDI,” then hit a pad. A Note On entry confirms it works.",
+      detail: "Can't connect? Check that the USB-C cable carries data, open the page on the device connected to the MPC, and allow MIDI access.",
+    }],
+    check: "Hit a pad, then press PLAY and STOP. Check the monitor for the pad hit, Start, and Stop messages.",
+  },
   "tutorial-01": {
     title: "Play the demo and try individual pads",
     goal: "Start and stop the demo, then trigger a sound and view its waveform.",
