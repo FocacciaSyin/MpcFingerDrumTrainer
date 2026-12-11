@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 
 const path = (relative) => fileURLToPath(new URL(relative, import.meta.url));
+const changelogSource = "./references/changelog.md";
 const changelogPlaceholder = "<!-- 版本更新紀錄 -->";
 const changelogPages = new Map([
   ["練習頁", "./"],
@@ -34,10 +35,9 @@ function renderSeriesDates(releases) {
 }
 
 function renderChangelog() {
-  const sections = readFileSync(path("./AGENTS.md"), "utf8").replaceAll("\r\n", "\n").split(/^#{1,2} /m);
-  const changelog = sections.find((section) => section.startsWith("版本更新紀錄\n"));
-  const entries = changelog?.split(/^### /m).slice(1);
-  if (!entries?.length) throw new Error("AGENTS.md 缺少版本更新紀錄。");
+  const changelog = readFileSync(path(changelogSource), "utf8").replaceAll("\r\n", "\n");
+  const entries = changelog.split(/^### /m).slice(1);
+  if (!entries.length) throw new Error(`${changelogSource} 缺少版本更新紀錄。`);
 
   const versions = new Set();
   const series = new Map();
@@ -46,7 +46,7 @@ function renderChangelog() {
     const release = /^(v\d+\.\d+\.\d+)｜(\d{4}-\d{2}-\d{2})(?:｜(.+))?$/.exec(heading);
     const [version, date, headline] = release?.slice(1) ?? ["unreleased"];
     if ((!release && heading !== "尚未發布") || versions.has(version)) {
-      throw new Error("AGENTS.md 的版本更新紀錄標題格式錯誤或版號重複。");
+      throw new Error(`${changelogSource} 的版本更新紀錄標題格式錯誤或版號重複。`);
     }
     versions.add(version);
 
@@ -55,14 +55,14 @@ function renderChangelog() {
     for (const line of lines.filter((line) => line.trim())) {
       const change = /^- ([^｜]+)｜([^：]+)：(.+)$/.exec(line);
       if (!change || !changelogPages.has(change[1])) {
-        throw new Error(`AGENTS.md 的 ${version} 須使用「- 頁面｜功能：變更說明」及已知頁面名稱。`);
+        throw new Error(`${changelogSource} 的 ${version} 須使用「- 頁面｜功能：變更說明」及已知頁面名稱。`);
       }
       const [, page, feature, description] = change;
       firstFeature ??= feature;
       if (!groups.has(page)) groups.set(page, []);
       groups.get(page).push(`<li><strong>${escapeText(feature)}：</strong>${escapeText(description)}</li>`);
     }
-    if (!groups.size) throw new Error(`AGENTS.md 的 ${version} 至少需要一項更新。`);
+    if (!groups.size) throw new Error(`${changelogSource} 的 ${version} 至少需要一項更新。`);
 
     const pageGroups = [...groups].map(([page, items]) => {
       const href = changelogPages.get(page);
