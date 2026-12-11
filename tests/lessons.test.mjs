@@ -105,11 +105,21 @@ assert.match(tutorialUrl, /^https:\/\/www\.akaipro\.com\/.*\/tutorial\.htm$/);
 assert.deepEqual(tutorialLessons.map(({ officialTitle }) => officialTitle), ["Playing Sounds", "Exploring Samples", "Playing Sequences", "Recording a Sequence"]);
 for (const lesson of [midiSetupLesson, ...tutorialLessons, ...songPracticeLessons]) {
   assert.match(lesson.guideUrl, /^https:\/\/www\.akaipro\.com\/guides\/mpc-sample\//);
-  assert.ok(lesson.steps.every(({ press, expect }) => press && expect), lesson.id);
+  assert.ok(lesson.steps.every(({ press, expect }) => press && (expect || lesson.expect)), lesson.id);
 }
 assert.deepEqual(songPracticeLessons.map(({ id }) => id), ["i05", "overdub", "i06"]);
-assert.deepEqual(midiSetupLesson.steps[0].port, ["MIDI Port", "USB"]);
-assert.deepEqual(midiSetupLesson.steps[0].outputs, [["Pad MIDI Out", "Always"], ["MIDI Sync Out", "Midi Clock"]]);
+assert.deepEqual(midiSetupLesson.settings, [["MIDI Port", "USB"], ["Pad MIDI Out", "Always"], ["MIDI Sync Out", "Midi Clock"]]);
+assert.equal(midiSetupLesson.steps.length, 13);
+assert.deepEqual(midiSetupLesson.steps[0].targets, ["shift", "pad-8"]);
+assert.deepEqual(midiSetupLesson.steps[1].targets, ["encoder"]);
+assert.equal(midiSetupLesson.steps[1].press, "轉動 ENCODER，找到 MIDI Port");
+assert.equal(midiSetupLesson.steps.at(-1).pressEn, "Press ENCODER to confirm Midi Clock");
+for (const step of [integrationLessons.find(({ id }) => id === "i03").steps[4],
+  songPracticeLessons.find(({ id }) => id === "overdub").steps[0]]) {
+  assert.deepEqual(step.targets, ["shift", "erase", "pads"]);
+  assert.match(step.press, /按住 SHIFT \+ ERASE，再敲 Pad/);
+  assert.match(step.pressEn, /Hold SHIFT \+ ERASE and tap Pad/);
+}
 for (const { lessonId } of practiceBlocks.filter((block) => block.lessonId)) {
   assert.ok(songPracticeLessons.some(({ id }) => id === lessonId), lessonId);
 }
@@ -161,9 +171,13 @@ assert.ok(lessons.every(({ title, tip }) => pairIsComplete(title) && pairIsCompl
 for (const lesson of allLearnLessons) {
   const copy = lessonsEn[lesson.id];
   assert.ok(copy?.title && copy.goal && copy.check, lesson.id);
+  if (lesson === midiSetupLesson) {
+    assert.ok(copy.expect && copy.detail && lesson.steps.every(({ pressEn }) => pressEn));
+    continue;
+  }
   assert.equal(copy.steps.length, lesson.steps.length, lesson.id);
   copy.steps.forEach(({ expect, press, detail }, index) => {
-    assert.ok(expect && (press || !/\p{Script=Han}/u.test(lesson.steps[index].press)), `${lesson.id} step ${index + 1}`);
+    assert.ok(expect && (press || lesson.steps[index].pressEn || !/\p{Script=Han}/u.test(lesson.steps[index].press)), `${lesson.id} step ${index + 1}`);
     assert.equal(Boolean(detail), Boolean(lesson.steps[index].detail), `${lesson.id} step ${index + 1} detail`);
   });
 }

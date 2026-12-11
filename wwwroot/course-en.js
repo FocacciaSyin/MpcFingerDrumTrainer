@@ -1,13 +1,12 @@
 // 以課程 ID 對照繁中課綱；steps 依照原課綱順序，未指定 press 應保留原廠印字。
+import { openProjectMenu, copySequence } from "./panel-steps.js";
+
 export const lessonsEn = {
   "midi-setup": {
     title: "USB MIDI setup",
     goal: "Connect with a USB-C data cable.",
-    steps: [{
-      press: "Hold SHIFT + press PAD 8. ENCODER: turn to find → press → turn to change → press to save.",
-      expect: "Select “Connect USB MIDI,” then hit a pad. A Note On entry confirms it works.",
-      detail: "Can't connect? Check that the USB-C cable carries data, open the page on the device connected to the MPC, and allow MIDI access.",
-    }],
+    expect: "Select “Connect USB MIDI,” then hit a pad. A Note On entry confirms it works.",
+    detail: "Can't connect? Check that the USB-C cable carries data, open the page on the device connected to the MPC, and allow MIDI access.",
     check: "Hit a pad, then press PLAY and STOP. Check the monitor for the pad hit, Start, and Stop messages.",
   },
   "tutorial-01": {
@@ -17,7 +16,7 @@ export const lessonsEn = {
       {
         press: "On your MPC, press POWER on the rear panel",
         expect: "The display lights up. With the factory settings, the demo loads automatically. If you're using the on-screen panel, just select Next step.",
-        detail: "If your own project opens, keep it with Save Project first. Then hold SHIFT and press PAD 16, and choose Load Project → Demos.",
+        detail: `If your own project opens, keep it with Save Project first. ${openProjectMenu.pressEn}, then choose Load Project → Demos.`,
       },
       {
         press: "Slowly turn up MAIN VOLUME",
@@ -72,7 +71,7 @@ export const lessonsEn = {
       { press: "Press SEQ RECORD, but wait before pressing PLAY", expect: "The display shows that recording is armed. You can audition pads without recording any hits yet." },
       { press: "Press PLAY and hit PAD 1 and PAD 2 with the click", expect: "Try PAD 1 on beat 1 and PAD 2 on beat 3. Each hit snaps to the nearest beat. When the bar loops, you can overdub more hits.", detail: "Wait for the first click, then try a hit. Check the recorded hit count and listen for it on the next pass." },
       { press: "Press STOP", expect: "Recording and playback stop. The display still shows how many hits you recorded." },
-      { press: "Press PLAY and take your hands off for one loop", expect: "The hits you recorded play back without you touching the pads.", detail: "Try this on hardware: stop, select the recorded sequence, hold SHIFT + ERASE (COPY), hit an empty destination pad, then release both buttons. Remove or fix one hit in Step Edit and compare the two sequences." },
+      { press: "Press PLAY and take your hands off for one loop", expect: "The hits you recorded play back without you touching the pads.", detail: `Try this on hardware: stop and select the recorded sequence. ${copySequence.pressEn}. Remove or fix one hit in Step Edit and compare the two sequences.` },
     ],
     check: "Replay your beat without touching the pads, and identify at least one pad and the beat it plays on.",
   },
@@ -94,7 +93,7 @@ export const lessonsEn = {
       { expect: "The Project menu opens with Load Project, Save Project and New Project." },
       { expect: "Choose a kit. B3 Load Kit changes only the kit; pressing the ENCODER also loads the four preset sequences." },
       { press: "Strike a few pads", expect: "The pads now play sounds from the new kit." },
-      { expect: "Turn the ENCODER to enter a name, then press B3 Do It! to save the copy." },
+      { expect: "Choose Save Project, turn the ENCODER to enter a name, then press B3 Do It! to save the copy." },
       { press: "Power off, then on again", expect: "The project resumes where you left it. You can also find the saved copy by name in Project → User." },
     ],
     check: "After restarting, find and load the project you saved.",
@@ -107,7 +106,7 @@ export const lessonsEn = {
       { press: "Turn K1 to 4 Bars and set BPM with B1", expect: "The screen shows 4 Bars and your chosen tempo." },
       { expect: "The 1234 icon turns red, indicating a one-bar count-in before recording." },
       { expect: "Recording starts after four counts. The MPC records your pad hits and switches to overdub at the end." },
-      { press: "Select A → SHIFT + ERASE (COPY) → press the destination pad", expect: "B now contains the same pattern as A." },
+      { expect: "Select A first. Use the combination on an empty destination pad, then release both buttons to copy A to B." },
       { press: "Change one hit in B, such as adding a snare on the “and” of 4", expect: "Switch between A and B to hear the difference." },
     ],
     check: "Play A and B back to back and identify the hit you changed.",
@@ -138,7 +137,7 @@ export const lessonsEn = {
     title: "Layer drums over the melody",
     goal: "Keep the melody-only A sequence, copy it to B, and add drums one pass at a time.",
     steps: [
-      { press: "Stop and select A. Hold SHIFT + ERASE (COPY), hit an empty sequence pad, then release both buttons", expect: "Releasing both buttons completes the copy. Play A and B to confirm they have the same melody, then stop and select B." },
+      { expect: "Stop and select A. Use the combination on an empty sequence pad, then release both buttons. Play A and B to confirm they have the same melody, then stop and select B." },
       { press: "Press SEQ RECORD → PLAY and add kick on the first pass", expect: "The melody continues and the kick hits are recorded. When the loop starts again, listen for your kick from the previous pass." },
       { press: "Add snare on the next pass, then hi-hat on another pass if you like", expect: "The melody and earlier drums stay in the loop. When you are done, press SEQ RECORD again to stop recording while playback continues." },
     ],

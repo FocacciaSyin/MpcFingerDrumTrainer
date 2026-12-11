@@ -154,7 +154,7 @@ function Teaches({ language }) {
   const needsAction = interactiveSequence && !realHardware && verifiedStep !== step;
   const english = language === "en";
   const copy = english ? lessonsEn[lesson.id] : lesson;
-  const stepCopy = copy.steps[step];
+  const stepCopy = copy.steps?.[step] ?? copy;
   const last = step === lesson.steps.length - 1;
   const done = new Set(state.done);
   const finished = done.has(lesson.id);
@@ -289,27 +289,27 @@ function Teaches({ language }) {
                 hint={midiSetup ? "highlightHint" : undefined}
                 screen={midiSetup && <>
                   <b>MIDI CONFIG</b>
-                  {[current.port, ...current.outputs].map(([label, value]) =>
+                  {lesson.settings.map(([label, value]) =>
                     <span key={label} className="learn-midi-row"><span>{label}</span><span>{value}</span></span>)}
                 </>}
                 targets={current.targets} bank={state.bank} onBankChange={(bank) => save({ ...state, bank })} />}
           <div className="learn-card">
             <div ref={instruction} className="learn-cue" id="learn-instruction"
               tabIndex={tutorial || songPractice ? -1 : undefined} aria-label={t("currentStep")} aria-live="polite">
-              <p className="eyebrow">{midiSetup ? `00 · ${t("beforeFirstLesson")}`
+              <p className="eyebrow">{midiSetup ? `00 · ${t("beforeFirstLesson")} · ${step + 1}/${lesson.steps.length}`
                 : t(tutorial ? "tutorialStepProgress" : "stepProgress", { lesson: chapterNumber(lesson, lessonIndex), step: step + 1, count: lesson.steps.length })}</p>
               <h2>{copy.title}</h2>
               {midiSetup ? <p>{copy.goal}</p> : <div className="learn-overview">{overview}</div>}
               <p className="learn-press" key={`${lesson.id}-${step}`}>
                 {tutorial && <span className="learn-action-label">{t("doNow")}</span>}
-                {stepCopy.press ?? current.press}
+                {(english && current.pressEn) || stepCopy.press || current.press}
               </p>
               {midiSetup ? <>
                 <div className="learn-midi-screen">
                   <p>MIDI CONFIG <small>{t("midiScreenPreview")}</small></p>
-                  <div className="learn-midi-row"><span>{current.port[0]}</span><strong>{current.port[1]}</strong></div>
+                  <div className="learn-midi-row"><span>{lesson.settings[0][0]}</span><strong>{lesson.settings[0][1]}</strong></div>
                   <ol>
-                    {current.outputs.map(([label, value]) => <li key={label}><div className="learn-midi-row">
+                    {lesson.settings.slice(1).map(([label, value]) => <li key={label}><div className="learn-midi-row">
                       <span>{label}</span><strong>{value}</strong>
                     </div></li>)}
                   </ol>
@@ -338,7 +338,10 @@ function Teaches({ language }) {
               </div>}
 
               {midiSetup ? <div className="learn-actions learn-step-nav">
-                <button type="button" className="primary" onClick={() => selectLesson(tutorialLessons[0].id)}>{t("startOfficialTutorial")}</button>
+                <button type="button" onClick={() => move(-1)} disabled={!step}>{t("previousStep")}</button>
+                {last
+                  ? <button type="button" className="primary" onClick={() => selectLesson(tutorialLessons[0].id)}>{t("startOfficialTutorial")}</button>
+                  : <button type="button" className="primary" onClick={() => move(1)}>{t("sequenceNext")} · {step + 1}/{lesson.steps.length}</button>}
               </div> : <div className="learn-actions learn-step-nav">
                 <button type="button" onClick={() => move(-1)} disabled={step === 0}>{t("previousStep")}</button>
                 {last
@@ -362,11 +365,11 @@ function Teaches({ language }) {
                     <a className="learn-jump" href="#sequence-practice">{t("sequencePractice")}</a>}
                 </div>}
 
-                {midiSetup && <p><a className="learn-continue" href="./midi-debug.html">{t("midiDebugTitle")}</a>{t("midiSetupVerify", { instruction: stepCopy.expect })}</p>}
+                {midiSetup && <p><a className="learn-continue" href="./midi-debug.html">{t("midiDebugTitle")}</a>{t("midiSetupVerify", { instruction: copy.expect })}</p>}
                 <details className={`learn-details${tutorial || songPractice || midiSetup ? "" : " learn-mobile-only"}`} key={`${lesson.id}-${step}`}>
                   <summary>{t("operationDetails")}</summary>
                   {midiSetup ? lessonCheck : <div className="learn-mobile-only">{overview}<div className="learn-outcome-details">{outcome}</div>{lessonCheck}</div>}
-                  {stepCopy.detail && <p>{stepCopy.detail}</p>}
+                  {(midiSetup ? copy.detail : stepCopy.detail) && <p>{midiSetup ? copy.detail : stepCopy.detail}</p>}
                   {tutorial && <><a href={tutorialUrl} target="_blank" rel="noreferrer">{t("officialTutorial")}</a>{" · "}</>}
                   <a href={current.guideUrl ?? lesson.guideUrl} target="_blank" rel="noreferrer">{t("officialOperation")}</a>
                   {sequenceLesson && last && <>{" · "}

@@ -1,21 +1,33 @@
 // MPC Sample 實機課綱。
 // 每堂固定三段：按哪顆鍵（press）、照著做會看到什麼（expect）、怎麼算過關（check）。
 
+import { copySequence, openProjectMenu, panelStep } from "./panel-steps.js";
+
 export const tutorialUrl = "https://www.akaipro.com/guides/mpc-sample/tutorial.htm";
+
+const midiSettings = [
+  ["MIDI Port", "USB"],
+  ["Pad MIDI Out", "Always"],
+  ["MIDI Sync Out", "Midi Clock"],
+];
 
 export const midiSetupLesson = {
   id: "midi-setup",
   title: "USB MIDI 設定",
   goal: "用 USB-C 資料線接到開網頁的裝置。",
   guideUrl: "https://www.akaipro.com/guides/mpc-sample/midi_configuration.htm",
-  steps: [{
-    press: "按住 SHIFT 再敲 PAD 8。轉 ENCODER 找項目 → 按下 → 轉動改值 → 再按確認。",
-    port: ["MIDI Port", "USB"],
-    outputs: [["Pad MIDI Out", "Always"], ["MIDI Sync Out", "Midi Clock"]],
-    expect: "按「連接 USB MIDI」，敲 Pad 看到「音符開啟」就成功。",
-    detail: "連不上？確認 USB-C 線能傳資料、網頁開在接著 MPC 的裝置上，並允許網站存取 MIDI。",
-    targets: ["shift", "pad-8", "encoder"],
-  }],
+  settings: midiSettings,
+  steps: [
+    { action: "tap", control: "pad-8", hold: "shift" },
+    ...midiSettings.flatMap(([setting, value]) => [
+      { action: "turn", control: "encoder", cue: [`，找到 ${setting}`, ` to find ${setting}`] },
+      { action: "press", control: "encoder", cue: [`，編輯 ${setting}`, ` to edit ${setting}`] },
+      { action: "turn", control: "encoder", cue: [`，選擇 ${value}`, ` to select ${value}`] },
+      { action: "press", control: "encoder", cue: [`，確認 ${value}`, ` to confirm ${value}`] },
+    ]),
+  ].map(panelStep),
+  expect: "按「連接 USB MIDI」，敲 Pad 看到「音符開啟」就成功。",
+  detail: "連不上？確認 USB-C 線能傳資料、網頁開在接著 MPC 的裝置上，並允許網站存取 MIDI。",
   check: "敲 Pad，再按實機 PLAY 和 STOP，確認監看頁收到敲擊、開始和停止訊息。",
 };
 
@@ -30,7 +42,7 @@ export const tutorialLessons = [
       {
         press: "有實機的話，按下背面的 POWER",
         expect: "實機螢幕會亮起；如果是原廠開機設定，會自動載入示範節奏。用網頁練習的話，直接按「下一步」。",
-        detail: "若開機回到自己的作品，先用 Save Project 保留它，再按住 SHIFT 敲 PAD 16，選 Load Project → Demos 載入示範專案。",
+        detail: `若開機回到自己的作品，先用 Save Project 保留它。${openProjectMenu.press}，選 Load Project → Demos 載入示範專案。`,
         guideUrl: "https://www.akaipro.com/guides/mpc-sample/project.htm",
         targets: ["power"],
       },
@@ -118,7 +130,7 @@ export const tutorialLessons = [
       { press: "按 SEQ RECORD，先別按 PLAY", expect: "螢幕顯示待錄。現在敲 Pad 可以試音，還不會留下敲擊。", targets: ["seq-record"], sequenceCheck: "armRecording" },
       { press: "按 PLAY，跟著節拍敲 PAD 1 和 PAD 2", expect: "例如第 1 拍敲 PAD 1、第 3 拍敲 PAD 2。每次敲擊會對齊最近的一拍；播回第一拍後，可以繼續疊錄。", detail: "等聽到第一聲節拍再敲。你可以先敲一下看看錄到幾個敲擊，再聽下一輪有沒有回放。", targets: ["play", "pad-1", "pad-2"], sequenceCheck: "recordHit" },
       { press: "按 STOP", expect: "錄製和播放都停下來，螢幕上仍看得到錄了幾個敲擊。", targets: ["stop"], sequenceCheck: "stopRecording" },
-      { press: "只按 PLAY，放開雙手聽一輪", expect: "不用再敲 Pad，剛才記下的敲擊會自己播放。", detail: "實機加練：停播後選剛錄好的段落，按住 SHIFT + ERASE（COPY），敲空白目的 Pad，再放開兩鍵。到 Step Edit 移除或修正一個敲擊，比較兩段聽起來差在哪。", targets: ["play"], sequenceCheck: "replayRecording", guideUrl: "https://www.akaipro.com/guides/mpc-sample/step_edit.htm" },
+      { press: "只按 PLAY，放開雙手聽一輪", expect: "不用再敲 Pad，剛才記下的敲擊會自己播放。", detail: `實機加練：停播後選剛錄好的段落。${copySequence.press}。到 Step Edit 移除或修正一個敲擊，比較兩段聽起來差在哪。`, targets: ["play"], sequenceCheck: "replayRecording", guideUrl: "https://www.akaipro.com/guides/mpc-sample/step_edit.htm" },
     ],
     check: "不用再敲 Pad 就能聽見自己的節奏，並指出至少一個 Pad 是在哪一拍出聲。",
   },
@@ -143,10 +155,10 @@ export const integrationLessons = [
     title: "換一整組鼓聲，再存起來",
     goal: "能換鼓組、另存專案，重開後找回同一份作品。",
     steps: [
-      { press: "SHIFT + PAD 16 – PROJECT", expect: "開啟 Project 選單，看到 Load Project、Save Project、New Project。", targets: ["shift", "pad-16"] },
+      { ...openProjectMenu, expect: "開啟 Project 選單，看到 Load Project、Save Project、New Project。" },
       { press: "Load Project → Kits", expect: "選一組 Kit，按 B3 Load Kit 只換鼓組；按 ENCODER 會連四段預設 Sequence 一起載入。", targets: ["encoder"] },
       { press: "敲幾顆 Pad", expect: "每顆 Pad 都換成新鼓組的音色。", targets: ["pads"] },
-      { press: "SHIFT + PAD 16 → Save Project", expect: "轉 ENCODER 輸入名稱，按 B3 Do It! 完成另存。", targets: ["shift", "pad-16"] },
+      { ...openProjectMenu, expect: "選 Save Project，轉 ENCODER 輸入名稱，按 B3 Do It! 完成另存。" },
       { press: "關機再開", expect: "專案自動回到上次狀態；在 Project → User 也找得到剛才另存的名稱。", targets: ["power"] },
     ],
     check: "重開機後能自己找到並載入剛才存的專案。",
@@ -161,7 +173,7 @@ export const integrationLessons = [
       { press: "K1 轉到 4 Bars，B1 設 BPM", expect: "螢幕顯示 4 Bars 與你要的速度。", targets: ["k1", "b1"] },
       { press: "SHIFT + PAD 4 – COUNT-IN", expect: "1234 圖示變紅，表示錄音前會先數一小節。", targets: ["shift", "pad-4"] },
       { press: "SEQ RECORD → PLAY", expect: "四拍預備後開始錄；敲 Pad 會被記下，播完自動進入疊錄。", targets: ["seq-record", "play"] },
-      { press: "選好 A 段 → SHIFT + ERASE（COPY）→ 按目的 Pad", expect: "B 段拿到一份相同的內容。", targets: ["shift", "erase", "pads"] },
+      { ...copySequence, expect: "先選 A 段，再用這個組合敲空白目的 Pad。放開兩鍵後，B 段就有相同內容。" },
       { press: "在 B 段只改一處，例如 4-and 補一下小鼓", expect: "A、B 交替播放時聽得出差異。", targets: ["pads"] },
     ],
     check: "A、B 兩段來回播放，你能指出自己改了哪一下。",
@@ -202,7 +214,7 @@ export const songPracticeLessons = [
     goal: "保留只有旋律的 A 段，複製成 B，再一輪一輪加鼓。",
     guideUrl: "https://www.akaipro.com/guides/mpc-sample/recording_sequences.htm",
     steps: [
-      { press: "停播後選 A，按住 SHIFT＋ERASE（COPY），敲空白段落 Pad，再放開兩鍵", expect: "放開兩鍵才完成複製。先播放確認 A、B 都是同一段旋律，再停播並選 B。", targets: ["seq", "shift", "erase", "pads"], guideUrl: "https://www.akaipro.com/guides/mpc-sample/features.htm" },
+      { ...copySequence, expect: "停播選 A，再用這個組合敲空白段落 Pad。放開兩鍵完成複製，播放確認 A、B 旋律相同，再停播選 B。", guideUrl: "https://www.akaipro.com/guides/mpc-sample/features.htm" },
       { press: "按 SEQ RECORD → PLAY，第一輪先加大鼓", expect: "旋律繼續播，大鼓也被記下。等迴圈回到開頭，聽聽前一輪敲的大鼓有沒有出現。", targets: ["seq-record", "play"] },
       { press: "下一輪加小鼓，想再加一層就等下一輪敲 Hi-hat", expect: "旋律和前一輪的鼓都保留。加夠了再按 SEQ RECORD，只停錄，音樂繼續播。", targets: ["seq-record", "pads"] },
     ],
