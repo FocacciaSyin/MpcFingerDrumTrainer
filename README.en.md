@@ -2,39 +2,37 @@
 
 [繁體中文](README.md) ｜ **English**
 
-Follow the cues on the practice page and learn your way around the **Akai MPC Sample**. Connect your MPC to your computer over USB-C, or play directly on the web pads.
+Play the on-screen pads to practice a beat, or follow the panel diagram to learn the **Akai MPC Sample**. If you have an MPC, connect it over USB-C and play along.
 
 **[Start practicing](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/)** · **[Open the MPC hands-on guide](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/learn)**
 
 Select **EN** at the top of the site to switch the interface to English.
 
-![34-second tour: open the trainer, connect your MPC over USB-C, record and listen back, then arrange slices into a song](docs/media/videos/mpc-platform-tour-en.gif)
+## Pick a lesson, press PLAY, and follow the lights
 
-[Full 34-second video (language switch)](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/video)
-
-## Play along
-
-Work through 12 lessons over four weeks. Choose a lesson, press **PLAY**, and wait for the four-beat count-in. The page shows two bars at a time and scores each pad separately, even when two pads land on the same beat. Earn three lights to pass a lesson.
-
-On a phone, use full-screen practice. Open **Settings** next to **PLAY / STOP** to toggle the metronome and demo drums, or adjust the tempo with playback stopped.
+Choose one of 12 lessons, press **PLAY**, wait for the four-beat count-in, then hit the lit pads. See your hits two bars at a time. Earn three lights to pass.
 
 ![Practice page with a 4×4 pad grid, lesson selector, and hit feedback](docs/media/screenshots/mpc-trainer.png)
 
-![Two-bar feedback in full-screen practice, with eight subdivisions per bar and the fill marked in the second bar](docs/media/screenshots/mpc-two-measures.png)
+On your phone, open **Full-screen practice**. Use the lesson picker to switch lessons and **Settings** to toggle the click or demo drums. Stop playback to change the BPM.
 
-## New to the MPC Sample?
+<img src="docs/media/screenshots/mpc-two-measures.png" width="360" alt="Full-screen practice on a phone: web Pad 2 is lit and checkmarks show successful hits across two bars">
 
-Start with section 01 of the [hands-on guide](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/learn). Use the panel diagram to play the demo, preview and replace a pad sound, queue a sequence, and record one bar to play back. The self-practice lessons take you from chopping a melody into four slices to layering drums and arranging a song on the MPC. The site remembers your progress.
+## Follow the highlighted controls
 
-![MPC hands-on guide showing SHIFT and PAD 16 with instructions for opening the Project menu](docs/media/screenshots/mpc-learn.png)
+Open the hands-on guide and start with **chapter 01** to play the demo and try the pads. Then learn to change sounds, switch sequences, and record a beat. In the chapter 04 screenshot, the panel shows two hits recorded after pressing **PLAY** and playing the web pads.
 
-## Connect your MPC
+<img src="docs/media/screenshots/mpc-learn.png" width="360" alt="Chapter 04 on a phone: PLAY and Pads 1 and 2 are highlighted, and the display shows two recorded hits">
 
-1. Connect the MPC Sample to your computer with a USB-C data cable. Open the trainer in Chrome or Edge on that computer.
-2. Expand **Connect your MPC with MIDI**, select **Connect USB MIDI**, and allow access. Strike a physical pad to check that its matching pad lights up **on the web page**. Follow the cues on that page as you play.
-3. If your kit uses a different layout, open **Match your hardware pads** to adjust the mapping. To control practice with the MPC's `PLAY` and `STOP` buttons, see [USB MIDI setup (Traditional Chinese)](docs/guides/mpc-sample-midi.md).
+## Play along on your MPC
 
-[Akai manual index and lesson references (Traditional Chinese)](docs/guides/mpc-sample-guide.md) · [MIDI Monitor](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/midi-debug)
+1. Connect your MPC to your computer with a USB-C data cable and open the trainer in Chrome or Edge.
+2. In the guide, open **chapter 00**. Hold **SHIFT** and tap **PAD 8**, then follow the setup steps.
+3. Back in the trainer, expand **Connect your MPC with MIDI**, select **Connect USB MIDI**, and allow access. Hit a hardware pad and check that its matching web pad lights up.
+
+<img src="docs/media/screenshots/mpc-midi-setup.png" width="360" alt="Chapter 00 highlights SHIFT and Pad 8 and shows the MIDI Port and two output settings">
+
+[34-second tour](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/video) · [USB MIDI troubleshooting (Traditional Chinese)](docs/guides/mpc-sample-midi.md) · [MIDI Monitor](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/midi-debug) · [Manual index (Traditional Chinese)](docs/guides/mpc-sample-guide.md)
 
 <details>
 <summary>Run locally and develop</summary>
