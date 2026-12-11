@@ -32,3 +32,43 @@ test("兩小節跟打：同拍命中與錯打、停止保留、重播清空", as
   await expect(bars.locator(".correct, .wrong")).toHaveCount(0);
   await stop.click();
 });
+
+test("跟打課可獨立換鼓組：Pad 和示範同步，切回恢復原音色", async ({ page }, testInfo) => {
+  await page.addInitScript(() => {
+    window.playedRates = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.context instanceof AudioContext) window.playedRates.push(this.playbackRate.value);
+      return start.apply(this, args);
+    };
+  });
+  await page.goto("/");
+
+  const snare = page.getByRole("button", { name: "Pad 2，小鼓", exact: true });
+  const next = page.getByRole("button", { name: "下一課", exact: true });
+  const previous = page.getByRole("button", { name: "上一課", exact: true });
+  const score = page.locator("#notation");
+  const originalScore = await score.innerText();
+  const rates = () => page.evaluate(() => window.playedRates);
+  await snare.press("Enter");
+  await expect.poll(rates).toEqual([1]);
+
+  await next.click();
+  await next.click();
+  await expect(page.getByRole("heading", { name: "加快大鼓與小鼓交替" })).toBeVisible();
+  await expect.poll(() => score.innerText()).toBe(originalScore);
+  await snare.press("Enter");
+  await expect.poll(rates).toEqual([1, 1.5]);
+
+  await page.getByRole("checkbox", { name: "示範鼓聲" }).check();
+  await page.getByRole("button", { name: "▶ PLAY 開始跟打", exact: true }).click();
+  await expect.poll(async () => (await rates()).filter((rate) => rate === 1.5).length, { timeout: 8000 }).toBeGreaterThan(1);
+  await page.screenshot({ path: testInfo.outputPath("practice-kit.png") });
+
+  await previous.click();
+  await expect(page.getByRole("button", { name: "■ STOP", exact: true })).toBeDisabled();
+  await previous.click();
+  await page.evaluate(() => { window.playedRates.length = 0; });
+  await snare.press("Enter");
+  await expect.poll(rates).toEqual([1]);
+});

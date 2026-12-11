@@ -19,7 +19,7 @@ export const lessons = [
   { title: ["在空拍保持節奏", "Keep time through a rest"], bpm: 60, beat: ["0", "26", ""],
     tip: ["第 3 拍不敲，繼續數 3；第 4 拍再敲小鼓。",
       "Keep counting through beat 3 without hitting a pad, then play the snare on beat 4."] },
-  { title: ["加快大鼓與小鼓交替", "Alternate kick and snare at a faster tempo"], bpm: 70, beat: ["04", "26", ""],
+  { title: ["加快大鼓與小鼓交替", "Alternate kick and snare at a faster tempo"], bpm: 70, beat: ["04", "26", ""], kit: "bright",
     tip: ["節奏和第 1 課一樣，速度提高到 70 BPM：第 1、3 拍打大鼓，第 2、4 拍打小鼓。跟穩後可試著把第 1 拍打重一點，力度不計分。",
       "Use the rhythm from lesson 1 at 70 BPM: kick on 1 and 3, snare on 2 and 4. Once steady, try hitting beat 1 a little harder. Hit strength does not affect your score."] },
   { title: ["每拍加上 Hi-hat，雙手一起打", "Add hi-hat on every beat"], bpm: 55, beat: ["04", "26", "0246"],

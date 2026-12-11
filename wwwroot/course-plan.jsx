@@ -12,6 +12,10 @@ import "./style.css";
 
 const storageKey = "mpc-learn-v1";
 const recordingLessonId = "tutorial-04";
+const sequenceLessonId = "tutorial-03";
+// 舊版以位置儲存第 03 節的進度，原順序固定留作轉換。
+const legacySequenceSteps = ["seq", "selectMain", "playMain", "switchFill", "switchMain", "playEdit"];
+const sequenceStepKey = ({ id, sequenceCheck }) => id ?? sequenceCheck;
 const banks = [..."ABCDEFGH"];
 const meterChannels = ["left", "right"];
 const lessonGroups = [
@@ -146,15 +150,21 @@ function Teaches({ language }) {
   const tutorial = Boolean(lesson.officialTitle);
   const rulerLessons = midiSetup || tutorial ? beginnerChapters : lessons;
   const songPractice = group?.label === "songPractice";
-  const step = group && Number.isInteger(state.step) ? Math.max(0, Math.min(state.step, lesson.steps.length - 1)) : 0;
+  const sequenceLesson = lesson.id === sequenceLessonId;
+  const savedStep = sequenceLesson && Number.isInteger(state.step)
+    ? legacySequenceSteps[Math.max(0, Math.min(state.step, legacySequenceSteps.length - 1))]
+    : state.step;
+  const step = sequenceLesson
+    ? Math.max(0, lesson.steps.findIndex((item) => sequenceStepKey(item) === savedStep))
+    : group && Number.isInteger(savedStep) ? Math.max(0, Math.min(savedStep, lesson.steps.length - 1)) : 0;
   const current = lesson.steps[step];
-  const sequenceLesson = lesson.id === "tutorial-03";
+  const editSequence = sequenceLesson && current.sequenceCheck === "playEdit";
   const recordingLesson = lesson.id === recordingLessonId;
   const interactiveSequence = sequenceLesson || recordingLesson;
-  const needsAction = interactiveSequence && !realHardware && verifiedStep !== step;
+  const needsAction = interactiveSequence && current.sequenceCheck && !realHardware && verifiedStep !== step;
   const english = language === "en";
   const copy = english ? lessonsEn[lesson.id] : lesson;
-  const stepCopy = copy.steps?.[step] ?? copy;
+  const stepCopy = (english && current.en) || copy.steps?.[step] || copy;
   const last = step === lesson.steps.length - 1;
   const done = new Set(state.done);
   const finished = done.has(lesson.id);
@@ -174,6 +184,10 @@ function Teaches({ language }) {
     }
   }
 
+  function stepForStorage(index) {
+    return sequenceLesson ? sequenceStepKey(lesson.steps[index]) : index;
+  }
+
   function selectLesson(id) {
     setVerifiedStep(null);
     setPracticeRun((run) => run + 1);
@@ -181,7 +195,7 @@ function Teaches({ language }) {
       ...state,
       lesson: id,
       step: id === lesson.id || id === recordingLessonId ? 0 : state.steps[id],
-      steps: { ...state.steps, [lesson.id]: step },
+      steps: { ...state.steps, [lesson.id]: stepForStorage(step) },
     });
     showMobileInstruction();
   }
@@ -189,12 +203,12 @@ function Teaches({ language }) {
   function move(delta) {
     setVerifiedStep(null);
     if (delta < 0 && !recordingLesson) setPracticeRun((run) => run + 1);
-    save({ ...state, lesson: lesson.id, step: step + delta });
+    save({ ...state, lesson: lesson.id, step: stepForStorage(step + delta) });
     showMobileInstruction();
   }
 
   function complete() {
-    save({ ...state, lesson: lesson.id, step: tutorial || songPractice ? step : 0, done: [...done, lesson.id] });
+    save({ ...state, lesson: lesson.id, step: tutorial || songPractice ? stepForStorage(step) : 0, done: [...done, lesson.id] });
   }
 
   function jumpToLesson(id) {
@@ -282,8 +296,8 @@ function Teaches({ language }) {
                 targets={current.targets} topMarkup={topMarkup} rearMarkup={rearMarkup}
                 sequenceLesson={sequenceLesson} recordingLesson={recordingLesson}
                 step={step} sequenceCheck={current.sequenceCheck}
-                startInSequence={recordingLesson || (sequenceLesson && step > 0)}
-                startPad={sequenceLesson && step === 4 ? 2 : 1} practice={sequenceLesson && last && !realHardware}
+                startInSequence={recordingLesson || Boolean(current.resumePad)}
+                startPad={current.resumePad ?? 1} practice={editSequence && !realHardware}
                 onSequenceAction={(action) => { if (action === current.sequenceCheck) setVerifiedStep(step); }} />
             : <Machine key={songPractice || midiSetup ? "reference" : "demo"} referenceOnly={songPractice || midiSetup}
                 hint={midiSetup ? "highlightHint" : undefined}
@@ -361,7 +375,7 @@ function Teaches({ language }) {
               <div className="learn-support">
                 {tutorial && <div className="learn-step-links">
                   <a className="learn-jump" href="#learn-machine">{t("seeControl")}</a>
-                  {sequenceLesson && last && !realHardware &&
+                  {editSequence && !realHardware &&
                     <a className="learn-jump" href="#sequence-practice">{t("sequencePractice")}</a>}
                 </div>}
 
@@ -372,7 +386,7 @@ function Teaches({ language }) {
                   {(midiSetup ? copy.detail : stepCopy.detail) && <p>{midiSetup ? copy.detail : stepCopy.detail}</p>}
                   {tutorial && <><a href={tutorialUrl} target="_blank" rel="noreferrer">{t("officialTutorial")}</a>{" · "}</>}
                   <a href={current.guideUrl ?? lesson.guideUrl} target="_blank" rel="noreferrer">{t("officialOperation")}</a>
-                  {sequenceLesson && last && <>{" · "}
+                  {editSequence && <>{" · "}
                     <a href="https://github.com/FocacciaSyin/MpcFingerDrumTrainer/blob/main/docs/guides/mpc-sample-tutorial.md#加練一小節做三種-sequence-變化"
                       target="_blank" rel="noreferrer">{t("sequenceHardwareGuide")}</a>
                   </>}

@@ -53,14 +53,6 @@ export const lessonsEn = {
   "tutorial-03": {
     title: "Play, switch and vary sequences",
     goal: "In SAMPLE, a pad is a sound; in SEQ, it is a whole pattern. Queue the next sequence, then change a hit and listen.",
-    steps: [
-      { press: "Press SEQ", expect: "The screen shows the current sequence. Pads now select sequences." },
-      { press: "Strike PAD 1 to select the main beat", expect: "With playback stopped, PAD 1 blinks to show it is ready to play." },
-      { press: "Press PLAY and listen to the loop", expect: "PAD 1 stays lit and the beat position moves on the screen." },
-      { press: "While playing, strike PAD 2 and wait for the fill", expect: "PAD 2 blinks while queued. It stays lit and the screen switches only at the end of the sequence. Listen for the double snare at the end.", detail: "If you just reopened the page, press PLAY before queuing PAD 2. The web uses demo sounds; on hardware, try two sequences in the factory demo." },
-      { press: "While the fill plays, strike PAD 1 to queue the main beat", expect: "The fill finishes before the main beat returns on beat 1. You don't need to press STOP.", detail: "If you just reopened the page, play the fill on PAD 2 before queuing PAD 1." },
-      { press: "Change one grid cell and play the variation", expect: "Compare the fill, push and break. Choose a variation, toggle a hit and play the corresponding pad.", detail: "On hardware, follow the guide to record one bar, copy it, edit one beat and queue it from the main beat." },
-    ],
     check: "Point out the beat you changed and identify which pad is queued and which is playing.",
   },
   "tutorial-04": {

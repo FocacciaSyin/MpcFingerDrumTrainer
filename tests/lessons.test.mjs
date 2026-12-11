@@ -2,15 +2,20 @@ import assert from "node:assert/strict";
 import { blocksEn, lessonsEn } from "../wwwroot/course-en.js";
 import { integrationLessons, machineControls, midiSetupLesson, practiceBlocks, songPracticeLessons, tutorialLessons, tutorialUrl } from "../wwwroot/course-plan.js";
 import { loadSoundBank } from "../wwwroot/audio/sound-bank.js";
-import { metronomeKit, practiceKit, soundLibrary, tutorialFolders, tutorialPads } from "../wwwroot/audio/sound-library.js";
+import { metronomeKit, practiceKits, soundLibrary, tutorialFolders, tutorialPads } from "../wwwroot/audio/sound-library.js";
 import { createSequencePlayer, quantizedQuarterStep, sequencePatterns } from "../wwwroot/learn-sequences.js";
 import { messages } from "../wwwroot/messages.js";
 import { challengeSteps, createChallenge, getBar, judgeHit, lessons, sounds, weeks } from "../wwwroot/lessons.js";
 
 const pads = [1, 2, 5];
 const metronomeIds = Object.values(metronomeKit);
-assert.ok(metronomeIds.every((id) => !tutorialPads.includes(id) && !Object.values(practiceKit).includes(id)));
-for (const id of [...metronomeIds, ...Object.values(practiceKit), ...tutorialPads]) assert.ok(soundLibrary[id], id);
+const practiceSoundIds = Object.values(practiceKits).flatMap((kit) => Object.values(kit));
+assert.ok(metronomeIds.every((id) => !tutorialPads.includes(id) && !practiceSoundIds.includes(id)));
+for (const id of [...metronomeIds, ...practiceSoundIds, ...tutorialPads]) assert.ok(soundLibrary[id], id);
+for (const kit of Object.values(practiceKits)) {
+  assert.ok(sounds.every(({ id }) => Object.hasOwn(kit, id)));
+}
+for (const lesson of lessons) assert.ok(Object.hasOwn(practiceKits, lesson.kit ?? "default"), lesson.title[0]);
 for (const { samples } of [...tutorialFolders.internal, ...tutorialFolders.external]) {
   assert.ok(samples.every(({ id, name }) => soundLibrary[id]?.name === name));
 }
@@ -175,10 +180,17 @@ for (const lesson of allLearnLessons) {
     assert.ok(copy.expect && copy.detail && lesson.steps.every(({ pressEn }) => pressEn));
     continue;
   }
-  assert.equal(copy.steps.length, lesson.steps.length, lesson.id);
-  copy.steps.forEach(({ expect, press, detail }, index) => {
-    assert.ok(expect && (press || lesson.steps[index].pressEn || !/\p{Script=Han}/u.test(lesson.steps[index].press)), `${lesson.id} step ${index + 1}`);
-    assert.equal(Boolean(detail), Boolean(lesson.steps[index].detail), `${lesson.id} step ${index + 1} detail`);
+  if (lesson.id === "tutorial-03") {
+    const keys = lesson.steps.map(({ id, sequenceCheck }) => id ?? sequenceCheck);
+    assert.ok(keys.every(Boolean));
+    assert.equal(new Set(keys).size, keys.length);
+  } else {
+    assert.equal(copy.steps.length, lesson.steps.length, lesson.id);
+  }
+  lesson.steps.forEach((step, index) => {
+    const { expect, press, detail } = step.en ?? copy.steps?.[index] ?? {};
+    assert.ok(expect && (press || step.pressEn || !/\p{Script=Han}/u.test(step.press)), `${lesson.id} step ${index + 1}`);
+    assert.equal(Boolean(detail), Boolean(step.detail), `${lesson.id} step ${index + 1} detail`);
   });
 }
 for (const block of practiceBlocks) {

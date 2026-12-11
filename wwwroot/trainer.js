@@ -4,7 +4,7 @@ import { flashPad, setupMidi } from "./midi.js";
 import { mountPractice } from "./practice.jsx";
 import { setupDiagnostics } from "./diagnostics.js";
 import { loadSoundBank } from "./audio/sound-bank.js";
-import { metronomeKit, practiceKit } from "./audio/sound-library.js";
+import { metronomeKit, practiceKits } from "./audio/sound-library.js";
 import { setCopy, t } from "./i18n.js";
 
 const view = mountPractice();
@@ -58,8 +58,7 @@ const pauseStepDisplay = debugFlags.includes("static-steps");
 if (debugFlags.length) setCopy(byId("playhead"), "diagnosticsMode", { flags: debugFlags.join(", ") });
 let audio;
 let master;
-let soundBank;
-let soundBankPreparation;
+const soundBanks = new Map();
 let run;
 let pendingStart;
 let runId = 0;
@@ -116,7 +115,8 @@ function renderPads() {
     flashPad(pad);
     diagnostics.record("pad-flash", { source: "screen", pad: number, inputMs: timeStamp });
     showHitFeedback(number, timeStamp, "screen");
-    withAudio(() => playSound(practiceKit[sounds[soundIndex].id], audio.currentTime, master, "preview"));
+    withAudio(lessons[current], (kit, bank) =>
+      playSound(bank, kit[sounds[soundIndex].id], audio.currentTime, master, "preview"));
   });
 }
 
@@ -124,6 +124,7 @@ function selectLesson(index) {
   stopRun();
   current = index;
   const lesson = lessons[index];
+  setCopy(byId("audio-error"), "empty");
   previousLesson.disabled = index === 0;
   nextLesson.disabled = index === lessons.length - 1;
   byId("weeks").children[Math.floor(index / 3)].open = true;
@@ -235,7 +236,7 @@ byId("complete").addEventListener("change", (event) => {
   save();
 });
 
-async function withAudio(action) {
+async function withAudio(lesson, action) {
   try {
     if (!audio) {
       audio = new AudioContext();
@@ -251,33 +252,35 @@ async function withAudio(action) {
       master.connect(audio.destination);
     }
     if (audio.state !== "running") await audio.resume();
-    if (!soundBank) {
-      if (!soundBankPreparation) {
-        diagnostics.record("audio-sound-bank-start", { sampleRate: audio.sampleRate });
-        const started = performance.now();
-        soundBankPreparation = loadSoundBank(audio, [...Object.values(practiceKit), ...Object.values(metronomeKit)]).then((bank) => {
-          soundBank = bank;
-          diagnostics.record("audio-sound-bank", { ready: true, durationMs: Math.round(performance.now() - started) });
-        }).finally(() => {
-          soundBankPreparation = undefined;
-        });
-      }
-      await soundBankPreparation;
+    const kit = practiceKits[lesson.kit ?? "default"];
+    if (!soundBanks.has(kit)) {
+      diagnostics.record("audio-sound-bank-start", { sampleRate: audio.sampleRate });
+      const started = performance.now();
+      const loading = loadSoundBank(audio, [...Object.values(kit), ...Object.values(metronomeKit)]).then((bank) => {
+        diagnostics.record("audio-sound-bank", { ready: true, durationMs: Math.round(performance.now() - started) });
+        return bank;
+      }).catch((error) => {
+        soundBanks.delete(kit);
+        throw error;
+      });
+      soundBanks.set(kit, loading);
     }
+    const bank = await soundBanks.get(kit);
+    if (lesson !== lessons[current]) return;
     setCopy(byId("audio-error"), "empty");
-    action();
+    action(kit, bank);
   } catch (error) {
     diagnostics.recordError("audio-error", error);
-    setCopy(byId("audio-error"), "audioFailed");
+    if (lesson === lessons[current]) setCopy(byId("audio-error"), "audioFailed");
   }
 }
 
-function playSound(soundId, time, output, source, position) {
+function playSound(bank, soundId, time, output, source, position) {
   diagnostics.record("audio-cue", {
     runId: run?.id, source, position, soundId,
     scheduledAudioMs: Math.round(time * 1000), audioMs: Math.round(audio.currentTime * 1000),
   });
-  soundBank.play(soundId, time, output);
+  bank.play(soundId, time, output);
 }
 
 function showPadCues(state, position) {
@@ -307,7 +310,7 @@ function showStep(state, position) {
   });
 }
 
-function startRun(focusStop) {
+function startRun(focusStop, kit, bank) {
   if (run) return;
   setTempo(tempo.valueAsNumber);
   const output = audio.createGain();
@@ -348,12 +351,12 @@ function startRun(focusStop) {
       const step = position % 8;
       const time = Math.max(now, state.start + position * state.duration);
       if (step % 2 === 0 && metronome.checked) {
-        playSound(step === 0 ? metronomeKit.downbeat : metronomeKit.beat, time, clickOutput, "metronome", position);
+        playSound(bank, step === 0 ? metronomeKit.downbeat : metronomeKit.beat, time, clickOutput, "metronome", position);
       }
       if (position >= 8 && byId("demo").checked) {
         const barIndex = Math.floor((position - 8) / 8);
         for (const [soundIndex, hits] of getBar(state.lesson, barIndex).entries()) {
-          if (hits.includes(step)) playSound(practiceKit[sounds[soundIndex].id], time, output, "demo", position);
+          if (hits.includes(step)) playSound(bank, kit[sounds[soundIndex].id], time, output, "demo", position);
         }
       }
     }
@@ -455,8 +458,8 @@ async function requestStart(fromMidi = false) {
   const request = {};
   pendingStart = request;
   try {
-    await withAudio(() => {
-      if (pendingStart === request) startRun(!fromMidi);
+    await withAudio(lessons[current], (kit, bank) => {
+      if (pendingStart === request) startRun(!fromMidi, kit, bank);
     });
   } finally {
     if (pendingStart === request) pendingStart = undefined;
@@ -472,4 +475,4 @@ stop.addEventListener("click", () => {
 renderPads();
 selectLesson(current);
 setupMidi(sounds, { start: () => requestStart(true), stop: stopRun }, showHitFeedback, diagnostics);
-byId("midi-usb").addEventListener("click", () => withAudio(() => {}));
+byId("midi-usb").addEventListener("click", () => withAudio(lessons[current], () => {}));

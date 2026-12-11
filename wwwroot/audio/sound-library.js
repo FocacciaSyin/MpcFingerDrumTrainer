@@ -21,7 +21,11 @@ export const soundLibrary = {
   "card-snare": { name: "Card Snare", synth: "snare", rate: 0.85, folder: "MPC-Sample/Samples", external: true },
 };
 
-export const practiceKit = { kick: "kick", snare: "snare", hat: "hat" };
+const defaultPracticeKit = { kick: "kick", snare: "snare", hat: "hat" };
+export const practiceKits = {
+  default: defaultPracticeKit,
+  bright: { ...defaultPracticeKit, snare: "bright-snare" },
+};
 export const metronomeKit = { beat: "click", downbeat: "accent-click" };
 export const tutorialPads = ["demo-kick", "demo-snare", "demo-hat", "low-perc", "high-perc"];
 
