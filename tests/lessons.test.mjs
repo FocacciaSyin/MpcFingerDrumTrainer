@@ -62,26 +62,37 @@ assert.deepEqual(judgeHit(lessons[0], pads, 1, 0.5, 0.5), { result: "rest", expe
 assert.deepEqual(judgeHit(lessons[4], pads, 5, 0, 0.5).expected, [1, 5]);
 assert.equal(judgeHit(lessons[10], pads, 2, 15.5, 0.5).result, "correct");
 
-const challengeLesson = { beat: ["0", "2", ""], fill: ["0", "26", ""] };
+const challengeLesson = { beat: ["0246", "1357", "01"], fill: ["0246", "1357", "012"] };
 const challenge = createChallenge(challengeLesson);
-const roundHits = [0, 2, 8, 10, 16, 18, 24, 26, 30];
-function recordRound(challenge, round, misses) {
-  const start = round * challengeSteps;
-  for (const step of roundHits.slice(misses)) challenge.record(start + step, 1, true);
-  challenge.record(start + 30, 1, true);
-  return challenge.finish(start + challengeSteps);
+function recordBar(challenge, barIndex, misses = 0) {
+  const hits = getBar(challengeLesson, barIndex).flatMap((steps, sound) =>
+    [...steps].map((step) => [barIndex * 8 + Number(step), pads[sound]]));
+  for (const [step, pad] of hits.slice(misses)) challenge.record(step, pad, true);
 }
-assert.equal(challenge.finish(challengeSteps - 1), undefined);
-assert.deepEqual(recordRound(challenge, 0, 0), { accuracy: 90, passedRounds: 1 });
-assert.deepEqual(recordRound(challenge, 1, 1), { accuracy: 80, passedRounds: 1 });
-for (let round = 2; round <= 3; round++) {
-  assert.deepEqual(recordRound(challenge, round, 0), { accuracy: 90, passedRounds: round });
-}
+
+recordBar(challenge, 0, 1);
+recordBar(challenge, 1);
+assert.equal(challenge.finish(15), undefined);
+assert.deepEqual(challenge.finish(16), { accuracy: 90, passedRounds: 1 });
+assert.equal(challenge.finish(16), undefined);
+
+recordBar(challenge, 2, 2);
+recordBar(challenge, 3);
+assert.deepEqual(challenge.finish(32), { accuracy: 80, passedRounds: 1 });
+recordBar(challenge, 4);
+recordBar(challenge, 5);
+challenge.record(40, 1, true);
+assert.deepEqual(challenge.finish(48), { accuracy: 90, passedRounds: 2 });
+recordBar(challenge, 6);
+recordBar(challenge, 7, 1);
+assert.deepEqual(challenge.finish(64), { accuracy: 90, passedRounds: 3 });
 assert.equal(challenge.finish(8 * challengeSteps), undefined);
 
 const resumedChallenge = createChallenge(challengeLesson, 2);
 assert.deepEqual(resumedChallenge.finish(challengeSteps), { accuracy: 0, passedRounds: 2 });
-assert.deepEqual(recordRound(resumedChallenge, 1, 0), { accuracy: 90, passedRounds: 3 });
+recordBar(resumedChallenge, 2);
+recordBar(resumedChallenge, 3);
+assert.deepEqual(resumedChallenge.finish(32), { accuracy: 100, passedRounds: 3 });
 
 assert.equal(lessons.length, weeks.length * 3);
 for (const lesson of lessons) {

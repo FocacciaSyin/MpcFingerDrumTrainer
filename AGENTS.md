@@ -4,4 +4,5 @@
 - 私有連線、帳號、主機與裝置識別資訊、個人絕對路徑留在版本庫外；程式、文件、測試、截圖及發布產物使用範例值。
 - **開發與驗收**：改課程、跟打、MIDI、音色、文案或 M 版介面時，查[程式入口與驗收](references/development.md)。
 - **MPC 面板**：定位按鍵、旋鈕、組合鍵或教學亮燈時，載入 [`mpc-panel-lookup`](.opencode/skills/mpc-panel-lookup/SKILL.md)。
-- **提交與發布**：寫提交訊息、定版號、部署或維護公開更新頁時，查[發布規範](references/release.md)。
+- **提交與發布**：寫提交訊息、定版號或部署時，查[發布規範](references/release.md)。
+- **更新紀錄**：用「頁面 → 功能摘要 → 細節子項目」整理；合併重複敘述，保留影響範圍、操作差異與進度細節。格式見[發布規範](references/release.md#更新紀錄)。

@@ -55,35 +55,41 @@ export function getBar(lesson, barIndex) {
   return lesson.fill && barIndex % 4 === 3 ? lesson.fill : lesson.beat;
 }
 
-export const challengeSteps = 32;
+export const challengeBars = 2;
+export const challengeSteps = challengeBars * counts.length;
 export const challengeTarget = 3;
 export const challengeAccuracy = 90;
 
 export function createChallenge(lesson, initialPassedRounds = 0) {
-  const expected = lesson.beat.reduce((count, hits) => count + hits.length, 0) * 3
-    + getBar(lesson, 3).reduce((count, hits) => count + hits.length, 0);
-  const rounds = new Map();
+  const bars = new Map();
   let nextRound = 0;
   let passedRounds = initialPassedRounds;
 
   return {
     record(position, pad, correct) {
-      const roundIndex = Math.floor(position / challengeSteps);
-      if (roundIndex < nextRound) return;
-      const round = rounds.get(roundIndex) ?? { hits: new Set(), extras: 0 };
+      const barIndex = Math.floor(position / counts.length);
+      if (barIndex < nextRound * challengeBars) return;
+      const bar = bars.get(barIndex) ?? { hits: new Set(), extras: 0 };
       const key = `${position}:${pad}`;
-      if (correct && !round.hits.has(key)) round.hits.add(key);
-      else round.extras++;
-      rounds.set(roundIndex, round);
+      if (correct && !bar.hits.has(key)) bar.hits.add(key);
+      else bar.extras++;
+      bars.set(barIndex, bar);
     },
     finish(position) {
       if (position < (nextRound + 1) * challengeSteps || passedRounds >= challengeTarget) return;
       let accuracy;
       while (position >= (nextRound + 1) * challengeSteps && passedRounds < challengeTarget) {
-        const round = rounds.get(nextRound);
-        accuracy = Math.floor(100 * (round?.hits.size ?? 0) / (expected + (round?.extras ?? 0)));
+        const firstBar = nextRound * challengeBars;
+        accuracy = 100;
+        for (let barIndex = firstBar; barIndex < firstBar + challengeBars; barIndex++) {
+          const bar = bars.get(barIndex);
+          const expected = getBar(lesson, barIndex).reduce((count, hits) => count + hits.length, 0);
+          const barAccuracy = Math.floor(100 * (bar?.hits.size ?? 0) / (expected + (bar?.extras ?? 0)));
+          accuracy = Math.min(accuracy, barAccuracy);
+          bars.delete(barIndex);
+        }
         if (accuracy >= challengeAccuracy) passedRounds++;
-        rounds.delete(nextRound++);
+        nextRound++;
       }
       return { accuracy, passedRounds };
     },

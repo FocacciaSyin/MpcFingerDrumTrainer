@@ -52,7 +52,14 @@ function renderChangelog() {
 
     const groups = new Map();
     let firstFeature;
+    let currentChange;
     for (const line of lines.filter((line) => line.trim())) {
+      const detail = /^  - (\S.*)$/.exec(line);
+      if (detail) {
+        if (!currentChange) throw new Error(`${changelogSource} 的 ${version} 子項目須接在更新項目下方。`);
+        currentChange.details.push(detail[1]);
+        continue;
+      }
       const change = /^- ([^｜]+)｜([^：]+)：(.+)$/.exec(line);
       if (!change || !changelogPages.has(change[1])) {
         throw new Error(`${changelogSource} 的 ${version} 須使用「- 頁面｜功能：變更說明」及已知頁面名稱。`);
@@ -60,14 +67,20 @@ function renderChangelog() {
       const [, page, feature, description] = change;
       firstFeature ??= feature;
       if (!groups.has(page)) groups.set(page, []);
-      groups.get(page).push(`<li><strong>${escapeText(feature)}：</strong>${escapeText(description)}</li>`);
+      currentChange = { feature, description, details: [] };
+      groups.get(page).push(currentChange);
     }
     if (!groups.size) throw new Error(`${changelogSource} 的 ${version} 至少需要一項更新。`);
 
     const pageGroups = [...groups].map(([page, items]) => {
       const href = changelogPages.get(page);
       const title = href ? `<a href="${href}">${page}</a>` : page;
-      return `<div class="changelog-group"><h3>${title}</h3><ul role="list">${items.join("\n")}</ul></div>`;
+      const changes = items.map(({ feature, description, details }) => {
+        const subitems = details.map((detail) => `<li>${escapeText(detail)}</li>`).join("\n");
+        const detailList = subitems ? `<ul class="changelog-details">${subitems}</ul>` : "";
+        return `<li><strong>${escapeText(feature)}：</strong>${escapeText(description)}${detailList}</li>`;
+      });
+      return `<div class="changelog-group"><h3>${title}</h3><ul role="list">${changes.join("\n")}</ul></div>`;
     }).join("\n");
     const seriesName = date ? `${version.slice(1, version.lastIndexOf("."))}.x` : "";
     if (!series.has(seriesName)) series.set(seriesName, []);

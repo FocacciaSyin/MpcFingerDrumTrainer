@@ -1,7 +1,7 @@
-import { counts, getBar } from "./lessons.js";
+import { challengeBars, counts, getBar } from "./lessons.js";
 import { setCopy, t } from "./i18n.js";
 
-export const barsPerPage = 2;
+export const barsPerPage = challengeBars;
 const statusSymbols = { correct: "✓", pending: "–", wrong: "×" };
 
 function statusChip(number, state) {

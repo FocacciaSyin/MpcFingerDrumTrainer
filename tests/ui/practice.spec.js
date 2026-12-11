@@ -33,6 +33,32 @@ test("兩小節跟打：同拍命中與錯打、停止保留、重播清空", as
   await stop.click();
 });
 
+test("兩小節都達標就亮燈，重新開頁後保留", async ({ page }, testInfo) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "全螢幕練習", exact: true }).click();
+  const lights = page.locator("#challenge-progress .light.on");
+  await expect(lights).toHaveCount(0);
+  await page.getByRole("button", { name: "▶ PLAY", exact: true }).click();
+
+  await page.waitForFunction(() => {
+    const feedback = document.querySelector("#hit-feedback");
+    if (feedback.querySelectorAll(".correct").length === 8) return true;
+    const pending = feedback.querySelector(".current .chip.pending");
+    if (pending) {
+      const pad = Number.parseInt(pending.textContent, 10);
+      document.querySelector(`button.pad.hit[data-pad="${pad}"]`)?.click();
+    }
+    return false;
+  }, undefined, { timeout: 15000 });
+  // 兩小節的八下都已命中；等這組小節走完才計入一顆燈。
+  await expect(lights).toHaveCount(0);
+  await expect(lights).toHaveCount(1, { timeout: 3000 });
+  await page.screenshot({ path: testInfo.outputPath("two-bar-challenge.png") });
+  await page.getByRole("button", { name: "■ STOP", exact: true }).click();
+  await page.reload();
+  await expect(lights).toHaveCount(1);
+});
+
 test("跟打課可獨立換鼓組：Pad 和示範同步，切回恢復原音色", async ({ page }, testInfo) => {
   await page.addInitScript(() => {
     window.playedRates = [];
