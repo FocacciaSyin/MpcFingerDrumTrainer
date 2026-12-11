@@ -122,6 +122,20 @@ export default defineConfig({
         return html.replace(changelogPlaceholder, renderChangelog);
       }
     },
+  }, {
+    name: "cloudflare-web-analytics",
+    apply: "build",
+    transformIndexHtml() {
+      return [{
+        tag: "script",
+        attrs: {
+          type: "module",
+          src: "https://static.cloudflareinsights.com/beacon.min.js",
+          "data-cf-beacon": JSON.stringify({ token: "142865d9b7e742c480354cc848a526d9" }),
+        },
+        injectTo: "body",
+      }];
+    },
   }],
   // 本機預覽會經 Tailscale 轉送到 127.0.0.1；主機名稱檢查只適用開發伺服器，這裡放行。
   preview: { allowedHosts: true },
