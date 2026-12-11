@@ -1,4 +1,5 @@
-import { challengeAccuracy, challengeTarget, createChallenge, sounds, padNumbers, lessons, counts, getBar, judgeHit } from "./lessons.js";
+import { challengeAccuracy, challengeTarget, createChallenge, sounds, padNumbers, lessons, getBar, judgeHit } from "./lessons.js";
+import { BarFeedback, barsPerPage } from "./practice-bar-feedback.js";
 import { flashPad, setupMidi } from "./midi.js";
 import { mountPractice } from "./practice.jsx";
 import { setupDiagnostics } from "./diagnostics.js";
@@ -40,7 +41,6 @@ const tempo = byId("tempo");
 const play = byId("play");
 const stop = byId("stop");
 const hitFeedback = byId("hit-feedback");
-const barsPerPage = 2;
 const previousLesson = byId("previous-lesson");
 const nextLesson = byId("next-lesson");
 const courseDialog = byId("practice-course-dialog");
@@ -189,7 +189,7 @@ function updatePadMapping() {
   renderPads();
   if (run) {
     showPadCues(run, run.cuePosition);
-    renderBars(run);
+    run.feedback.render(run.visibleStep, padMap);
   }
   save();
 }
@@ -320,7 +320,7 @@ function startRun(focusStop) {
     lesson: lessons[current], output, clickOutput, start: audio.currentTime + 0.06,
     duration: 30 / tempo.valueAsNumber, next: 0, visibleStep: -1, cuePosition: -1,
     challenge: createChallenge(lessons[current], challengeRounds[current]),
-    bars: new Map(),
+    feedback: new BarFeedback(hitFeedback, lessons[current]),
   };
   // 每個拍點只亮前半拍或 150 ms，連打同一顆 Pad 時也能分辨。
   const cueDuration = Math.min(state.duration / 2, 0.15);
@@ -331,7 +331,7 @@ function startRun(focusStop) {
     startAudioMs: Math.round(state.start * 1000), padMap: [...padMap], stepDisplay: !pauseStepDisplay,
     debug: debugFlags.join(","),
   }, true);
-  renderBars(state);
+  state.feedback.render(state.visibleStep, padMap);
   for (const control of [play, tempo, byId("slower"), byId("faster")]) control.disabled = true;
   stop.disabled = false;
   if (focusStop) stop.focus();
@@ -391,7 +391,7 @@ function startRun(focusStop) {
         }
       }
       state.visibleStep = position;
-      if (position >= 8) renderBars(state);
+      if (position >= 8) state.feedback.render(position, padMap);
       showStep(state, position);
       diagnostics.record("playback-step", { runId: state.id, position, audioMs: Math.round(audioTime * 1000) });
     }
@@ -417,90 +417,8 @@ function showHitFeedback(pad, timeStamp, source) {
     run.challenge.record(position, pad, hit.result === "correct");
   }
   if (hit.result === "rest") return;
-  const barIndex = Math.floor(position / 8);
-  if (!run.bars.has(barIndex)) {
-    run.bars.set(barIndex, counts.map(() => ({ correct: new Set(), wrong: new Set(), note: null })));
-  }
-  const entry = run.bars.get(barIndex)[position % 8];
-  if (hit.result === "correct") entry.correct.add(pad);
-  if (hit.result === "wrong-pad") entry.wrong.add(pad);
-  entry.note = hit.result === "early" || hit.result === "late" ? hit : null;
-  renderBars(run);
-}
-
-const statusSymbols = { correct: "✓", pending: "–", wrong: "×" };
-
-function statusChip(number, state) {
-  const chip = document.createElement("span");
-  chip.className = `chip ${state}`;
-  chip.textContent = `${String(number).padStart(2, "0")} ${statusSymbols[state]}`;
-  return chip;
-}
-
-function renderBars(state) {
-  const position = state.visibleStep - 8;
-  const activeBar = Math.floor(position / 8);
-  const activeStep = position % 8;
-  const firstBar = Math.floor(Math.max(0, activeBar) / barsPerPage) * barsPerPage;
-  // 依播放位置換兩小節；提早打到下一組的結果先保留，等換頁再顯示。
-  for (const barIndex of state.bars.keys()) {
-    if (barIndex < firstBar) state.bars.delete(barIndex);
-  }
-  const grid = document.createElement("div");
-  grid.className = "bars";
-  let activeFeedback;
-  for (let barIndex = firstBar; barIndex < firstBar + barsPerPage; barIndex++) {
-    const rowNumber = barIndex - firstBar + 1;
-    const pattern = getBar(state.lesson, barIndex);
-    const bar = state.bars.get(barIndex);
-    const row = document.createElement("div");
-    row.className = "bar";
-    const label = document.createElement("span");
-    label.className = "bar-label";
-    setCopy(label, pattern === state.lesson.fill ? "fillBar" : "bar", { number: rowNumber });
-    row.append(label);
-    for (let step = 0; step < 8; step++) {
-      const cell = document.createElement("div");
-      cell.className = "step";
-      const head = document.createElement("span");
-      head.className = "step-head";
-      head.textContent = counts[step];
-      cell.append(head);
-      const expected = padMap.filter((_, index) => pattern[index].includes(step));
-      const entry = bar?.[step];
-      if (barIndex === activeBar && step === activeStep) {
-        cell.classList.add("current");
-        activeFeedback = () => ({
-          bar: rowNumber, step: step + 1,
-          status: expected.map((number) => {
-            const status = entry?.correct.has(number) ? "correct" : "pending";
-            return `Pad ${String(number).padStart(2, "0")} ${t(status)}`;
-          }).join(t("listSeparator")) || t("rest"),
-        });
-      }
-      if (!expected.length) {
-        const rest = document.createElement("span");
-        rest.className = "step-rest";
-        rest.textContent = "·";
-        cell.append(rest);
-      }
-      for (const number of expected) {
-        cell.append(statusChip(number, entry?.correct.has(number) ? "correct" : "pending"));
-      }
-      for (const number of entry?.wrong ?? []) cell.append(statusChip(number, "wrong"));
-      if (entry?.note) {
-        const note = document.createElement("span");
-        note.className = "chip-note";
-        setCopy(note, entry.note.result, { ms: Math.abs(entry.note.offsetMs) });
-        cell.append(note);
-      }
-      row.append(cell);
-    }
-    grid.append(row);
-  }
-  delete hitFeedback.dataset.copy;
-  hitFeedback.replaceChildren(grid);
-  setCopy(hitFeedback, activeFeedback ? "activeStep" : "hitFeedback", activeFeedback, "copyLabel");
+  run.feedback.recordHit(position, pad, hit);
+  run.feedback.render(run.visibleStep, padMap);
 }
 
 function stopRun() {
@@ -512,8 +430,7 @@ function stopRun() {
     run.output.disconnect();
     showPadCues(run, -1);
     showStep(run, -1);
-    hitFeedback.querySelector(".current")?.classList.remove("current");
-    setCopy(hitFeedback, "hitFeedback", undefined, "copyLabel");
+    run.feedback.stop();
     run = undefined;
     if (!completed.has(current)) {
       renderChallenge();

@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { refreshCopy, t } from "./i18n.js";
 import { createSimulatorAudio } from "./learn-simulator-audio.js";
+import { SequenceEditor } from "./sequence-editor.jsx";
 import { createSequencePlayer, sequenceBpm, sequenceNames, sequencePatterns } from "./learn-sequences.js";
 import { soundLibrary, tutorialFolders, tutorialPads } from "./audio/sound-library.js";
 
@@ -46,7 +47,6 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   const [seqMode, setSeqMode] = useState(startInSequence);
   const seqModeRef = useRef(seqMode);
   const [position, setPosition] = useState({ active: startPad ?? 1, queued: null, step: 0 });
-  const [practicePad, setPracticePad] = useState(2);
   const [draft, setDraft] = useState(sequencePatterns);
   const [volume, setVolume] = useState(35);
   const [padVolumes, setPadVolumes] = useState({});
@@ -266,13 +266,9 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
     if (previous === 2 && active === 1) report.current("switchMain");
   }
 
-  function toggleHit(index, drum) {
-    const current = patterns.current[practicePad - 1];
-    const hits = current[index];
-    const nextHits = hits.includes(drum) ? hits.filter((hit) => hit !== drum) : [...hits, drum];
-    const changed = current.map((cell, cellIndex) => cellIndex === index ? nextHits : cell);
-    patterns.current = patterns.current.map((pattern, patternIndex) => patternIndex === practicePad - 1 ? changed : pattern);
-    edited.current.add(practicePad);
+  function updatePattern(pad, changed) {
+    patterns.current = patterns.current.map((pattern, index) => index === pad - 1 ? changed : pattern);
+    edited.current.add(pad);
     setDraft(patterns.current);
   }
 
@@ -552,32 +548,8 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
         </p>}
         <a className="learn-jump" href="#learn-instruction">{t("seeInstruction")}</a>
       </div>
-      {practice && <section id="sequence-practice" className="sequence-practice" aria-label={t("sequencePractice")}>
-        <h3>{t("sequencePractice")}</h3>
-        <p>{t("sequencePracticeHint")}</p>
-        <label>{t("sequenceEditPad")}{" "}
-          <select value={practicePad} onChange={(event) => setPracticePad(Number(event.target.value))}>
-            {sequenceNames.slice(1).map((name, index) => <option key={name} value={index + 2}>PAD {index + 2} · {t(name)}</option>)}
-          </select>
-        </label>
-        <table>
-          <thead><tr><th scope="col">{t("sequenceDrum")}</th>
-            {["1", "1&", "2", "2&", "3", "3&", "4", "4&"].map((beat, index) => (
-              <th key={beat} scope="col" data-beat-current={playing && position.active === practicePad && position.step === index}>{beat}</th>
-            ))}
-          </tr></thead>
-          <tbody>{["sequenceKick", "sequenceSnare", "sequenceHat"].map((drum, index) => (
-            <tr key={drum}><th scope="row">{t(drum)}</th>
-              {draft[practicePad - 1].map((hits, cell) => <td key={cell}>
-                <button type="button" aria-label={`${t(drum)} ${Math.floor(cell / 2) + 1}${cell % 2 ? "&" : ""}`}
-                  aria-pressed={hits.includes(index + 1)} onClick={() => toggleHit(cell, index + 1)}>
-                  {hits.includes(index + 1) ? "●" : "·"}
-                </button>
-              </td>)}
-            </tr>
-          ))}</tbody>
-        </table>
-      </section>}
+      {sequenceLesson && <SequenceEditor visible={practice} patterns={draft} playing={playing}
+        position={position} onChange={updatePattern} />}
     </div>
   );
 }
