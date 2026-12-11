@@ -37,6 +37,8 @@
 
 使用 Node.js 22.12 以上，執行 `npm ci`、`npm run dev`，再開啟 [本機練習站](http://127.0.0.1:5278/)。
 
+**重跑畫面驗收（Playwright）：**安裝專案依賴後，首次執行 `npx playwright install chromium`。執行 `npm run test:ui` 會自動啟停測試站，以 412 × 680 驗證跟打判定與教學改譜。想看操作步驟或點選重跑，用 `npm run test:ui -- --ui`；只驗一項用 `npm run test:ui -- practice` 或 `npm run test:ui -- sequence`。截圖及失敗時的操作紀錄在 `test-results/`。
+
 新增、替換或指定預設音色：[音色庫使用方式](wwwroot/audio/samples/README.md)。
 
 </details>

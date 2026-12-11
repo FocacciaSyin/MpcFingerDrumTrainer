@@ -39,6 +39,8 @@ Open the hands-on guide and start with **chapter 01** to play the demo and try t
 
 Use Node.js 22.12 or later. Run `npm ci` and `npm run dev`, then open the [local trainer](http://127.0.0.1:5278/).
 
+**Repeat UI checks (Playwright):** After installing project dependencies, run `npx playwright install chromium` once. `npm run test:ui` starts and stops a local test site and checks pad feedback and sequence editing at 412 × 680. Use `npm run test:ui -- --ui` to inspect steps and rerun cases, or run just `npm run test:ui -- practice` or `npm run test:ui -- sequence`. Screenshots and failure traces are saved in `test-results/`.
+
 [Sound library: add, replace or assign samples (Traditional Chinese)](wwwroot/audio/samples/README.md)
 
 </details>
