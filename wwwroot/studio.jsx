@@ -204,13 +204,16 @@ function Studio({ bridge, stopRun, getAudio, midi, english }) {
   function stop() {
     session.cancel?.();
     session.cancel = null;
+    clearInterval(session.audioTimer);
+    session.audioTimer = null;
+    if (session.syncAudio) session.audio.removeEventListener("statechange", session.syncAudio);
+    session.syncAudio = null;
     session.playId = (session.playId ?? 0) + 1;
     session.cue = (session.cue ?? 0) + 1;
     closeOutputs();
     session.practice = null;
     session.scoreKey = null;
     session.windows = null;
-    session.nextBeat = 0;
     session.beginAudio = null;
     modeRef.current = "";
     setCue("");
@@ -240,6 +243,7 @@ function Studio({ bridge, stopRun, getAudio, midi, english }) {
     notify("");
     const timer = setTimeout(stop, maxTime);
     session.cancel = () => clearTimeout(timer);
+    startSoundClock(start, tempo);
   }
 
   function cueSound(event, at) {
@@ -299,7 +303,6 @@ function Studio({ bridge, stopRun, getAudio, midi, english }) {
     const schedule = timeline(sequence, loop);
     const display = timeline(sequence, loop);
     session.startPerf = startPerf;
-    session.nextBeat = 0;
     if (loop) {
       const judge = loopJudge(sequence);
       session.practice = (elapsed, note) => {
@@ -361,11 +364,17 @@ function Studio({ bridge, stopRun, getAudio, midi, english }) {
     session.frame = requestAnimationFrame(frame);
     session.cancel = () => {
       cancelAnimationFrame(session.frame);
-      clearInterval(session.audioTimer);
-      session.audio?.removeEventListener("statechange", syncAudio);
       session.frame = null;
-      session.audioTimer = null;
     };
+    startSoundClock(startPerf, sequence.bpm, schedule, loop);
+  }
+
+  // 錄製只排節拍，跟打另排示範；回聽只播原始事件。
+  function startSoundClock(startPerf, bpm, schedule, loop = false) {
+    const request = session.playId;
+    const recording = !schedule;
+    let nextBeat = 0;
+    const wantsSound = () => soundNow.current.click || (loop && soundNow.current.demo);
     // 同一次連續播放共用時間基準，避免排程批次間的時鐘抖動改變連打間隔。
     let audioOffset;
     const syncAudio = () => {
@@ -377,7 +386,8 @@ function Studio({ bridge, stopRun, getAudio, midi, english }) {
       }
     };
     const beginAudio = () => {
-      if (session.audioTimer) return;
+      if (session.audioTimer || request !== session.playId || !dialog.current?.open) return;
+      session.syncAudio = syncAudio;
       session.audio.addEventListener("statechange", syncAudio);
       syncAudio();
       const tick = () => {
@@ -385,13 +395,13 @@ function Studio({ bridge, stopRun, getAudio, midi, english }) {
         const now = performance.now();
         const horizon = now + 90;
         const audioAt = at => Math.max(session.audio.currentTime, audioOffset + at / 1000);
-        if (loop) {
+        if (loop || recording) {
           // 節拍器跨輪續算，和判定、示範聲各自走獨立輸出。
-          const beatMs = 60000 / sequence.bpm;
-          const passed = Math.floor((now - startPerf) / beatMs) + 1;
-          if (passed > session.nextBeat) session.nextBeat = passed;
-          while (startPerf + session.nextBeat * beatMs <= horizon) {
-            const index = session.nextBeat++;
+          const beatMs = 60000 / bpm;
+          const passed = Math.ceil((now - startPerf - 20) / beatMs);
+          nextBeat = Math.max(nextBeat, passed);
+          while (startPerf + nextBeat * beatMs <= horizon) {
+            const index = nextBeat++;
             const at = startPerf + index * beatMs;
             if (at >= now - 20 && soundNow.current.click) {
               session.sounds.play(index % 4 === 0 ? "accent-click" : "click", audioAt(at), outputFor("click"));
@@ -400,7 +410,7 @@ function Studio({ bridge, stopRun, getAudio, midi, english }) {
         }
         // 異常密集的檔案不應一次建立數萬個音訊節點。
         let voices = 0;
-        schedule(horizon - startPerf, (event, ms) => {
+        schedule?.(horizon - startPerf, (event, ms) => {
           if (loop && !soundNow.current.demo) return;
           const at = startPerf + ms;
           if (at < now - 20 || voices++ >= 256) return;
@@ -411,13 +421,13 @@ function Studio({ bridge, stopRun, getAudio, midi, english }) {
       tick();
     };
     session.beginAudio = beginAudio;
-    if (loop) {
-      if (!soundNow.current.click && !soundNow.current.demo) return;
+    if (loop || recording) {
+      if (!wantsSound()) return;
       ensureAudio().then(() => {
         if (request === session.playId && dialog.current?.open) beginAudio();
       }).catch(() => {
-        if (request === session.playId && (soundNow.current.click || soundNow.current.demo)) {
-          notify(text("音訊無法啟動；仍可靜音跟打。", "Audio failed; you can still practice silently."));
+        if (request === session.playId && wantsSound()) {
+          notify(recording ? audioFailed : text("音訊無法啟動；仍可靜音跟打。", "Audio failed; you can still practice silently."));
         }
       });
     } else beginAudio();
@@ -485,9 +495,9 @@ function Studio({ bridge, stopRun, getAudio, midi, english }) {
       if (key === "monitor") session.cue = (session.cue ?? 0) + 1;
     }
     if (on && key !== "monitor") {
-      // 靜音跟打途中才開聲音時，等輸出可用再從目前位置接上排程。
+      // 錄製或跟打途中才開聲音時，從目前拍點接上。
       ensureAudio().then(() => {
-        if (modeRef.current === "practice" && session.beginAudio && !session.audioTimer) session.beginAudio();
+        if (modeRef.current === "practice" || (session.recording && key === "click")) session.beginAudio?.();
       }).catch(() => notify(audioFailed));
     }
     if (key === "monitor" && on) ensureAudio().catch(() => notify(audioFailed));

@@ -70,6 +70,41 @@ async function importTake(studio, take, name = "audio.json") {
   });
 }
 
+test("自由打擊錄製時節拍器按 BPM 發聲，切換及停錄不留下節拍", async ({ page }, info) => {
+  await prepare(page);
+  const studio = await openStudio(page);
+  await studio.getByLabel("BPM").fill("120");
+  const click = studio.getByLabel("節拍器");
+  const ticks = () => page.evaluate(() => window.cues.map(cue => cue.at));
+  await click.check();
+  await studio.getByRole("button", { name: /錄製/ }).click();
+  await studio.locator('[data-note="36"]').click();
+  await expect.poll(async () => (await ticks()).length, { timeout: 2500 }).toBeGreaterThanOrEqual(2);
+  const [first, second] = await ticks();
+  expect(second - first).toBeCloseTo(0.5, 1);
+  await page.screenshot({ path: info.outputPath("record-click.png") });
+  await click.uncheck();
+  const muted = await ticks();
+  await page.waitForTimeout(600);
+  expect(await ticks()).toEqual(muted);
+  await click.check();
+  await expect.poll(async () => (await ticks()).length).toBeGreaterThan(muted.length);
+  await studio.getByRole("button", { name: /停止/ }).click();
+  const stopped = await ticks();
+  await page.waitForTimeout(600);
+  expect(await ticks()).toEqual(stopped);
+  await expect(studio.getByRole("status")).toContainText("1 Hits");
+});
+
+test("靜音開始錄製後才開節拍器也能聽到拍點", async ({ page }) => {
+  await prepare(page);
+  const studio = await openStudio(page);
+  await studio.getByRole("button", { name: /錄製/ }).click();
+  await studio.getByLabel("節拍器").check();
+  await expect.poll(() => page.evaluate(() => window.cues.length)).toBeGreaterThan(0);
+  await studio.getByRole("button", { name: /停止/ }).click();
+});
+
 test("音訊失敗仍可靜音跟打", async ({ page }, info) => {
   await prepare(page, { failAudio: true });
   const studio = await openStudio(page);

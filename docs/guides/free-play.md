@@ -13,7 +13,7 @@
 - 節拍器、網頁敲擊聲與示範聲分開控制，初次開啟全部關閉。跟打只依時間與 Bank／Pad 位置判定，不分左右手、不因力度改變結果。
 - 網頁敲擊聲是統一示意聲，不代表實機音色；實機音色需自行在 MPC 上保存。
 - 「回聽」播原始演奏，使用固定示意聲並依原始間隔與力度發聲；停止時立即斷開已排程聲音。
-- 跟打時節拍器依練習速度跨輪播放；示範聲只提示跟打版本的拍點，不寫入原演奏。音訊無法啟動時仍可靜音跟打與讀譜。
+- 開啟節拍器後，按「錄製」會依上方 BPM 打拍，錄製中也能隨時開關。跟打時依練習速度跨輪播放。節拍與示範聲不寫入原演奏；音訊無法啟動時仍可錄製與跟打。
 
 ## 練習設定與檔案｜Practice settings and files
 
@@ -40,7 +40,7 @@
 - Click, web hit sound and demo are independent and start off. Practice judges only time and Bank/pad position; it does not infer hands and does not score velocity.
 - The web hit sound is one fixed cue, not the hardware sound. Save MPC sounds on the device itself.
 - **Replay** plays the original performance with a fixed cue at the original intervals and velocities. Stopping mutes already scheduled sounds immediately.
-- During practice the metronome continues across loop rounds. Demo only marks practice targets and never enters the original take. If audio cannot start, practice and reading still work silently.
+- Enable Click and press **Record** to hear the selected BPM. You can toggle it during recording. During practice it follows the practice tempo across loops. Click and Demo never enter the take. Recording and practice still work without audio.
 
 ## Practice settings and files
 
