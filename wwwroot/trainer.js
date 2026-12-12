@@ -4,10 +4,11 @@ import { mountStudio } from "./studio.jsx";
 import { BarFeedback, barsPerPage } from "./practice-bar-feedback.js";
 import { flashPad, setupMidi } from "./midi.js";
 import { mountPractice } from "./practice.jsx";
+import { lessonScore } from "./beat-score.js";
 import { setupDiagnostics } from "./diagnostics.js";
 import { loadSoundBank } from "./audio/sound-bank.js";
 import { metronomeKit, practiceKits } from "./audio/sound-library.js";
-import { setCopy, t } from "./i18n.js";
+import { onLanguageChange, setCopy, t } from "./i18n.js";
 
 const view = mountPractice();
 const byId = (id) => document.getElementById(id);
@@ -103,7 +104,13 @@ function renderProgress(accuracy) {
   }));
   const next = lessons[current + 1];
   challengeNext.hidden = !passed || total === lessons.length || !next;
-  if (next) setCopy(challengeNext, "challengeNext", () => ({ title: t(next.title) }));
+  if (next) {
+    const values = () => ({ title: t(next.title) });
+    // 專注模式顯示短標籤，完整課名留在無障礙名稱。
+    setCopy(challengeNext.querySelector(".next-full"), "challengeNext", values);
+    setCopy(challengeNext.querySelector(".next-short"), "challengeNextShort");
+    setCopy(challengeNext, "challengeNext", values, "copyLabel");
+  }
   for (const [index, button] of [...byId("weeks").querySelectorAll("button")].entries()) {
     button.setAttribute("aria-current", String(index === current));
     setCopy(button.lastElementChild, completed.has(index) ? "complete" : "empty");
@@ -135,8 +142,11 @@ function selectLesson(index) {
   setCopy(hitFeedback, "hitWaiting");
   setCopy(hitFeedback, "hitFeedback", undefined, "copyLabel");
   setCopy(byId("instruction"), lesson.tip);
+  setCopy(byId("practice-guide-tip"), lesson.tip);
+  byId("practice-guide-fill").hidden = !lesson.fill;
   tempo.value = lesson.bpm;
   view.renderNotation(lesson);
+  renderScore(-1);
   renderProgress();
 }
 
@@ -190,6 +200,7 @@ function syncPadMapping() {
 function updatePadMapping() {
   syncPadMapping();
   renderPads();
+  renderScore(run ? run.visibleStep : -1);
   if (run) {
     showPadCues(run, run.cuePosition);
     run.feedback.render(run.visibleStep, padMap);
@@ -238,22 +249,27 @@ byId("complete").addEventListener("change", (event) => {
   save();
 });
 
+// 共用同一個音訊輸出；跟打與圖鑑試聽都走這裡，不另開播放器。
+async function openAudio() {
+  if (!audio) {
+    audio = new AudioContext();
+    diagnostics.record("audio-context", {
+      state: audio.state, sampleRate: audio.sampleRate,
+      baseLatency: audio.baseLatency, outputLatency: audio.outputLatency,
+    }, true);
+    audio.addEventListener("statechange", () => diagnostics.record("audio-state", {
+      state: audio.state, audioMs: Math.round(audio.currentTime * 1000),
+    }, true));
+    master = audio.createGain();
+    master.gain.value = volume.valueAsNumber / 100;
+    master.connect(audio.destination);
+  }
+  if (audio.state !== "running") await audio.resume();
+}
+
 async function withAudio(lesson, action) {
   try {
-    if (!audio) {
-      audio = new AudioContext();
-      diagnostics.record("audio-context", {
-        state: audio.state, sampleRate: audio.sampleRate,
-        baseLatency: audio.baseLatency, outputLatency: audio.outputLatency,
-      }, true);
-      audio.addEventListener("statechange", () => diagnostics.record("audio-state", {
-        state: audio.state, audioMs: Math.round(audio.currentTime * 1000),
-      }, true));
-      master = audio.createGain();
-      master.gain.value = volume.valueAsNumber / 100;
-      master.connect(audio.destination);
-    }
-    if (audio.state !== "running") await audio.resume();
+    await openAudio();
     const kit = practiceKits[lesson.kit ?? "default"];
     if (!soundBanks.has(kit)) {
       diagnostics.record("audio-sound-bank-start", { sampleRate: audio.sampleRate });
@@ -294,7 +310,19 @@ function showPadCues(state, position) {
   }
 }
 
+// 內建課鼓譜跟著實際播放位置換小節；計數拍沿用第 1 小節，停播回到第 1 小節。
+function renderScore(position) {
+  const lesson = lessons[current];
+  const barIndex = position < 8 ? 0 : Math.floor((position - 8) / 8);
+  const score = lessonScore(lesson, barIndex, padMap, position < 0 ? undefined : position % 8);
+  const bar = barIndex % 4 + 1;
+  const key = position < 0 ? "practiceBar" : position < 8 ? "practiceCountIn"
+    : score.fill ? "practiceFill" : score.preview ? "practicePreview" : "practiceBar";
+  view.renderScore(score, t(key, { bar }));
+}
+
 function showStep(state, position) {
+  renderScore(position);
   if (pauseStepDisplay) return;
   const countIn = position < 8;
   const step = position < 0 ? -1 : position % 8;
@@ -475,6 +503,13 @@ stop.addEventListener("click", () => {
 
 renderPads();
 selectLesson(current);
+view.setStopHandler(stopRun);
+// 圖鑑試聽沿用既有 audio、master；開不起音訊時把拒絕傳回圖鑑，讓它清掉試聽狀態。
+view.setPreviewAudio(async (action) => {
+  await openAudio();
+  action(audio, master);
+});
+onLanguageChange(() => renderScore(run ? run.visibleStep : -1));
 const studio = mountStudio(stopRun, async () => {
   await withAudio(lessons[current], () => {});
   return { audio, master };

@@ -6,7 +6,7 @@
     "dev": "vite --host 127.0.0.1 --port 5278 --strictPort",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 5278 --strictPort",
-    "test": "node --test tests/lessons.test.mjs tests/recording.test.mjs",
+    "test": "node --test tests/lessons.test.mjs tests/recording.test.mjs tests/beat-score.test.mjs",
     "test:ui": "playwright test"
   },
   "dependencies": {

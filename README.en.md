@@ -16,9 +16,13 @@ Count “1 & 2 & 3 & 4 &.” Each `&` falls halfway through the preceding beat. 
 
 ![Practice page with a 4×4 pad grid, lesson selector, and hit feedback](docs/media/screenshots/mpc-trainer.png)
 
-On your phone, open **Full-screen practice**. Use the lesson picker to switch lessons and **Settings** to toggle the click or demo drums. Stop playback to change the BPM.
+On your phone, open **Full-screen practice**. The score stays near the top and shows eight counts per bar: count, right hand, left hand. A **yellow outline** marks a note added in the fill bar, and a **strike-through** marks one dropped from it. The four-beat count-in uses bar 1. In lessons 11 and 12, bar 3 announces the fill and bar 4 marks its changes. The challenge lights and last-round summary sit just above the score.
 
-<img src="docs/media/screenshots/mpc-two-measures.png" width="360" alt="Full-screen practice on a phone: web Pad 2 is lit and checkmarks show successful hits across two bars">
+The sound row toggles the click and demo drums and opens the **Sound atlas**. Opening the atlas stops practice first, and closing it returns to the same button. Previews share the same audio output and never count toward scoring.
+
+The summary row reports whether the last round passed. **Guide** shows the lesson tip, how to read the score, and the complete two-bar feedback. **Settings** holds the volume, and tempo can change once playback stops.
+
+<img src="docs/media/screenshots/mpc-two-measures.png" width="360" alt="Full-screen practice on a phone: the two-hand score above lit web pads">
 
 ## Follow the highlighted controls
 

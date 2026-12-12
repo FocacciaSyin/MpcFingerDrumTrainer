@@ -1,0 +1,127 @@
+/* D 版專注模式：工具列、挑戰燈與摘要、鼓譜、Pad、音效列、播放列依序固定。 */
+.machine.practice-focus {
+  min-height: 100%;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
+  gap: 6px;
+}
+.practice-focus .practice-toolbar { order: 1; gap: 6px; }
+.practice-focus .challenge { order: 2; }
+.practice-focus .lcd { order: 3; grid-row: auto; padding: 5px 8px; }
+.practice-focus .pad-bank { order: 4; display: flex; flex-direction: column; min-height: 0; }
+.practice-focus .left { order: 5; }
+.practice-focus .right { order: 6; grid-row: auto; }
+.practice-focus #audio-error { order: 7; }
+
+/* 工具列：只留選課與退出，品牌空間讓給上方的燈號與摘要。 */
+.practice-focus .practice-toolbar { justify-content: flex-end; }
+.practice-focus .practice-toolbar .wordmark { display: none; }
+.practice-focus .practice-toolbar button {
+  min-height: 44px; padding: 4px 10px; border: 1px solid #92968e; border-radius: 5px;
+  background: #f5f4ee; color: inherit; font-size: .85rem; font-weight: 700;
+}
+.practice-focus .practice-toolbar #practice-fullscreen { min-height: 44px; color: var(--muted); }
+.practice-focus .practice-toolbar #practice-settings { display: block; min-height: 44px; }
+.practice-focus .practice-toolbar #practice-fullscreen:is(:hover, :active) { color: var(--red); }
+.practice-focus .practice-toolbar #practice-course {
+  min-height: 44px; background: #f5f4ee; color: inherit; border-color: #92968e; font-size: .85rem;
+}
+
+/* 標題列保留課名與說明；小節改由鼓譜標籤顯示。 */
+.practice-focus .lcd-lesson { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.practice-focus .lcd-lesson > div { min-width: 0; }
+.practice-focus .lcd h2 { font-size: .95rem; line-height: 1.3; }
+.practice-focus #playhead, .practice-focus .lcd .steps { display: none; }
+.practice-focus #practice-guide {
+  display: block; min-height: 44px; padding: 4px 10px; border: 1px solid #577168; border-radius: 5px;
+  background: #30474a; color: #c2f8eb; font-size: .8rem; font-weight: 700;
+}
+#practice-guide { display: none; }
+
+/* 深綠 LCD：拍點、右手、左手各八格；列高固定，換譜不推動下方 Pad。 */
+.lcd-score { display: none; }
+.practice-focus .lcd-score { display: block; margin-top: 3px; }
+.practice-focus .lcd-score .beat-score { gap: 2px; padding: 4px; border-width: 3px; }
+.practice-focus .lcd-score .beat-score-details { display: none; }
+.practice-focus .lcd-score .beat-score-row { grid-template-columns: 40px repeat(8, minmax(0, 1fr)); gap: 2px; }
+.practice-focus .lcd-score .beat-score-head { min-height: 15px; font-size: 11px; }
+.practice-focus .lcd-score .beat-score-hand { font-size: 11px; }
+.practice-focus .lcd-score .beat-score-cell { min-height: 24px; font-size: 13px; }
+.practice-focus .lcd-score .is-beats .beat-score-cell { min-height: 16px; }
+
+/* 灰色 4 x 4 Pad 使用剩餘高度；操作面積最小 44 px。 */
+.practice-focus .pads { flex: 1; gap: 6px; grid-template-rows: repeat(4, minmax(44px, 1fr)); }
+.practice-focus .pad { aspect-ratio: auto; height: 100%; min-height: 44px; }
+
+/* 音效列：節拍聲、示範鼓聲與圖鑑入口。 */
+.practice-focus .left { display: flex; align-items: center; gap: 0 10px; grid-row: auto; padding-inline: 2px; }
+.practice-focus .left .modes { flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 0 10px; }
+.practice-focus .left .volume { display: none; }
+#practice-atlas, #practice-guide-atlas {
+  min-height: 44px; padding: 4px 10px; border: 1px solid #92968e; border-radius: 5px;
+  background: #f5f4ee; color: inherit; font-size: .9rem; font-weight: 650;
+}
+
+/* 播放列：速度與播放／停止同列，設定留在右側。 */
+.practice-focus .right { display: flex; align-items: center; gap: 8px; }
+.practice-focus .tempo { flex: 0 1 auto; margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+/* 專注模式寬度有限，速度單位只留給讀屏與設定對話框。 */
+.practice-focus .tempo label {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.practice-focus .tempo input { width: 44px; }
+.practice-focus .transport { flex: 1 1 0; min-width: 0; margin: 0; grid-template-columns: auto minmax(0, 1fr); }
+.practice-focus .transport button { padding-inline: 6px; white-space: nowrap; }
+/* 紅色只屬於當下可用的主操作：停播是 PLAY，播放中是 STOP。 */
+.practice-focus .transport #play { background: #f5f4ee; color: inherit; border-color: #92968e; box-shadow: 0 2px #a8aaa1; }
+.practice-focus .transport #play:not(:disabled),
+.practice-focus .transport #stop:not(:disabled) {
+  background: var(--red); color: #fff; border-color: #822219; box-shadow: 0 2px #76251e;
+}
+
+/* 結果摘要固定在鼓譜上方；完整兩小節判定與過關規則收進說明。 */
+.practice-focus #hit-feedback { font-size: .75rem; line-height: 1.35; }
+/* 摘要列固定在鼓譜上方：第一列三燈與下一課，第二列預留兩行結果；燈數在沒有結果時補位。 */
+.practice-focus .challenge {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: 44px auto;
+  align-items: center; gap: 0 10px; min-height: 0; padding-inline: 2px;
+}
+.practice-focus .challenge h2 { display: none; }
+/* 三燈固定尺寸，不被過長的下一課題名壓扁。 */
+.practice-focus .challenge .lights { grid-column: 1; grid-row: 1; margin: 0; flex: none; }
+.practice-focus .challenge .light { flex: 0 0 13px; min-width: 13px; }
+.practice-focus .challenge #challenge-next { grid-column: 3; grid-row: 1; min-height: 44px; margin: 0; white-space: nowrap; }
+/* 專注模式用短標籤；完整課名保留在 aria-label。 */
+.next-short { display: none; }
+.practice-focus .next-full { display: none; }
+.practice-focus .next-short { display: inline; }
+.practice-focus .challenge #challenge-result,
+.practice-focus .challenge #challenge-result:empty {
+  grid-column: 1 / -1; grid-row: 2; display: block;
+  min-height: 2.7em; font-size: .8rem; line-height: 1.35;
+}
+/* 沒有結果時同一格顯示累積燈數，預留高度不留下空白。 */
+.practice-focus .challenge #challenge-count {
+  grid-column: 1 / -1; grid-row: 2; min-height: 2.7em;
+  position: static; width: auto; height: auto; margin: 0; overflow: visible; clip-path: none;
+  white-space: normal; font-size: .8rem; line-height: 1.35; color: var(--muted);
+}
+.practice-focus .challenge:has(#challenge-result:not(:empty)) #challenge-count { display: none; }
+.practice-guide #hit-feedback { border-top: 0; padding-top: 4px; line-height: 1.5; }
+.practice-guide .challenge-help { display: block; margin-top: 8px; }
+.practice-guide .challenge-help summary { min-height: 44px; line-height: 44px; }
+.practice-guide .challenge-rule { font-size: .92rem; line-height: 1.6; color: var(--muted); }
+
+/* 跟打說明：同一份課文與鼓譜讀法，並可進入音色圖鑑。 */
+.practice-guide p { margin-top: 8px; font-size: .92rem; line-height: 1.6; }
+.practice-guide #practice-guide-atlas { width: 100%; margin-top: 12px; }
+.practice-settings-controls .volume { margin-top: 8px; }
+
+@media (orientation: landscape) and (min-width: 560px) {
+  .machine.practice-focus {
+    grid-template-areas: "toolbar toolbar" "challenge pads" "lcd pads" "left pads" "right pads" "error pads";
+    grid-template-rows: auto auto auto auto auto minmax(0, 1fr);
+  }
+  .practice-focus .left { grid-area: left; }
+  .practice-focus .right { grid-area: right; }
+}

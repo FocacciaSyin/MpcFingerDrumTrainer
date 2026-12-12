@@ -1,9 +1,19 @@
-import React from "react";
+import React, { useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { challengeAccuracy, challengeBars, challengeTarget, counts, lessons, padNumbers, sounds, weeks } from "./lessons.js";
 import { initLanguage, refreshCopy, setCopy, t } from "./i18n.js";
+import { BeatScore } from "./beat-score.jsx";
+import { SoundAtlas } from "./sound-atlas.jsx";
 import "./style.css";
+import "./practice-focus.css";
+
+// trainer.js 提供播放停止與既有音訊輸出，畫面只負責呼叫，不另開播放器。
+let stopPlayback = () => {};
+let previewAudio = () => {};
+function runPreviewAudio(action) {
+  return previewAudio(action);
+}
 
 function LessonDisplay() {
   return (
@@ -16,11 +26,14 @@ function LessonDisplay() {
           </div>
           <button id="practice-course" type="button" aria-haspopup="dialog" aria-controls="practice-course-dialog"
             data-copy="chooseLesson" />
+          <button id="practice-guide" type="button" aria-haspopup="dialog" aria-controls="practice-guide-dialog"
+            data-copy="practiceGuide" />
         </div>
         <p id="playhead" data-copy="ready" />
         <div id="steps" className="steps" data-copy-label="beatCounts">
           {counts.map((count, index) => <span key={index}>{count}</span>)}
         </div>
+        <div id="beat-score" className="lcd-score" />
       </div>
       <div className="lesson-controls" role="group" data-copy-label="lessonNavigation">
         <button id="previous-lesson" type="button" data-copy-label="previousLesson">‹</button>
@@ -60,6 +73,13 @@ function MidiControls() {
 }
 
 function Machine() {
+  const [atlas, setAtlas] = useState(false);
+  // 圖鑑與說明沿用停止流程；關閉後焦點由圖鑑還給開啟按鈕。
+  function openAtlas() {
+    stopPlayback();
+    setAtlas(true);
+  }
+
   return (
     <section className="machine" data-copy-label="machine">
       <div className="practice-toolbar">
@@ -80,6 +100,17 @@ function Machine() {
           <form method="dialog"><button type="submit" data-copy="closePracticeSettings" /></form>
         </div>
       </dialog>
+      <dialog id="practice-guide-dialog" className="practice-settings practice-guide" aria-labelledby="practice-guide-title">
+        <div className="practice-settings-header">
+          <h2 id="practice-guide-title" data-copy="practiceGuideTitle" />
+          <form method="dialog"><button type="submit" data-copy="closePracticeSettings" /></form>
+        </div>
+        <p id="practice-guide-tip" />
+        <p data-copy="practiceGuideScore" />
+        <p id="practice-guide-fill" data-copy="practiceGuideFill" />
+        <p data-copy="practiceGuideSounds" />
+        <button id="practice-guide-atlas" type="button" data-copy="soundAtlas" onClick={openAtlas} />
+      </dialog>
       <div className="faceplate">
         <div className="wordmark">MPC <span>sample</span><small data-copy="trainerMark" /></div>
         <LessonDisplay />
@@ -90,6 +121,7 @@ function Machine() {
           <div className="modes">
             <label><input id="click" type="checkbox" defaultChecked /> <span data-copy="metronome" /></label>
             <label><input id="demo" type="checkbox" /> <span data-copy="demoDrums" /></label>
+            <button id="practice-atlas" type="button" data-copy="soundAtlas" onClick={openAtlas} />
           </div>
           <label className="volume" htmlFor="volume"><span data-copy="volume" />
             <input id="volume" type="range" min="0" max="100" defaultValue="70" />
@@ -128,7 +160,10 @@ function Machine() {
           <p className="challenge-rule" />
         </details>
         <p id="challenge-result" role="status" />
-        <button id="challenge-next" type="button" hidden />
+        <button id="challenge-next" type="button" hidden>
+          <span className="next-full" />
+          <span className="next-short" />
+        </button>
       </div>
       <div id="hit-feedback" role="group" data-copy-label="hitFeedback" />
       <details className="mapping">
@@ -153,6 +188,7 @@ function Machine() {
         <p id="diagnostics-storage-note" role="status" data-copy="diagnosticsStorage" hidden />
         <div className="midi-actions"><button id="export-diagnostics" type="button" data-copy="diagnosticsExport" /></div>
       </details>
+      {atlas && <SoundAtlas withPreviewAudio={runPreviewAudio} onClose={() => setAtlas(false)} />}
     </section>
   );
 }
@@ -293,13 +329,23 @@ export function mountPractice() {
   const fullscreenButton = document.getElementById("practice-fullscreen");
   const settings = document.getElementById("practice-settings-dialog");
   const courseDialog = document.getElementById("practice-course-dialog");
+  const guide = document.getElementById("practice-guide-dialog");
   const courseNav = document.getElementById("weeks");
   const coursePanel = courseNav.parentElement;
   const settingsControls = settings.querySelector(".practice-settings-controls");
   const modes = machine.querySelector(".modes");
-  const tempo = machine.querySelector(".tempo");
   const soundPanel = modes.parentElement;
-  const transportPanel = tempo.parentElement;
+  const toolbar = machine.querySelector(".practice-toolbar");
+  const courseButton = document.getElementById("practice-course");
+  const settingsButton = document.getElementById("practice-settings");
+  const transport = settingsButton.parentElement;
+  const lcdLesson = courseButton.parentElement;
+  const volumeControl = machine.querySelector(".volume");
+  const challenge = machine.querySelector(".challenge");
+  const challengeHelp = machine.querySelector(".challenge-help");
+  const challengeResult = document.getElementById("challenge-result");
+  const hitFeedbackPanel = document.getElementById("hit-feedback");
+  const guideAtlas = document.getElementById("practice-guide-atlas");
   const outsidePractice = document.querySelectorAll(".intro, .course");
   let nativeFullscreen = false;
   let changingFullscreen = false;
@@ -309,14 +355,23 @@ export function mountPractice() {
     if (focused === machine.classList.contains("practice-focus")) return;
     if (focused) exerciseWasOpen = exercise.open;
     if (focused) {
-      settingsControls.append(modes, tempo);
+      // 專注模式只把音量收進設定；節拍、示範與速度留在畫面上。
+      settingsControls.append(volumeControl);
+      toolbar.insertBefore(courseButton, fullscreenButton);
+      toolbar.insertBefore(settingsButton, fullscreenButton);
       courseDialog.append(courseNav);
+      guide.insertBefore(challengeHelp, guideAtlas);
+      guide.insertBefore(hitFeedbackPanel, guideAtlas);
     } else {
       settings.close();
       courseDialog.close();
+      if (guide.open) guide.close();
       coursePanel.append(courseNav);
-      soundPanel.prepend(modes);
-      transportPanel.prepend(tempo);
+      lcdLesson.append(courseButton);
+      transport.append(settingsButton);
+      soundPanel.append(volumeControl);
+      challengeResult.before(challengeHelp);
+      challenge.after(hitFeedbackPanel);
     }
     machine.classList.toggle("practice-focus", focused);
     exercise.open = focused ? false : exerciseWasOpen;
@@ -326,7 +381,10 @@ export function mountPractice() {
     fullscreenButton.focus({ preventScroll: true });
   }
 
-  document.getElementById("practice-settings").addEventListener("click", () => settings.showModal());
+  document.getElementById("practice-settings").addEventListener("click", () => settings.showModal());  document.getElementById("practice-guide").addEventListener("click", () => {
+    stopPlayback();
+    guide.showModal();
+  });
   document.getElementById("practice-course").addEventListener("click", () => {
     courseNav.querySelector('[aria-current="true"]').closest(".week").open = true;
     courseDialog.showModal();
@@ -365,7 +423,9 @@ export function mountPractice() {
     }
   });
   workspace.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !settings.open && !courseDialog.open && !nativeFullscreen && machine.classList.contains("practice-focus")) {
+    // 任何開啟中的對話框（設定、選課、說明、圖鑑、放大層）都先吃掉 Escape。
+    if (event.key === "Escape" && !machine.querySelector("dialog[open]") && !nativeFullscreen &&
+        machine.classList.contains("practice-focus")) {
       setPracticeFocus(false);
     }
   });
@@ -385,6 +445,7 @@ export function mountPractice() {
   const padsRoot = createRoot(pads);
   const notation = document.getElementById("notation");
   const notationRoot = createRoot(notation);
+  const scoreRoot = createRoot(document.getElementById("beat-score"));
   return {
     renderPads(padMap, onPreview) {
       flushSync(() => padsRoot.render(<Pads padMap={padMap} onPreview={onPreview} />));
@@ -392,6 +453,15 @@ export function mountPractice() {
         setCopy(pads.querySelector(`[data-pad="${number}"]`), "padSound",
           () => ({ number, sound: t(sounds[index].id) }), "copyLabel");
       }
+    },
+    renderScore(score, badge) {
+      flushSync(() => scoreRoot.render(<BeatScore score={score} badge={badge} />));
+    },
+    setStopHandler(handler) {
+      stopPlayback = handler;
+    },
+    setPreviewAudio(provider) {
+      previewAudio = provider;
     },
     renderNotation(lesson) {
       flushSync(() => notationRoot.render(

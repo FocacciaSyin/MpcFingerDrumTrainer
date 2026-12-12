@@ -14,11 +14,11 @@
 
 .changelog-series + .changelog-series { margin-top: 12px; }
 .changelog-series > summary {
-  min-height: 44px;
+  min-height: var(--touch);
   padding: 12px 10px;
   border-block-start: 1px solid #b3beb6;
   color: var(--muted);
-  font: 700 .8rem / 1.5 var(--mono);
+  font: 700 var(--text-meta) / var(--line-meta) var(--mono);
 }
 .changelog-series > summary::marker { color: var(--red); }
 .changelog-series[open] > summary { color: #28342d; }
@@ -44,7 +44,7 @@
 .changelog-entry:target { outline: 2px solid var(--release-accent); outline-offset: 2px; }
 .changelog-entry > summary {
   display: block;
-  min-height: 44px;
+  min-height: var(--touch);
   padding: 10px var(--release-padding);
   border-radius: 9px;
   list-style: none;
@@ -58,8 +58,8 @@
   gap: 4px 10px;
   margin: 0;
   color: #28342d;
-  font-size: 1rem;
-  line-height: 1.45;
+  font-size: var(--text-section);
+  line-height: var(--line-section);
 }
 .changelog-entry h2::after {
   content: "";
@@ -86,20 +86,20 @@
   align-items: center;
   gap: 2px 8px;
   color: var(--muted);
-  font: 400 .78rem / 1.5 var(--mono);
+  font: 400 var(--text-meta) / var(--line-meta) var(--mono);
 }
 .changelog-latest { color: #315c46; font-weight: 700; }
 .changelog-group { margin-top: 12px; }
 .changelog-group + .changelog-group { border-block-start: 1px solid var(--line); padding-block-start: 10px; }
-.changelog-group h3 { margin: 0 0 4px; color: #355548; font-size: .92rem; }
+.changelog-group h3 { margin: 0 0 var(--space-1); color: #355548; font-size: var(--text-section); line-height: var(--line-section); }
 .changelog-group h3 a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--touch);
   color: inherit;
   text-underline-offset: .2em;
 }
-.changelog-group > ul { margin: 0; padding: 0; list-style: none; line-height: 1.65; }
+.changelog-group > ul { margin: 0; padding: 0; list-style: none; font-size: var(--text-body); line-height: var(--line-body); }
 .changelog-group > ul > li { position: relative; padding-inline-start: 25px; }
 .changelog-group > ul > li + li { margin-top: 6px; }
 .changelog-details {
@@ -107,7 +107,8 @@
   padding-inline-start: 1.1em;
   list-style: disc;
   color: var(--muted);
-  font-size: .9rem;
+  font-size: var(--text-body);
+  line-height: var(--line-body);
 }
 .changelog-details li::marker { color: var(--release-accent); }
 

@@ -1,28 +1,51 @@
 .studio-open, .studio button:not(.pad), .studio input, .studio select {
   border: 1px solid #959b96; border-radius: 7px; padding: 6px;
-  background: #faf9f4; color: #263447; font-weight: 700; min-height: 38px;
+  background: #faf9f4; color: #263447; font-weight: 700; min-height: var(--touch);
 }
 .studio-open, .studio .studio-actions .rec { color: white; background: var(--red); }
-.studio-open { margin-top: 8px; padding-inline: 16px; }
-.studio { width: min(460px, 98vw); max-width: 98vw; max-height: 98dvh; padding: 12px;
-  background: #edede7; color: #23282c; border: 1px solid #606764; border-radius: 14px; font-size: 14px; }
+/* 入口與錄製是主要操作，其餘檔案與播放鍵維持一般 44 px。 */
+.studio-open, .studio .studio-actions .rec { min-height: var(--touch-main); }
+.studio-open { margin-top: var(--space-2); padding-inline: var(--space-4); }
+.studio { width: min(460px, 98vw); max-width: 98vw; max-height: 98dvh; padding: var(--space-3);
+  background: #edede7; color: #23282c; border: 1px solid #606764; border-radius: 14px; font-size: var(--text-hint);
+  overflow: auto; overscroll-behavior: contain; }
 .studio::backdrop { background: #171f2dcc; }
-.studio header, .studio-actions, .studio-banks, .studio label {
-  display: flex; justify-content: space-between; align-items: center; gap: 4px;
+.studio header, .studio-actions, .studio label {
+  display: flex; justify-content: space-between; align-items: center; gap: var(--space-1);
 }
-.studio h2 { font-size: 18px; }
+/* Bank 每顆至少 44 寬；窄螢幕不足時換行。 */
+.studio-banks {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--touch), 1fr));
+  gap: var(--space-1); margin-block: var(--space-2);
+}
+.studio h2 { font-size: var(--text-section); line-height: var(--line-section); }
 .studio input[type=number] { width: 66px; }
-.studio-screen { background: #182f32; color: #c5f4da; padding: 8px 12px; border-radius: 6px;
-  font: 14px/1.5 var(--mono); margin-block: 8px; overflow-wrap: anywhere; }
-.studio-screen span { float: right; font-size: 12px; }
-.studio-actions, .studio-banks { margin-block: 8px; }
+.studio-screen { background: #182f32; color: #c5f4da; padding: var(--space-2) var(--space-3); border-radius: 6px;
+  font: var(--text-hint)/var(--line-hint) var(--mono); margin-block: var(--space-2); overflow-wrap: anywhere; }
+.studio-screen span { float: right; font-size: var(--text-meta); }
+.studio-actions { margin-block: var(--space-2); }
 .studio-actions button, .studio-banks button { flex: 1; }
 .studio .studio-banks button[aria-pressed=true] { background: #263447; color: white; }
-.studio .pad { --pad-light: #d9e1fc; width: 100%; aspect-ratio: 1.65; min-height: 44px; }
+.studio .pad { --pad-light: #d9e1fc; width: 100%; aspect-ratio: 1.65; min-height: var(--touch); }
 .studio .pad strong { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.studio p { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.studio p { margin-top: var(--space-2); font-size: var(--text-hint); line-height: var(--line-hint); color: var(--muted); }
 .studio-options { margin-block: 6px; }
-.studio-options summary { padding: 8px; background: #dce2da; border-radius: 5px; font-weight: bold; }
+.studio-options summary { padding: 12px var(--space-2); background: #dce2da; border-radius: 5px; font-weight: bold; }
 .studio-options fieldset { border: 0; padding: 6px; display: grid; gap: 6px; }
 .studio-options input { min-width: 0; max-width: 65%; }
 .studio-options input[type=checkbox] { min-height: 0; }
+/* 保存警語放在操作前，重錄或匯入取代演奏前就能看到。 */
+.studio p.studio-save {
+  margin-top: var(--space-2); padding: var(--space-2) 10px; border: 1px solid #d9a59d; border-radius: 7px;
+  background: #fdf1ed; color: #7f271f;
+}
+.studio-actions + .studio-actions { padding-top: var(--space-2); border-top: 1px solid #c9cec7; }
+.studio-options { padding-top: var(--space-2); border-top: 1px solid #c9cec7; }
+/* 手機左右只留 8 px，412 寬剛好讓 A–H 同一排。 */
+@media (max-width: 620px) {
+  .studio { padding: var(--space-2); }
+}
+/* 再窄就固定 4+4，不讓最後一鍵孤立；每鍵仍至少 44 寬。 */
+@media (max-width: 406px) {
+  .studio-banks { grid-template-columns: repeat(4, minmax(var(--touch), 1fr)); }
+}

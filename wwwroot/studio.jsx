@@ -5,9 +5,11 @@ import { loadSoundBank } from "./audio/sound-bank.js";
 import { soundLibrary } from "./audio/sound-library.js";
 import { padNumbers } from "./lessons.js";
 import { flashPad } from "./midi.js";
-import { banks, maxHits, maxTime, notePad, padName, padNote, recorder, scheduleAudio } from "./rhythm.js";
+import { banks, maxHits, maxTime, notePad, padName, padNote, ppqn, recorder, scheduleAudio } from "./rhythm.js";
 import { barsOf, errors, maxBytes, readPractice, writeJson, writeMidi } from "./practice-files.js";
 import { loopJudge, patternFor, timeline } from "./pattern.js";
+import { BeatScore } from "./beat-score.jsx";
+import { patternTargets, projectScore, scoreWindow, tickAt, windowTargets } from "./beat-score.js";
 import "./studio.css";
 
 const tones = Object.keys(soundLibrary);
@@ -57,6 +59,7 @@ function Studio({ bridge, stopRun, getAudio, english }) {
   const [demo, setDemo] = useState(true);
   const [cue, setCue] = useState("");
   const [score, setScore] = useState("");
+  const [sheet, setSheet] = useState(null);
   const [beat, setBeat] = useState("");
   const file = useRef();
   const pattern = useMemo(() => take && patternFor(take, settings), [take, settings]);
@@ -131,8 +134,11 @@ function Studio({ bridge, stopRun, getAudio, english }) {
     session.output?.disconnect();
     session.output = null;
     session.practice = null;
+    session.scoreKey = null;
+    session.windows = null;
     setCue("");
     setBeat("");
+    setSheet(null);
     if (session.recording) {
       const result = session.recording.finish(session.audio.currentTime * 1000);
       session.recording = null;
@@ -148,6 +154,7 @@ function Studio({ bridge, stopRun, getAudio, english }) {
     setMode("record");
     setScore("");
     setCount(0);
+    setSheet(null);
     notify("");
     const timer = setTimeout(stop, maxTime);
     session.cancel = () => clearTimeout(timer);
@@ -183,6 +190,16 @@ function Studio({ bridge, stopRun, getAudio, english }) {
         const elapsed = ms - start * 1000;
         const quarter = Math.floor((elapsed % sequence.duration) * sequence.bpm / 60000);
         setBeat(elapsed < 0 ? "…" : `${settings.first + Math.floor(quarter / 4)}:${quarter % 4 + 1}`);
+        if (elapsed >= 0) {
+          // 每個十六分格換一次譜，投影只讀既有事件，不改判定。
+          const tick = tickAt(sequence, elapsed);
+          const key = Math.floor(tick / (ppqn / 4));
+          if (key !== session.scoreKey) {
+            session.scoreKey = key;
+            const start = scoreWindow(tick, 4).start;
+            setSheet(projectScore({ tick, division: 4, targets: session.windows.get(start) ?? [] }));
+          }
+        }
         const { round, correct: matched, score } = judge(elapsed, note);
         if (matched !== undefined) notify(`${padName(note)} ${matched ? "✓" : "×"}`);
         const { correct, wrong, missed } = score;
@@ -190,7 +207,10 @@ function Studio({ bridge, stopRun, getAudio, english }) {
       };
       const initial = sequence.events.slice(0, 16).filter(e => e.timeMs === sequence.events[0].timeMs);
       setCue(initial.map(e => padName(e.note)).join("+"));
-    }
+      session.windows = windowTargets(patternTargets(sequence));
+      session.scoreKey = null;
+      setSheet(projectScore({ tick: 0, division: 4, targets: session.windows.get(0) ?? [] }));
+    } else setSheet(null);
     setMode(loop ? "practice" : "play");
     setScore("");
     notify("");
@@ -251,6 +271,7 @@ function Studio({ bridge, stopRun, getAudio, english }) {
           cue || notice || `${padName(selected)} · Note ${selected} · ${soundLibrary[tone(selected)].name}`}</div>
         {score && <div>{score}　{cue && notice}</div>}
       </div>
+      {sheet && <BeatScore score={sheet} />}
       <div className="studio-banks">{[...banks].map(id =>
         <button key={id} aria-label={`Bank ${id}`} aria-pressed={bank === id}
           onClick={() => { setBank(id); select(padNote(id, 1)); }}>{id}</button>)}</div>
@@ -263,6 +284,7 @@ function Studio({ bridge, stopRun, getAudio, english }) {
           {padName(note)}<strong>{soundLibrary[tone(note)].name}</strong>
         </button>;
       })}</div>
+      <p className="studio-save">{text("重錄、匯入或離頁前先下載。錄到敲擊或匯入成功就會取代目前演奏。MIDI 存原演奏，JSON 另存練習設定。兩者都不含音訊。", "Download before recording again, importing or leaving. A new take with hits or a successful import replaces this take. MIDI saves the original performance. JSON also saves practice settings. Neither includes audio.")}</p>
       <div className="studio-actions">
         <button className="rec" disabled={busy || tempo < 40 || tempo > 240} onClick={record}>● {text("錄製", "Record")}</button>
         <button disabled={!active} onClick={stop}>■ {text("停止", "Stop")}</button>
@@ -301,7 +323,6 @@ function Studio({ bridge, stopRun, getAudio, english }) {
           {tones.map(id => <option key={id} value={id}>{soundLibrary[id].name}</option>)}
         </select>
       </label>
-      <p>{text("重錄、匯入或離頁前先下載。錄到敲擊或匯入成功就會取代目前演奏。MIDI 存原演奏，JSON 另存練習設定。兩者都不含音訊。", "Download before recording again, importing or leaving. A new take with hits or a successful import replaces this take. MIDI saves the original performance. JSON also saves practice settings. Neither includes audio.")}</p>
       <p>{text("實機請先在練習頁連接 USB MIDI。", "Connect USB MIDI on the practice page first.")}</p>
     </dialog>
   </>;
