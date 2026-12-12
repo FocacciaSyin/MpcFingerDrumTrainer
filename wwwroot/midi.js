@@ -1,4 +1,5 @@
 import { setCopy, t } from "./i18n.js";
+import { notePad } from "./rhythm.js";
 
 const channelStatuses = {
   0x80: ["音符關閉", "Note Off"], 0x90: ["音符開啟", "Note On"],
@@ -201,6 +202,7 @@ export function setupMidi(sounds, transport, onPadHit, diagnostics) {
     if (data.length !== 3 || (command & 0xf0) !== 0x90 || velocity === 0) return;
     const channel = (command & 0x0f) + 1;
     const mappings = profiles[port.id] ??= {};
+    if (transport.hit?.({ channel, note, velocity, inputMs })) return;
     if (learning) {
       for (const { id } of sounds) {
         if (mappings[id]?.channel === channel && mappings[id]?.note === note) delete mappings[id];
@@ -217,16 +219,11 @@ export function setupMidi(sounds, transport, onPadHit, diagnostics) {
     }
 
     const sound = !autoMap && sounds.find(({ id }) => mappings[id]?.channel === channel && mappings[id]?.note === note);
-    // shortcut: 各 Bank 以 Pad 01 為起點推算連號，Note 127 後回到 0；若實測有跳號，改用逐顆對照。
-    const offset = (note - 36 + 128) % 128;
-    const bank = autoMap && note <= 127
-      ? "ABCDEFGH"[Math.floor(offset / 16)]
-      : null;
-    const number = bank ? offset % 16 + 1 : null;
+    const { bank, pad: number } = autoMap ? notePad(note) : { bank: null };
     setCopy(bankLabel, bank ? "midiBank" : "padCount", { bank });
     const pad = bank
-      ? document.querySelector(`.pad[data-pad="${number}"]`)
-      : sound && document.querySelector(`.pad.${sound.id}`);
+      ? document.querySelector(`#pads .pad[data-pad="${number}"]`)
+      : sound && document.querySelector(`#pads .pad.${sound.id}`);
     const padNumber = pad ? Number(pad.dataset.pad) : null;
     diagnostics.record("midi-hit", {
       channel, note, velocity, bank, pad: padNumber, inputMs,

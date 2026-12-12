@@ -1,4 +1,6 @@
-import { challengeAccuracy, challengeTarget, createChallenge, sounds, padNumbers, lessons, getBar, judgeHit } from "./lessons.js";
+import { challengeAccuracy, challengeTarget, createChallenge, sounds, padNumbers, lessons, getBar, judgeHit, lessonTargets } from "./lessons.js";
+import { ppqn, toMs, scheduleAudio } from "./rhythm.js";
+import { mountStudio } from "./studio.jsx";
 import { BarFeedback, barsPerPage } from "./practice-bar-feedback.js";
 import { flashPad, setupMidi } from "./midi.js";
 import { mountPractice } from "./practice.jsx";
@@ -321,7 +323,7 @@ function startRun(focusStop, kit, bank) {
   const state = {
     id: ++runId,
     lesson: lessons[current], output, clickOutput, start: audio.currentTime + 0.06,
-    duration: 30 / tempo.valueAsNumber, next: 0, visibleStep: -1, cuePosition: -1,
+    duration: toMs(ppqn / 2, tempo.valueAsNumber) / 1000, next: 0, visibleStep: -1, cuePosition: -1,
     challenge: createChallenge(lessons[current], challengeRounds[current]),
     feedback: new BarFeedback(hitFeedback, lessons[current]),
   };
@@ -338,15 +340,14 @@ function startRun(focusStop, kit, bank) {
   for (const control of [play, tempo, byId("slower"), byId("faster")]) control.disabled = true;
   stop.disabled = false;
   if (focusStop) stop.focus();
-  const schedule = () => {
+  const schedule = (now, horizon) => {
     // 音訊時鐘負責節拍；跳過延遲時已經錯過的拍，避免背景切回時一次發聲。
-    const now = audio.currentTime;
     const next = Math.ceil((now - state.start - 0.02) / state.duration);
     if (next > state.next) {
       diagnostics.record("schedule-skip", { runId: state.id, from: state.next, to: next });
       state.next = next;
     }
-    while (state.start + state.next * state.duration < now + 0.09) {
+    while (state.start + state.next * state.duration < horizon) {
       const position = state.next++;
       const step = position % 8;
       const time = Math.max(now, state.start + position * state.duration);
@@ -355,8 +356,12 @@ function startRun(focusStop, kit, bank) {
       }
       if (position >= 8 && byId("demo").checked) {
         const barIndex = Math.floor((position - 8) / 8);
-        for (const [soundIndex, hits] of getBar(state.lesson, barIndex).entries()) {
-          if (hits.includes(step)) playSound(bank, kit[sounds[soundIndex].id], time, output, "demo", position);
+        if (barIndex !== state.demoBar) {
+          state.demoBar = barIndex;
+          state.targets = lessonTargets(state.lesson, barIndex);
+        }
+        for (const { tick, id } of state.targets) {
+          if (tick === step * ppqn / 2) playSound(bank, kit[id], time, output, "demo", position);
         }
       }
     }
@@ -398,11 +403,8 @@ function startRun(focusStop, kit, bank) {
       showStep(state, position);
       diagnostics.record("playback-step", { runId: state.id, position, audioMs: Math.round(audioTime * 1000) });
     }
-    state.frame = requestAnimationFrame(draw);
   };
-  schedule();
-  state.timer = setInterval(schedule, 25);
-  state.frame = requestAnimationFrame(draw);
+  state.cancel = scheduleAudio(audio, schedule, draw);
 }
 
 function showHitFeedback(pad, timeStamp, source) {
@@ -428,8 +430,7 @@ function stopRun() {
   pendingStart = undefined;
   if (run) {
     diagnostics.record("stop", { runId: run.id, step: run.visibleStep }, true);
-    clearInterval(run.timer);
-    cancelAnimationFrame(run.frame);
+    run.cancel();
     run.output.disconnect();
     showPadCues(run, -1);
     showStep(run, -1);
@@ -474,5 +475,13 @@ stop.addEventListener("click", () => {
 
 renderPads();
 selectLesson(current);
-setupMidi(sounds, { start: () => requestStart(true), stop: stopRun }, showHitFeedback, diagnostics);
+const studio = mountStudio(stopRun, async () => {
+  await withAudio(lessons[current], () => {});
+  return { audio, master };
+});
+setupMidi(sounds, {
+  hit: event => studio.input("hit", event),
+  start: () => studio.input("start") || requestStart(true),
+  stop: () => studio.input("stop") || stopRun(),
+}, showHitFeedback, diagnostics);
 byId("midi-usb").addEventListener("click", () => withAudio(lessons[current], () => {}));

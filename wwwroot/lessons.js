@@ -1,3 +1,5 @@
+import { ppqn, timingResult } from "./rhythm.js";
+
 export const sounds = [
   { id: "kick", label: "KICK" },
   { id: "snare", label: "SNARE" },
@@ -55,6 +57,12 @@ export function getBar(lesson, barIndex) {
   return lesson.fill && barIndex % 4 === 3 ? lesson.fill : lesson.beat;
 }
 
+export function lessonTargets(lesson, barIndex) {
+  const bar = getBar(lesson, barIndex);
+  return counts.flatMap((_, step) => sounds.flatMap(({ id }, lane) =>
+    bar[lane].includes(step) ? [{ tick: step * ppqn / 2, id }] : []));
+}
+
 export const challengeBars = 2;
 export const challengeSteps = challengeBars * counts.length;
 export const challengeTarget = 3;
@@ -107,7 +115,6 @@ export function judgeHit(lesson, padMap, pad, elapsed, stepDuration) {
   if (!expected.includes(pad)) return { result: "wrong-pad", expected };
 
   // 快速曲目仍保留相鄰拍點的界線。
-  const tolerance = Math.min(200, stepDuration * 490);
-  const result = offsetMs < -tolerance ? "early" : offsetMs > tolerance ? "late" : "correct";
+  const result = timingResult(offsetMs, stepDuration * 490);
   return { result, offsetMs, expected };
 }

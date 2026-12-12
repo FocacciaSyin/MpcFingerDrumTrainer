@@ -1,0 +1,28 @@
+.studio-open, .studio button:not(.pad), .studio input, .studio select {
+  border: 1px solid #959b96; border-radius: 7px; padding: 6px;
+  background: #faf9f4; color: #263447; font-weight: 700; min-height: 38px;
+}
+.studio-open, .studio .studio-actions .rec { color: white; background: var(--red); }
+.studio-open { margin-top: 8px; padding-inline: 16px; }
+.studio { width: min(460px, 98vw); max-width: 98vw; max-height: 98dvh; padding: 12px;
+  background: #edede7; color: #23282c; border: 1px solid #606764; border-radius: 14px; font-size: 14px; }
+.studio::backdrop { background: #171f2dcc; }
+.studio header, .studio-actions, .studio-banks, .studio label {
+  display: flex; justify-content: space-between; align-items: center; gap: 4px;
+}
+.studio h2 { font-size: 18px; }
+.studio input[type=number] { width: 66px; }
+.studio-screen { background: #182f32; color: #c5f4da; padding: 8px 12px; border-radius: 6px;
+  font: 14px/1.5 var(--mono); margin-block: 8px; overflow-wrap: anywhere; }
+.studio-screen span { float: right; font-size: 12px; }
+.studio-actions, .studio-banks { margin-block: 8px; }
+.studio-actions button, .studio-banks button { flex: 1; }
+.studio .studio-banks button[aria-pressed=true] { background: #263447; color: white; }
+.studio .pad { --pad-light: #d9e1fc; width: 100%; aspect-ratio: 1.65; min-height: 44px; }
+.studio .pad strong { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.studio p { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.studio-options { margin-block: 6px; }
+.studio-options summary { padding: 8px; background: #dce2da; border-radius: 5px; font-weight: bold; }
+.studio-options fieldset { border: 0; padding: 6px; display: grid; gap: 6px; }
+.studio-options input { min-width: 0; max-width: 65%; }
+.studio-options input[type=checkbox] { min-height: 0; }

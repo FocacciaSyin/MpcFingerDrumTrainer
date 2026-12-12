@@ -199,6 +199,7 @@ function PracticePage() {
         <h1 data-copy="practiceTitle" />
         <p data-copy="practiceIntro" />
         <p><a className="learn-link" href="./learn.html"><span className="learn-question" data-copy="newToMpc" /> <span data-copy="tryLearn" /></a></p>
+        <div id="studio" />
       </header>
       <div className="workspace">
         <Machine />
