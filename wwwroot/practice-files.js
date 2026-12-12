@@ -3,13 +3,13 @@ import { soundLibrary } from "./audio/sound-library.js";
 
 export const maxBytes = 5 * 1024 * 1024;
 export const errors = {
-  invalid: ["檔案損壞或欄位無效", "Corrupt file or invalid fields"],
+  invalid: ["檔案損壞或欄位無效，請換檔再試。", "Corrupt file or invalid fields. Try another file."],
   size: ["上限 5 MiB、10 萬擊、60 分鐘", "Limit: 5 MiB, 100,000 hits, 60 minutes"],
   version: ["不支援此 JSON 版本", "Unsupported JSON version"],
-  format: ["僅支援 PPQN 格式 0、1", "Only PPQN format 0 and 1 supported"],
-  tempo: ["不支援變速 MIDI", "Tempo changes are not supported"],
-  meter: ["僅支援 4/4 拍", "Only 4/4 supported"],
-  empty: ["檔案沒有敲擊", "No hits in file"],
+  format: ["請改用格式 0 或 1、以 PPQN 計時的 MIDI。", "Use a format 0 or 1 MIDI file with PPQN timing."],
+  tempo: ["無法匯入變速 MIDI。請改用固定速度，原演奏仍保留。", "Tempo changes detected. Use a fixed-tempo MIDI file. Your take is unchanged."],
+  meter: ["請改用 4/4 拍的檔案。", "Use a file in 4/4 time."],
+  empty: ["檔案沒有敲擊，請換檔再試。", "No hits in this file. Try another file."],
 };
 
 function check(valid, code = "invalid") {

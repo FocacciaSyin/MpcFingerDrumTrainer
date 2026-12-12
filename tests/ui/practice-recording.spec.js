@@ -23,7 +23,7 @@ async function connect(page) {
   await expect(page.locator("#midi-input")).toHaveValue("MPC Sample");
 }
 
-test("實機訊息分流、錄製、回聽與手動配對", async ({ page }) => {
+test("實機訊息分流、錄製、回聽與手動設定 Pad 對應", async ({ page }) => {
   await connect(page);
   await page.evaluate(() => window.send([0xfa]));
   await expect(page.locator("#stop")).toBeEnabled();
@@ -35,7 +35,7 @@ test("實機訊息分流、錄製、回聽與手動配對", async ({ page }) => 
   const stop = studio.getByRole("button", { name: /停止/ });
   await record.click();
   await stop.click();
-  await expect(studio).toContainText("沒有敲擊");
+  await expect(studio).toContainText("沒有敲擊，未取代原演奏");
   await record.click();
   await studio.getByRole("button", { name: /A01/ }).click();
   await expect(studio.locator('[data-note="36"]')).toHaveClass(/flash/);
@@ -81,7 +81,7 @@ test("跨組錄製下載，兩種檔案在新工作階段都能跟打", async ({
   await button(/B01/).click();
   await button(/停止/).click();
   await studio.locator("summary").click();
-  await studio.getByLabel("量化").selectOption("240");
+  await studio.getByLabel("量化（只對齊跟打拍點）").selectOption("240");
   await studio.getByLabel("名稱").fill("Two Banks");
   await studio.locator("summary").click();
   await page.screenshot({ path: info.outputPath("recording.png") });
@@ -103,6 +103,17 @@ test("跨組錄製下載，兩種檔案在新工作階段都能跟打", async ({
     if (format === "JSON") await expect(dialog.locator("summary")).toContainText("1/16");
     await input.setInputFiles({name: "bad.mid", mimeType: "audio/midi", buffer: Buffer.from("MThd")});
     await expect(dialog.getByRole("status")).toContainText("Corrupt");
+    if (format === "MIDI") {
+      // 敲擊後改變速度，匯入失敗仍可回聽剛載入的兩次敲擊。
+      const buffer = Buffer.from("4d546864000000060000000101e04d54726b0000000f0090246401ff51030927c000ff2f00", "hex");
+      await input.setInputFiles({ name: "tempo.mid", mimeType: "audio/midi", buffer });
+      await expect(dialog.getByRole("status")).toContainText("Use a fixed-tempo MIDI file. Your take is unchanged.");
+      await other.screenshot({ path: info.outputPath("tempo-error.png") });
+      await dialog.getByRole("button", { name: /Replay/ }).click();
+      await expect(dialog.getByRole("status")).toContainText("PLAY");
+      await expect(dialog.getByRole("status")).toContainText("2 Hits");
+      await expect(dialog.getByRole("button", { name: /Replay/ })).toBeEnabled();
+    }
     await dialog.getByRole("button", { name: /Practice$/ }).click();
     await other.waitForFunction(() => {
       const pad = document.querySelector('[data-note="36"].flash');

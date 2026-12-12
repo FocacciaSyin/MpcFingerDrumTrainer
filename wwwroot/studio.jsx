@@ -137,7 +137,7 @@ function Studio({ bridge, stopRun, getAudio, english }) {
       const result = session.recording.finish(session.audio.currentTime * 1000);
       session.recording = null;
       if (result) replace(result);
-      else notify(text("沒有敲擊，未建立錄製。", "No hits recorded."));
+      else notify(text("沒有敲擊，未取代原演奏。請再錄一次。", "No hits. Nothing replaced. Try recording again."));
     }
     setMode("");
   }
@@ -280,7 +280,7 @@ function Studio({ bridge, stopRun, getAudio, english }) {
         <fieldset disabled={busy}>
           <label>{text("名稱", "Name")}<input maxLength="80" value={settings.name}
             onChange={e => configure({ ...settings, name: e.target.value })} /></label>
-          <label>{text("量化", "Quantize")}<select value={settings.grid} onChange={e => configure({ ...settings, grid: +e.target.value })}>
+          <label>{text("量化（只對齊跟打拍點）", "Quantize (practice only)")}<select value={settings.grid} onChange={e => configure({ ...settings, grid: +e.target.value })}>
             <option value={0}>{text("不量化", "Off")}</option>
             {[4,8,16].map(n => <option key={n} value={3840 / n}>1/{n}</option>)}
           </select></label>
@@ -294,14 +294,14 @@ function Studio({ bridge, stopRun, getAudio, english }) {
           <label>{text("示範鼓聲", "Demo drums")}<input type="checkbox" checked={demo} onChange={e => setDemo(e.target.checked)} /></label>
         </fieldset>
       </details>}
-      {pattern?.conflict && <p>{text("同拍跨 Bank，單台實機可能無法同時敲擊。", "Simultaneous hits span banks and may require another device.")}</p>}
-      {pattern && !pattern.events.length && <p>{text("選段沒有敲擊", "No hits in range")}</p>}
+      {pattern?.conflict && <p>{text("同一拍跨了不同 Bank，單台 MPC 可能無法同時敲到。", "This beat uses multiple banks. You may not be able to play all hits at once on one MPC.")}</p>}
+      {pattern && !pattern.events.length && <p>{text("這段沒有敲擊。請改選其他小節。", "No hits here. Select different bars.")}</p>}
       <label>{padName(selected)} · {text("音色", "Sound")}
         <select value={tone(selected)} disabled={busy} onChange={e => map({ ...mapping, [selected]: e.target.value })}>
           {tones.map(id => <option key={id} value={id}>{soundLibrary[id].name}</option>)}
         </select>
       </label>
-      <p>{text("MIDI 只含演奏，不含音訊與設定。JSON 保留練習設定。離開網頁前請下載。", "MIDI saves performance only, not audio or settings. JSON includes settings. Download before leaving.")}</p>
+      <p>{text("重錄、匯入或離頁前先下載。錄到敲擊或匯入成功就會取代目前演奏。MIDI 存原演奏，JSON 另存練習設定。兩者都不含音訊。", "Download before recording again, importing or leaving. A new take with hits or a successful import replaces this take. MIDI saves the original performance. JSON also saves practice settings. Neither includes audio.")}</p>
       <p>{text("實機請先在練習頁連接 USB MIDI。", "Connect USB MIDI on the practice page first.")}</p>
     </dialog>
   </>;
