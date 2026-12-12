@@ -81,7 +81,7 @@ test("跟打課可獨立換鼓組：Pad 和示範同步，切回恢復原音色"
 
   await next.click();
   await next.click();
-  await expect(page.getByRole("heading", { name: "加快大鼓與小鼓交替" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "加速交替敲大鼓和小鼓" })).toBeVisible();
   await expect.poll(() => score.innerText()).toBe(originalScore);
   await snare.press("Enter");
   await expect.poll(rates).toEqual([1, 1.5]);
