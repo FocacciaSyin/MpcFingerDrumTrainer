@@ -52,6 +52,28 @@ const pages = [
     });
     await expect(dialog.locator(".studio-options summary")).toBeVisible();
   } },
+  // 真錄製：先匯入再從捲動底部重錄，確認 REC、擊數與所有必要控制同屏。
+  { name: "free-play-record", path: "/", ready: "#pads button", open: async (page) => {
+    await page.getByRole("button", { name: /自由打擊|Free play/ }).click();
+    const studio = page.getByRole("dialog");
+    await expect(studio.getByRole("button", { name: /錄製|Record/ })).toBeEnabled();
+    const take = {
+      version: 1,
+      take: { bpm: 120, duration: 2000, events: [[0, 36, 1, 100], [500, 38, 1, 100]] },
+      settings: { name: "Layout", mapping: {}, first: 1, last: 1, grid: 240, speed: 100 },
+    };
+    await studio.locator('input[type="file"]').setInputFiles({
+      name: "layout.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(take)),
+    });
+    await expect(studio.locator(".studio-options summary")).toBeVisible();
+    await studio.evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
+    page.once("dialog", (dialog) => dialog.accept());
+    await studio.getByRole("button", { name: /錄製|Record/ }).click();
+    await studio.locator('[data-note="36"]').click();
+    await expect(studio.locator(".studio-screen")).toContainText(/REC/);
+    await expect(studio.locator(".studio-screen")).toContainText(/1 Hits/);
+    expect(await studio.evaluate(element => element.scrollTop)).toBe(0);
+  } },
   { name: "learn", path: "/learn.html", ready: ".learn-press", init: (page) =>
     // 語言共用同一個 context 儲存；先清掉上一個語言切到的課，才是預設的 MIDI 設定課。
     page.addInitScript(() => localStorage.removeItem("mpc-learn-v1")) },
@@ -129,7 +151,13 @@ const scale = {
   ],
   "free-play": [
     [".studio h2", 18, 1.4], [".studio-actions button", 15, 1.4], [".studio p", 14, 1.5],
-    [".studio-actions .rec", null, null, 48], [".studio-banks button", null, null, 44, 44],
+    [".studio-actions .rec", null, null, 48], [".studio-actions button:not(.rec)", null, null, 44],
+    [".studio-banks button", null, null, 44, 44],
+  ],
+  "free-play-record": [
+    [".studio h2", 18, 1.4], [".studio-actions button", 15, 1.4],
+    [".studio-actions .rec", null, null, 48], [".studio-actions button:not(.rec)", null, null, 44],
+    [".studio-banks button", null, null, 44, 44],
   ],
   learn: [
     [".learn .intro-top h1", 18, 1.4], [".learn-block h3", 18, 1.4], [".learn-block ol", 16, 1.6],
@@ -187,7 +215,9 @@ function measureBanks(page) {
       rows: tops.length,
       perRow,
       minWidth: Math.min(...buttons.map((button) => Math.round(button.getBoundingClientRect().width))),
-      summary: Math.round(document.querySelector(".studio-options summary")?.getBoundingClientRect().height ?? 0),
+      summary: document.querySelector(".studio-options summary")
+        ? Math.round(document.querySelector(".studio-options summary").getBoundingClientRect().height)
+        : null,
     };
   });
 }
@@ -240,6 +270,31 @@ function measure(page) {
       top: Math.round(element.getBoundingClientRect().top),
       bottom: Math.round(element.getBoundingClientRect().bottom),
     }) : null;
+    const studio = document.querySelector(".studio[open]");
+    const box = (selector) => {
+      const element = studio?.querySelector(selector);
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      return { top: Math.round(rect.top), bottom: Math.round(rect.bottom),
+        width: Math.round(rect.width), height: Math.round(rect.height) };
+    };
+    const pads = studio ? [...studio.querySelectorAll(".pads .pad")] : [];
+    const studioSameScreen = studio ? {
+      dialog: seek(studio),
+      back: box("header button"),
+      connect: box(".studio-midi button"),
+      header: box("header"),
+      midi: box(".studio-midi"),
+      bpm: box("header input[type=number]"),
+      screen: box(".studio-screen"),
+      banks: box(".studio-banks"),
+      pads: box(".pads"),
+      record: box(".studio-actions .rec"),
+      stop: box(".studio-actions button:not(.rec)"),
+      padCount: pads.length,
+      padMinWidth: Math.min(...pads.map((pad) => Math.round(pad.getBoundingClientRect().width))),
+      padMinHeight: Math.min(...pads.map((pad) => Math.round(pad.getBoundingClientRect().height))),
+    } : null;
     return {
       overflow,
       viewport: { width: root.clientWidth, height: root.clientHeight },
@@ -249,6 +304,7 @@ function measure(page) {
       learnCue: seek(cue),
       learnNav: seek(nav),
       panelBottom: seek(document.querySelector(".learn-stage .mp"))?.bottom ?? null,
+      studioSameScreen,
     };
   }, { touchTargets, bodyCopy });
 }
@@ -278,7 +334,7 @@ test("全站排版截圖與雙語量測", async ({ browser }, testInfo) => {
         // 共用尺度以手機直式為基準；平板與桌面標題另有放大值。
         const phone = width <= 620 && height >= width;
         const scaleProblems = phone ? await measureScale(page, scale[spec.name]) : [];
-        const banks = spec.name === "free-play" && phone ? await measureBanks(page) : null;
+        const banks = spec.name.startsWith("free-play") && phone ? await measureBanks(page) : null;
         report.push({ page: spec.name, size: `${width}x${height}`, lang, ...metrics, scale: scaleProblems, banks });
         for (const shot of spec.shots ?? []) {
           console.log(`capture ${width}x${height}-${lang}-${spec.name}-${shot.suffix}`);
@@ -300,11 +356,29 @@ test("全站排版截圖與雙語量測", async ({ browser }, testInfo) => {
     const expectRows = viewport.width >= 407 ? 1 : 2;
     const expectPerRow = expectRows === 1 ? 8 : 4;
     return banks.rows !== expectRows || banks.perRow.some((count) => count !== expectPerRow) ||
-      banks.minWidth < 44 || banks.summary < 44;
+      banks.minWidth < 44 || (banks.summary !== null && banks.summary < 44);
+  };
+  // 錄製工作區在直式手機不可把連線、BPM、擊數、16 格或錄停推到視窗外。
+  const sameScreenProblems = (entry) => {
+    if (entry.page !== "free-play-record" || !portraitPhone(entry)) return [];
+    const screen = entry.studioSameScreen;
+    const required = ["header", "back", "connect", "midi", "bpm", "screen", "banks", "pads", "record", "stop"];
+    const problems = required.filter((name) => {
+      const box = screen?.[name];
+      return !box || box.top < Math.max(0, screen.dialog.top) ||
+        box.bottom > Math.min(entry.viewport.height, screen.dialog.bottom);
+    });
+    for (const name of ["record", "stop", "back", "connect"]) {
+      const box = screen?.[name];
+      if (box && (box.width < 44 || box.height < 44)) problems.push(`${name}-size`);
+    }
+    if (screen?.padCount !== 16) problems.push("pad-count");
+    if (screen && (screen.padMinWidth < 44 || screen.padMinHeight < 44)) problems.push("pad-size");
+    return problems;
   };
   const failures = report.filter((entry) =>
     entry.overflow > 1 || entry.smallTargets.length || entry.tightCopy.length || entry.scale.length ||
-    entry.help.length || bankProblem(entry) ||
+    entry.help.length || bankProblem(entry) || sameScreenProblems(entry).length ||
     (entry.page.startsWith("learn") && portraitPhone(entry) &&
       (entry.learnCue?.top < 0 || entry.learnNav?.bottom > entry.viewport.height)));
   if (failures.length) console.log(JSON.stringify(failures, null, 2));

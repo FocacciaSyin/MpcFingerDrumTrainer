@@ -1,13 +1,51 @@
-# 自由打擊與跟打
+# 自由打擊與跟打｜Free Play and Practice
 
-1. 使用實機時，先在練習頁[連接 USB MIDI](mpc-sample-midi.md)。只用螢幕則直接按「自由打擊」。
-2. 設定 BPM，按「錄製」，選 Bank A–H，再敲 Pad。按「停止」後可回聽。沒敲就停止，不會取代原演奏。網頁敲擊採通道 1、力度 100；實機保留原通道與力度。點選 Pad 後可更換其音色。
-3. 展開「練習設定」，選擇小節、量化與練習速度。原拍保留連打；量化只改跟打版本，同格同音取最強一擊。小節從開始錄製算起，最後不足一小節補休止。
-4. 按「跟打」，依面板顯示的 Bank 和 Pad 敲擊。箭頭右側為下一個位置，✓ 表示命中，× 表示錯位或超出時間，漏表示未敲。單台實機可能無法同拍跨組。
-5. **重錄、匯入或離開網頁前先下載。** 錄到敲擊後停止，或成功匯入檔案，都會取代目前演奏。匯入變速 MIDI 會失敗，原演奏仍可回聽。請改用固定速度的檔案。下次開啟自由打擊，按「匯入」選檔，確認位置和音色後再跟打。
+## 連線與錄製｜Connection and recording
 
-## 檔案交換
+1. 使用實機時，先在練習頁或自由打擊的 MIDI 區塊[連接 USB MIDI](mpc-sample-midi.md)。未連接仍可用螢幕 Pad。
+2. 設定 BPM，按「錄製」，選 Bank A–H，再敲 Pad。錄製只取單調時鐘，不需要先載入音色或啟動音訊；沒敲就停止，不會取代原演奏。
+3. 螢幕切 Bank 只換檢視，不改實機輸入。敲到其他 Bank 時只閃對應 Bank 鍵，狀態列顯示實際位置與目前檢視，例如「實際 B／檢視 A」。
+4. MIDI 連線只共用練習頁同一個接收器。拔掉 MPC 時保留原選擇並顯示斷線，不會自動改錄其他 MIDI 裝置；重新連接後可恢復。
+5. 停止錄製、匯入或停止跟打後，直接顯示所選範圍第一格起的鼓譜預覽；第一擊之前的前置休止會保留，不必先播放。
 
-- `.mid`：下載原始演奏，標準 MIDI 格式 0、960 PPQN，包含敲擊時間、力度、音符與通道，短放音不保留延音。匯入接受固定速度、4/4、PPQN 格式 0 或 1，合併各軌，缺拍號或速度預設 4/4、120 BPM。依本站 MPC 對照解讀音符，不代表其他設備的音色。不是 MPC 專案檔。
-- `.json`：版本 `version: 1`，`take` 含原速 `bpm`、長度 `duration`（毫秒）及 `events`（每擊依序為相對毫秒、音符、通道、力度）。`settings` 含名稱 `name`、音符對音色 ID 的 `mapping`、起訖小節 `first`、`last`（從 1 起，含兩端）、量化刻度 `grid`（0、960、480、240）、速度百分比 `speed`。適合下次在本站接續練習。
-- 兩種格式都在本機處理，不含音訊。每檔最多 5 MiB、10 萬擊、60 分鐘，匯入速度最高 1000 BPM。遇到錯誤時原錄製仍可匯出。
+## 聲音與回聽｜Sound and replay
+
+- 節拍器、網頁敲擊聲與示範聲分開控制，初次開啟全部關閉。跟打只依時間與 Bank／Pad 位置判定，不分左右手、不因力度改變結果。
+- 網頁敲擊聲是統一示意聲，不代表實機音色；實機音色需自行在 MPC 上保存。
+- 「回聽」播原始演奏，使用固定示意聲並依原始間隔與力度發聲；停止時立即斷開已排程聲音。
+- 跟打時節拍器依練習速度跨輪播放；示範聲只提示跟打版本的拍點，不寫入原演奏。音訊無法啟動時仍可靜音跟打與讀譜。
+
+## 練習設定與檔案｜Practice settings and files
+
+1. 展開「練習設定」，選擇小節、量化與練習速度。原拍保留連打；量化只改跟打版本，同格同音取最強一擊。小節從開始錄製算起，最後不足一小節補休止。
+2. 按「跟打」，依面板顯示的 Bank 和 Pad 敲擊。✓ 表示命中，× 表示錯位或超出時間，漏表示未敲。單台實機可能無法同拍跨組。
+3. **重錄、匯入、載入或離開前先保存或下載。** 新錄製有敲擊、成功匯入或載入都會取代目前演奏；取消則保留原內容。檔案操作與本機副本見[我的節奏庫](rhythm-library.md)。
+4. `.mid` 只含原始演奏（時間、力度、音符、通道）；`.json` 另含名稱、小節、量化、速度與舊檔的 `mapping`。舊 `mapping` 只供往返，不會套用到顯示、發聲或判定；新錄製與 MIDI 匯入都會清空它。
+5. 兩種格式都在本機處理，不含音訊。每檔最多 5 MiB、10 萬擊、60 分鐘。匯入變速 MIDI 會失敗，原演奏仍保留。
+
+---
+
+# Free Play and Practice
+
+## Connection and recording
+
+1. With hardware, [connect USB MIDI](mpc-sample-midi.md) from the practice page or the free-play MIDI bar. Screen pads still work without it.
+2. Set BPM, press **Record**, choose Bank A–H and hit pads. Recording uses a monotonic clock; it does not wait for sounds or audio. Stopping with no hits keeps the current take.
+3. Switching banks on screen only changes the view. A hit from another bank flashes that bank key and shows both the actual hit and the current view, for example **Hit B / viewing A**.
+4. Free play shares the practice page's single MIDI receiver. Unplugging the MPC keeps the original selection and shows a disconnect; it does not switch to another MIDI input. Reconnect to resume.
+5. After stopping a recording, importing, or stopping practice, the score preview starts at the first window of the selected range. Lead-in rests before the first hit are preserved; playback is not required.
+
+## Sound and replay
+
+- Click, web hit sound and demo are independent and start off. Practice judges only time and Bank/pad position; it does not infer hands and does not score velocity.
+- The web hit sound is one fixed cue, not the hardware sound. Save MPC sounds on the device itself.
+- **Replay** plays the original performance with a fixed cue at the original intervals and velocities. Stopping mutes already scheduled sounds immediately.
+- During practice the metronome continues across loop rounds. Demo only marks practice targets and never enters the original take. If audio cannot start, practice and reading still work silently.
+
+## Practice settings and files
+
+1. Open **Practice settings** to choose bars, quantize and speed. Raw timing keeps repeated hits; quantize only changes the practice version and keeps the strongest same-note hit in a cell. Bars start at the recording start, with rests added to complete the last bar.
+2. Press **Practice** and hit the displayed Bank and pad. ✓ is correct, × is wrong or outside the timing window, and Miss means no hit. One MPC may not be able to play simultaneous hits from different banks.
+3. **Save or download before recording again, importing, loading or leaving.** A new take with hits, a successful import or a load replaces the current take; Cancel keeps it. See [My rhythm library](rhythm-library.md) for local copies.
+4. `.mid` contains the original performance only (timing, velocity, notes, channels); `.json` also contains the name, bars, quantize, speed and legacy `mapping`. Legacy mappings are kept for round-trips only and are never applied to display, sound or judging. New recordings and MIDI imports clear them.
+5. Both formats are processed locally and contain no audio. Limits are 5 MiB, 100,000 hits and 60 minutes per file. Variable-tempo MIDI is rejected; the current take stays.

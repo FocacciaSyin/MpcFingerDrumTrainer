@@ -6,32 +6,51 @@
 /* 入口與錄製是主要操作，其餘檔案與播放鍵維持一般 44 px。 */
 .studio-open, .studio .studio-actions .rec { min-height: var(--touch-main); }
 .studio-open { margin-top: var(--space-2); padding-inline: var(--space-4); }
-.studio { width: min(460px, 98vw); max-width: 98vw; max-height: 98dvh; padding: var(--space-3);
+.studio { width: min(520px, 98vw); max-width: 98vw; max-height: 98dvh; padding: var(--space-2);
   background: #edede7; color: #23282c; border: 1px solid #606764; border-radius: 14px; font-size: var(--text-hint);
   overflow: auto; overscroll-behavior: contain; }
 .studio::backdrop { background: #171f2dcc; }
 .studio header, .studio-actions, .studio label {
   display: flex; justify-content: space-between; align-items: center; gap: var(--space-1);
 }
+.studio header { gap: var(--space-2); }
+.studio header h2 { flex: 1; }
+.studio header label { gap: var(--space-1); white-space: nowrap; }
+.studio header input { width: 58px; }
+/* MIDI 狀態沿用練習頁的同一個接收器；入口按鈕留 44 px。 */
+.studio-midi { display: flex; align-items: center; gap: var(--space-2); margin-top: 6px; }
+.studio-midi span { flex: 1; min-width: 0; color: var(--muted); font-size: var(--text-meta); line-height: var(--line-meta); }
+.studio-midi button { flex: none; }
+.studio-midi span { overflow-wrap: anywhere; }
+.studio-midi .recording { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Bank 每顆至少 44 寬；窄螢幕不足時換行。 */
 .studio-banks {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--touch), 1fr));
   gap: var(--space-1); margin-block: var(--space-2);
 }
 .studio h2 { font-size: var(--text-section); line-height: var(--line-section); }
-.studio input[type=number] { width: 66px; }
-.studio-screen { background: #182f32; color: #c5f4da; padding: var(--space-2) var(--space-3); border-radius: 6px;
+.studio-screen { background: #182f32; color: #c5f4da; padding: 6px var(--space-2); border-radius: 6px;
   font: var(--text-hint)/var(--line-hint) var(--mono); margin-block: var(--space-2); overflow-wrap: anywhere; }
 .studio-screen span { float: right; font-size: var(--text-meta); }
-.studio-actions { margin-block: var(--space-2); }
+.studio-actions { margin-block: var(--space-1); }
 .studio-actions button, .studio-banks button { flex: 1; }
+.studio-actions button { padding-inline: 2px; white-space: nowrap; }
 .studio .studio-banks button[aria-pressed=true] { background: #263447; color: white; }
-.studio .pad { --pad-light: #d9e1fc; width: 100%; aspect-ratio: 1.65; min-height: var(--touch); }
-.studio .pad strong { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 遠端敲到其他 Bank 時只閃該 Bank 鍵，不切換目前檢視。 */
+.studio .studio-banks button.flash { background: #126148; border-color: #0d4a36; color: white; }
+/* 錄製時同屏保留連線、BPM、擊數、Bank、16 格與錄停；Pad 只標位置。 */
+.studio .pad { --pad-light: #d9e1fc; width: 100%; aspect-ratio: 2; min-height: var(--touch);
+  display: flex; align-items: center; justify-content: center; text-align: center; font-size: .8rem; }
 .studio p { margin-top: var(--space-2); font-size: var(--text-hint); line-height: var(--line-hint); color: var(--muted); }
+.studio-guide { margin-top: 4px; }
+.studio-sounds { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin-top: 4px; }
+.studio-sounds label { flex: 1 1 auto; justify-content: flex-start; gap: 6px; min-height: var(--touch); white-space: nowrap; }
+.studio-sounds input { min-height: 0; }
 .studio-options { margin-block: 6px; }
-.studio-options summary { padding: 12px var(--space-2); background: #dce2da; border-radius: 5px; font-weight: bold; }
+.studio-options summary { min-height: var(--touch); line-height: var(--touch); padding-inline: var(--space-2);
+  background: #dce2da; border-radius: 5px; font-weight: bold; }
 .studio-options fieldset { border: 0; padding: 6px; display: grid; gap: 6px; }
+.studio-options fieldset small { color: var(--muted); font-size: var(--text-meta); line-height: var(--line-meta); }
 .studio-options input { min-width: 0; max-width: 65%; }
 .studio-options input[type=checkbox] { min-height: 0; }
 /* 保存警語放在操作前，重錄或匯入取代演奏前就能看到。 */

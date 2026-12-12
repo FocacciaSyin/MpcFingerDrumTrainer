@@ -7,7 +7,7 @@
 1. 用可傳資料的 USB-C 線把 MPC Sample 接到電腦。在 MPC 用 **SHIFT + Pad 8** 設 `MIDI Port = USB`、`Pad MIDI Out = Always`。
 2. 在連接 MPC 的電腦用 Chrome 或 Edge 開啟[練習站](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/)，展開「MIDI 實機連動」，按「連接 USB MIDI」並允許存取。若有多個輸入，選 `MPC Sample`。
 3. 敲實機 Pad。網站自動對應 Bank 和 Pad，亮起對應位置並顯示通道、音符與力度。要用實機 PLAY／STOP 控制跟打，請把 `MIDI Sync Out` 設為 `Midi Clock`。
-4. 展開「設定 Pad 對應」，選擇跟打時大鼓、小鼓和 Hi-hat 的亮燈位置。使用其他 MIDI 裝置時，先選鼓聲，再按「用下一次敲擊設定對應」，敲一下裝置上的 Pad。
+4. 內建課若要改亮燈位置，展開「設定 Pad 對應」選擇大鼓、小鼓和 Hi-hat；使用其他 MIDI 裝置時，先選鼓聲再按「用下一次敲擊設定對應」。自由打擊不需要選音色或設定對應，只依音符顯示 Bank／Pad。
 5. 按「開啟 MIDI 監看」，在「MIDI 監看」頁按「連接 USB MIDI」。敲 Pad，確認「音符開啟」的通道、音符和力度。
 
 找不到輸入裝置時，先確認 USB-C 線能傳資料、`MIDI Port` 設為 `USB`。未取得權限時，到網站設定允許 MIDI 後重新連接。無法使用 Web MIDI 時，請在接著 MPC 的電腦用 Chrome 或 Edge 開啟本站。
@@ -42,7 +42,21 @@
 
 網站收到敲擊後，依各 Bank 的首顆與連號規律顯示 Bank、亮起實體 Pad 位置。A（36–51）、B（52–67）、C（68–83）、D（84–99）、E（100–115）、F（116–127、0–3）、G（4–19）、H（20–35）。A/B 末顆已確認；未量到的 Pad 為推算值，包括 F 的 Pad 13–16 回繞到 0–3。
 
-自由錄製以音符為準，A01 和 B01 分別為 36 和 52。F12 → F13（127 → 0）是推算的邊界；程式測試只能驗證換算，實機驗證請在 MIDI 監看頁逐一敲擊比對。
+自由錄製以音符為準，A01 和 B01 分別為 36 和 52。F12 → F13（127 → 0）是推算的邊界；程式測試只能驗證換算，實機驗證請在 MIDI 監看頁逐一敲擊比對。螢幕切 Bank 只換檢視；敲到其他 Bank 時不跳頁，只閃對應 Bank 鍵並顯示實際位置。
+
+### 自由打擊的連線與聲音
+
+- 自由打擊沿用練習頁同一個 MIDI 接收器；工作區顯示連線狀態與重新連接入口。拔掉 MPC 會保留原選擇並顯示斷線，不會自動改錄其他 MIDI 裝置。
+- 節拍器、網頁敲擊聲與示範聲各自開關，預設全關；網頁敲擊與回聽都是固定示意聲，不代表實機音色，回聽仍依原始力度。
+- 停止錄製、匯入或停止跟打後直接讀譜；第一擊前的前置休止會保留。跟打只看時間與位置，不分左右手。
+- 舊 JSON 的 `mapping` 只保留往返，不套用到顯示或發聲；新錄製與 MIDI 匯入會清空。完整操作見[自由打擊與跟打](free-play.md)，本機保存見[我的節奏庫](rhythm-library.md)。
+
+### Free play: connection and sound
+
+- Free play reuses the same MIDI receiver as the practice page and shows its connection status and reconnect entry. Unplugging the MPC keeps the original selection; it never switches to another MIDI input automatically.
+- Click, web hit sound and demo have independent switches and start off. The web hit sound and Replay use a fixed cue, not the hardware sound; Replay keeps the original velocities.
+- The score preview appears after recording, importing or stopping practice, including lead-in rests before the first hit. Practice judges time and position only, not hands.
+- Legacy JSON `mapping` is kept for round-trips only and is not used for display or sound. New recordings and MIDI imports clear it. See [Free play and practice](free-play.md) and [My rhythm library](rhythm-library.md).
 
 ## 實作前的查證
 

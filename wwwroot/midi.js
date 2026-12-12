@@ -68,8 +68,24 @@ function connectMidi(receive, onPortChange, onConnected = () => false, diagnosti
   const connect = document.getElementById("midi-usb");
   const input = document.getElementById("midi-input");
   const status = document.getElementById("midi-status");
+  const listeners = new Set();
   let access;
   let port;
+  let preferred = "";
+  let state = { status: "midiDisconnected" };
+
+  // 自由打擊沿用同一個接收器，只讀這裡的狀態，不另開連線。
+  function report(message, values) {
+    setCopy(status, message, values);
+    state = { status: message, values: typeof values === "function" ? values() : values };
+    listeners.forEach((listener) => listener(state));
+  }
+
+  function subscribe(listener) {
+    listeners.add(listener);
+    listener(state);
+    return () => listeners.delete(listener);
+  }
 
   async function selectPort() {
     if (port) port.onmidimessage = null;
@@ -77,37 +93,45 @@ function connectMidi(receive, onPortChange, onConnected = () => false, diagnosti
     onPortChange();
     if (!selected) {
       diagnostics?.record("midi-connection", { state: "no-input" }, true);
-      setCopy(status, "midiNoInput");
+      report("midiNoInput");
       return;
     }
     const values = () => ({ name: selected.name || t("midiDevice") });
-    setCopy(status, "midiOpening", values);
+    report("midiOpening", values);
     try {
       await selected.open();
       if (selected !== port) return;
       selected.onmidimessage = receive;
-      setCopy(status, onConnected(selected) ? "midiAutoConnected" : "midiConnected", values);
+      report(onConnected(selected) ? "midiAutoConnected" : "midiConnected", values);
       diagnostics?.record("midi-connection", { state: "connected" }, true);
     } catch {
       if (selected === port) {
         diagnostics?.record("midi-connection", { state: "open-failed" }, true);
-        setCopy(status, "midiOpenFailed");
+        report("midiOpenFailed");
       }
     }
   }
 
   function refreshInputs() {
-    const previous = input.value;
+    const previous = preferred || input.value;
     const devices = [...access.inputs.values()].filter((device) => device.state === "connected");
-    input.replaceChildren(...devices.map((device) => {
+    const matched = devices.find((device) => device.id === previous);
+    const options = devices.map((device) => {
       const option = new Option(device.name, device.id);
       if (!device.name) setCopy(option, "midiDevice");
       return option;
-    }));
+    });
+    // 原輸入拔掉時保留原選擇並顯示斷線，不自動改錄其他裝置。
+    if (previous && !matched && devices.length) {
+      const option = new Option("", "");
+      setCopy(option, "midiDisconnected");
+      options.unshift(option);
+    }
+    input.replaceChildren(...options);
     input.disabled = devices.length === 0;
-    input.value = devices.find((device) => device.id === previous)?.id
-      ?? devices.find((device) => /MPC Sample/i.test(device.name))?.id
-      ?? devices[0]?.id ?? "";
+    input.value = matched ? previous
+      : previous ? "" : (devices.find((device) => /MPC Sample/i.test(device.name))?.id ?? devices[0]?.id ?? "");
+    if (!preferred && input.value) preferred = input.value;
     selectPort();
   }
 
@@ -115,7 +139,7 @@ function connectMidi(receive, onPortChange, onConnected = () => false, diagnosti
     if (connect.disabled) return;
     if (!window.isSecureContext || !navigator.requestMIDIAccess) {
       diagnostics?.record("midi-connection", { state: "unavailable" }, true);
-      setCopy(status, "midiUnavailable");
+      report("midiUnavailable");
       return;
     }
     connect.disabled = true;
@@ -130,13 +154,16 @@ function connectMidi(receive, onPortChange, onConnected = () => false, diagnosti
       refreshInputs();
     } catch {
       diagnostics?.record("midi-connection", { state: "access-failed" }, true);
-      setCopy(status, "midiPermission");
+      report("midiPermission");
     } finally {
       connect.disabled = false;
     }
   }
   connect.addEventListener("click", connectInput);
-  input.addEventListener("change", selectPort);
+  input.addEventListener("change", () => {
+    if (input.value) preferred = input.value;
+    selectPort();
+  });
   if (window.isSecureContext && navigator.requestMIDIAccess && navigator.permissions) {
     navigator.permissions.query({ name: "midi", sysex: false }).then(({ state }) => {
       if (state === "granted" && !access) connectInput();
@@ -144,6 +171,7 @@ function connectMidi(receive, onPortChange, onConnected = () => false, diagnosti
       // 瀏覽器不支援查詢 MIDI 權限時，仍可用連接按鈕。
     });
   }
+  return { connect: connectInput, subscribe };
 }
 
 export function setupMidi(sounds, transport, onPadHit, diagnostics) {
@@ -240,7 +268,7 @@ export function setupMidi(sounds, transport, onPadHit, diagnostics) {
     }
   }
 
-  connectMidi(receive, () => {
+  const midi = connectMidi(receive, () => {
     port = undefined;
     manual.hidden = true;
     learning = undefined;
@@ -268,4 +296,5 @@ export function setupMidi(sounds, transport, onPadHit, diagnostics) {
     if (learning) setCopy(binding, "midiPressPad");
     else renderBinding();
   });
+  return midi;
 }

@@ -4,6 +4,7 @@ context: |
   Language: zh-TW
   All artifacts must be written in zh-TW.
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  主代理親自負責需求分析、規劃、規格撰寫、實作、測試、修正與最終驗收。僅可委派全域 @reviewer 子代理進行獨立唯讀審查。
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
@@ -18,7 +19,7 @@ context: |
 operations:
   apply:
     guidance:
-      - 主代理讀取變更規格、記錄既有差異，委派 general 子代理實作並補齊相關測試。子代理只處理指派範圍，不再委派。
+      - 主代理讀取變更規格，記錄開始時的 HEAD、既有差異與未追蹤檔案，依相依順序親自完成實作、文件與相關測試。不委派實作、測試或修正。
       - 主代理核對成果並更新 tasks.md。若有明列的審查或驗收任務，先依下方流程完成再勾選，保留對應版本的結果供完成階段核對。
 
 lifecycle:
@@ -26,12 +27,14 @@ lifecycle:
     review-and-verify:
       instructions: |
         主代理依序完成以下流程。同一次 Apply 已完成且變更內容與驗收條件相同的步驟可沿用結果。
-        1. 另開獨立的 general 子代理，要求載入 ponytail-review Skill，唯讀審查本次變更。
-           提供變更範圍與規格，逐項核對需求與情境，回報阻擋問題、位置及建議。
-        2. 審查通過後，由主代理親自執行相關本機 .http 案例，核對狀態碼與回應內容，
-           再執行 npm test 及 references/development.md 指定的相關驗收。沒有適用的 .http 時註明原因。
-        3. 審查有阻擋問題或驗收失敗時，委派原實作子代理修正（無原工作階段時另開 general），
-           再從審查開始重跑，最多修正三輪。無法執行必要步驟或仍未通過時，停止並回報阻礙。
+        1. 主代理先執行 npm test、references/development.md 指定的相關驗收及適用的本機 .http 案例，
+           核對狀態碼與回應內容。沒有適用的 .http 時註明原因。
+        2. 驗收通過後，每個變更只開一個全域 @reviewer 子代理工作階段，依該代理的全域設定獨立唯讀審查。
+           以使用者指定基準或本次 Apply 起始 HEAD 為準。除提交差異外，納入本次已暫存、未暫存變更與未追蹤新檔，排除無關既有差異。不得因尚未提交而跳過審查。
+           提供原始需求、專案規範、變更範圍、比對基準及本次變更的 proposal、design、specs、tasks 路徑。不透露實作思路、測試結果或主代理自評。
+           若 @reviewer 無法取得比對基準，主代理補交原始 diff。等待審查完成；無法完成審查時回報阻礙，不以自審替代。
+        3. 主代理查證審查意見，親自修正確認的問題、補測並重跑相關驗收。已審查的內容有變動時，
+           沿用同一個 @reviewer 工作階段複查差異。最多修正三輪；無法執行必要步驟或仍未通過時，停止並回報阻礙。
         4. 主代理列出審查結論、實際執行的指令、結果與未驗項目。必要驗收未通過不得宣告驗收完成。
   triggers:
     - on: change.apply.completed
