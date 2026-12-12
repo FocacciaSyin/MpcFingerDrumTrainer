@@ -15,14 +15,25 @@ context: |
 #     tasks:
 #       - Break tasks into chunks of max 2 hours
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+operations:
+  apply:
+    guidance:
+      - 主代理讀取變更規格、記錄既有差異，委派 general 子代理實作並補齊相關測試。子代理只處理指派範圍，不再委派。
+      - 主代理核對成果並更新 tasks.md。若有明列的審查或驗收任務，先依下方流程完成再勾選，保留對應版本的結果供完成階段核對。
+
+lifecycle:
+  actions:
+    review-and-verify:
+      instructions: |
+        主代理依序完成以下流程。同一次 Apply 已完成且變更內容與驗收條件相同的步驟可沿用結果。
+        1. 另開獨立的 general 子代理，要求載入 ponytail-review Skill，唯讀審查本次變更。
+           提供變更範圍與規格，逐項核對需求與情境，回報阻擋問題、位置及建議。
+        2. 審查通過後，由主代理親自執行相關本機 .http 案例，核對狀態碼與回應內容，
+           再執行 npm test 及 references/development.md 指定的相關驗收。沒有適用的 .http 時註明原因。
+        3. 審查有阻擋問題或驗收失敗時，委派原實作子代理修正（無原工作階段時另開 general），
+           再從審查開始重跑，最多修正三輪。無法執行必要步驟或仍未通過時，停止並回報阻礙。
+        4. 主代理列出審查結論、實際執行的指令、結果與未驗項目。必要驗收未通過不得宣告驗收完成。
+  triggers:
+    - on: change.apply.completed
+      action: review-and-verify
+      mode: auto
