@@ -10,7 +10,9 @@ Select **EN** at the top of the site to switch the interface to English.
 
 ## Pick a lesson, press PLAY, and follow the lights
 
-Choose one of 12 lessons, press **PLAY**, wait for the four-beat count-in, then hit the lit pads. See your hits two bars at a time. Earn three lights to pass.
+Pick one of 12 lessons across four weeks. Press **PLAY**, wait for the four-beat count-in, then hit the lit pads. Score at least 90% in both bars of a round to earn a light. Three lights pass the lesson, even in nonconsecutive rounds. Checking the box also passes the lesson. Unchecking it clears all its lights.
+
+Count “1 & 2 & 3 & 4 &.” Each `&` falls halfway through the preceding beat. In lesson 5, play every count on the hi-hat with your right hand. Play kick on 1 and 3 and snare on 2 and 4 with your left. In lessons 11 and 12, play the fill only in bar 4: replace the last hi-hat with a snare.
 
 ![Practice page with a 4×4 pad grid, lesson selector, and hit feedback](docs/media/screenshots/mpc-trainer.png)
 
@@ -28,7 +30,7 @@ Open the hands-on guide and start with **chapter 01** to play the demo and try t
 
 1. Connect your MPC to your computer with a USB-C data cable and open the trainer in Chrome or Edge.
 2. In the guide, open **chapter 00**. Hold **SHIFT** and tap **PAD 8**, then follow the setup steps.
-3. Back in the trainer, expand **Connect your MPC with MIDI**, select **Connect USB MIDI**, and allow access. Hit a hardware pad and check that its matching web pad lights up.
+3. Back in the trainer, expand **Connect your MPC with MIDI**, select **Connect USB MIDI**, and allow access. Hit a hardware pad and check that its matching web pad lights up. Select **Open MIDI Monitor** to see incoming messages.
 
 <img src="docs/media/screenshots/mpc-midi-setup.png" width="360" alt="Chapter 00 highlights SHIFT and Pad 8 and shows the MIDI Port and two output settings">
 

@@ -8,7 +8,9 @@
 
 ## 選課、按 PLAY、跟著亮燈敲
 
-從 12 堂課選一堂，按 **PLAY**，等四拍預備結束，再敲亮起的 Pad。一次看兩小節的敲擊結果；累積亮滿三顆燈就過關。
+從四週 12 課中選一課，按 **PLAY**，等四拍預備結束，再敲亮起的 Pad。每輪兩小節，兩小節準確率都達 90% 就亮一燈。累積三燈即過關，不必連續達標。手動勾選也算過關；取消勾選會清空本課燈數。
+
+數「1 & 2 & 3 & 4 &」，每個 `&` 是前一拍的後半拍。第 5 課右手每格敲 Hi-hat，左手在 1、3 敲大鼓，2、4 敲小鼓。第 11、12 課只在第 4 小節打過門：最後一個 `&` 停敲 Hi-hat，改敲小鼓。
 
 ![練習站畫面：4×4 Pad、課程選擇和跟打判定](docs/media/screenshots/mpc-trainer.png)
 
@@ -26,11 +28,11 @@
 
 1. 用 USB-C 資料線把 MPC 接到電腦，用 Chrome 或 Edge 開啟練習站。
 2. 在實機教學選 **第 00 章**，從「按住 **SHIFT**，再敲 **PAD 8**」開始，照畫面逐步設定。
-3. 回練習站展開「MIDI 實機連動」，按「連接 USB MIDI」並允許存取。敲實體 Pad，確認網頁上的對應 Pad 會亮。
+3. 回練習站展開「MIDI 實機連動」，按「連接 USB MIDI」並允許存取。敲實機 Pad，確認網頁上的對應 Pad 會亮。想看收到的訊息，按「開啟 MIDI 監看」。
 
 <img src="docs/media/screenshots/mpc-midi-setup.png" width="360" alt="實機教學第 00 章：第一步框出 SHIFT 和 Pad 8，螢幕示意顯示 MIDI Port 與兩項輸出設定">
 
-[34 秒操作短片](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/video) · [USB MIDI 排查](docs/guides/mpc-sample-midi.md) · [MIDI 監看](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/midi-debug) · [官方手冊索引](docs/guides/mpc-sample-guide.md)
+[34 秒導覽](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/video) · [USB MIDI 排查](docs/guides/mpc-sample-midi.md) · [MIDI 監看](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/midi-debug) · [官方手冊索引](docs/guides/mpc-sample-guide.md)
 
 <details>
 <summary>本機執行與開發</summary>
