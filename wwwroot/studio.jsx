@@ -1,19 +1,19 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { getLanguage, onLanguageChange } from "./i18n.js";
+import { getLanguage, onLanguageChange, t } from "./i18n.js";
 import { loadSoundBank } from "./audio/sound-bank.js";
-import { soundLibrary } from "./audio/sound-library.js";
 import { padNumbers } from "./lessons.js";
 import { flashPad } from "./midi.js";
-import { banks, maxHits, maxTime, notePad, padName, padNote, ppqn, recorder, scheduleAudio } from "./rhythm.js";
+import { banks, maxHits, maxTime, notePad, padName, padNote, ppqn, recorder } from "./rhythm.js";
 import { barsOf, errors, maxBytes, readPractice, writeJson, writeMidi } from "./practice-files.js";
 import { loopJudge, patternFor, timeline } from "./pattern.js";
 import { BeatScore } from "./beat-score.jsx";
 import { patternTargets, projectScore, scoreWindow, tickAt, windowTargets } from "./beat-score.js";
+import { RhythmLibrary } from "./rhythm-library.jsx";
 import "./studio.css";
 
-const tones = Object.keys(soundLibrary);
-const defaultTone = note => ["kick", "snare", "hat", "low-perc"][(note + 92) % 4];
+// 所有示意聲共用固定短音；不代表實機音色，回聽仍依原始力度。
+const cueIds = ["kick", "click", "accent-click"];
 const defaults = { name: "", first: 1, last: 1, grid: 0, speed: 100 };
 
 function download(name, data, type) {
@@ -24,11 +24,11 @@ function download(name, data, type) {
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
 
-export function mountStudio(stopRun, getAudio) {
+export function mountStudio(stopRun, getAudio, midi) {
   const bridge = {};
   const root = createRoot(document.getElementById("studio"));
   function render() {
-    root.render(<Studio {...{ bridge, stopRun, getAudio }} english={getLanguage() === "en"} />);
+    root.render(<Studio {...{ bridge, stopRun, getAudio, midi }} english={getLanguage() === "en"} />);
   }
   render();
   onLanguageChange(render);
@@ -41,8 +41,10 @@ export function mountStudio(stopRun, getAudio) {
   };
 }
 
-function Studio({ bridge, stopRun, getAudio, english }) {
+function Studio({ bridge, stopRun, getAudio, midi, english }) {
   const text = (zh, en) => english ? en : zh;
+  const audioFailed = text("音訊無法啟動。仍可錄製；需要聲音時再按一次。",
+    "Audio failed. Recording still works; try sound again when needed.");
   const dialog = useRef();
   const [visible, setVisible] = useState(false);
   const engine = useRef({});
@@ -55,72 +57,126 @@ function Studio({ bridge, stopRun, getAudio, english }) {
   const [mode, setMode] = useState("");
   const [count, setCount] = useState(0);
   const [notice, notify] = useState("");
-  const [settings, configure] = useState(defaults);
-  const [demo, setDemo] = useState(true);
+  const [settings, setSettings] = useState(defaults);
+  const [sound, setSound] = useState({ click: false, monitor: false, demo: false });
   const [cue, setCue] = useState("");
   const [score, setScore] = useState("");
   const [sheet, setSheet] = useState(null);
   const [beat, setBeat] = useState("");
+  const [copyId, setCopyId] = useState("");
+  const [deletingCurrent, setDeletingCurrent] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [midiState, setMidiState] = useState(null);
   const file = useRef();
+  const soundNow = useRef(sound);
+  soundNow.current = sound;
+  // 脈絡版本：非同步保存或載入回來時，只有目前內容仍相符才可標記或取代。
+  const takeRef = useRef(take); takeRef.current = take;
+  const settingsRef = useRef(settings); settingsRef.current = settings;
+  const mappingRef = useRef(mapping); mappingRef.current = mapping;
+  const modeRef = useRef(mode); modeRef.current = mode;
+  const editRef = useRef(0);
   const pattern = useMemo(() => take && patternFor(take, settings), [take, settings]);
+  const preview = useMemo(() => {
+    if (!take) return null;
+    // 預覽固定從所選範圍的第一格開始，保留第一擊之前的前置休止。
+    const targets = pattern ? patternTargets(pattern) : [];
+    return projectScore({ tick: 0, division: 4, targets: windowTargets(targets).get(0) ?? [] });
+  }, [take, pattern]);
   const filename = settings.name.trim() || "MPC";
-  const tone = note => mapping[note] ?? defaultTone(note);
   const title = text("自由打擊", "Free play");
+  const busy = Boolean(mode);
+  const active = busy && mode !== "import";
+  const view = mode === "record" ? null : sheet ?? preview;
+  const connected = midiState?.status === "midiConnected" || midiState?.status === "midiAutoConnected";
 
-  function replace(result, options) {
+  useEffect(() => {
+    if (!midi?.subscribe) return;
+    return midi.subscribe(setMidiState);
+  }, [midi]);
+
+  // 新錄製、匯入或載入後回到頂端，預覽才不會藏在捲動位置下方。
+  useEffect(() => {
+    if (take) dialog.current?.scrollTo({ top: 0 });
+  }, [take]);
+
+  function updateSettings(patch) {
+    const next = { ...settingsRef.current, ...patch };
+    settingsRef.current = next;
+    setSettings(next);
+    if (take) {
+      setDirty(true);
+      editRef.current += 1;
+    }
+  }
+
+  // 停止或載入後只回到預覽；不自動播放，也不改原始演奏。
+  function replace(result, options, sounds = {}) {
+    editRef.current += 1;
+    session.loadToken = null;
+    const nextSettings = options ?? { ...defaults, last: barsOf(result) };
+    takeRef.current = result;
+    settingsRef.current = nextSettings;
+    mappingRef.current = sounds;
     setTake(result);
-    configure(options ?? { ...defaults, last: barsOf(result) });
+    setSettings(nextSettings);
+    map(sounds);
+    setCopyId("");
+    setDirty(true);
     setScore("");
     setCue("");
     setBeat("");
+    setSheet(null);
     notify("");
+    const first = result.events[0].note;
+    setBank(notePad(first).bank);
+    select(first);
   }
 
   async function load(event) {
     const source = event.target.files[0];
     event.target.value = "";
-    if (!source) return;
+    if (!source || modeRef.current || deletingCurrent) return;
+    session.loadToken = null;
+    const edit = editRef.current;
     const request = session.request = {};
-    setMode("loading");
+    setMode("import");
     try {
       if (source.size > maxBytes) throw new Error("size");
       const bytes = new Uint8Array(await source.arrayBuffer());
-      if (session.request !== request) return;
+      if (session.request !== request || edit !== editRef.current) return;
       const project = readPractice(bytes);
+      // 讀檔成功才問是否取代，損壞或不支援的檔案不動目前演奏。
+      if (!confirmReplace()) return;
       const { mapping: sounds, ...options } = project.settings ?? {};
-      replace(project.take, project.settings ? options : null);
-      map(sounds ?? {});
-      const note = project.take.events[0].note;
-      setBank(notePad(note).bank);
-      select(note);
+      replace(project.take, project.settings ? options : null, sounds ?? {});
     } catch (error) {
       if (session.request === request) notify(text(...(errors[error.message] ?? errors.invalid)));
     } finally {
-      if (session.request === request) setMode("");
+      if (session.request === request) {
+        session.request = null;
+        setMode("");
+      }
     }
   }
 
-  async function open() {
+  function open() {
     stopRun();
     dialog.current.showModal();
     setVisible(true);
-    setMode("loading");
-    const request = session.request = {};
-    try {
-      const { audio, master } = await getAudio();
-      if (audio?.state !== "running") throw new Error();
-      session.sounds ??= await loadSoundBank(audio, tones);
-      if (session.request !== request) return;
-      session.audio = audio;
-      session.master = master;
-      setMode("");
-    } catch {
-      if (session.request === request) setMode("error");
-    }
+    notify("");
   }
 
-  function sound(event, time, output) {
-    session.sounds.play(tone(event.note), time, output, event.velocity / 127);
+  async function ensureAudio() {
+    session.loading ??= (async () => {
+      if (!session.audio || session.audio.state !== "running") {
+        const { audio, master } = await getAudio();
+        session.audio = audio;
+        session.master = master;
+      }
+      session.sounds ??= await loadSoundBank(session.audio, cueIds);
+    })().finally(() => { session.loading = null; });
+    return session.loading;
   }
 
   function light(note) {
@@ -128,19 +184,40 @@ function Studio({ bridge, stopRun, getAudio, english }) {
     if (button) flashPad(button);
   }
 
+  function closeOutputs() {
+    for (const kind of ["replay", "monitor", "click", "demo"]) {
+      session.outputs?.[kind]?.disconnect();
+      if (session.outputs) session.outputs[kind] = null;
+    }
+  }
+
+  // 各聲音走獨立 gain；關閉或停止時直接斷開，已提前排程的聲音也立即靜音。
+  function outputFor(kind) {
+    if (!session.outputs) session.outputs = {};
+    if (!session.outputs[kind]) {
+      session.outputs[kind] = session.audio.createGain();
+      session.outputs[kind].connect(session.master);
+    }
+    return session.outputs[kind];
+  }
+
   function stop() {
     session.cancel?.();
     session.cancel = null;
-    session.output?.disconnect();
-    session.output = null;
+    session.playId = (session.playId ?? 0) + 1;
+    session.cue = (session.cue ?? 0) + 1;
+    closeOutputs();
     session.practice = null;
     session.scoreKey = null;
     session.windows = null;
+    session.nextBeat = 0;
+    session.beginAudio = null;
+    modeRef.current = "";
     setCue("");
     setBeat("");
     setSheet(null);
     if (session.recording) {
-      const result = session.recording.finish(session.audio.currentTime * 1000);
+      const result = session.recording.finish(performance.now());
       session.recording = null;
       if (result) replace(result);
       else notify(text("沒有敲擊，未取代原演奏。請再錄一次。", "No hits. Nothing replaced. Try recording again."));
@@ -148,9 +225,14 @@ function Studio({ bridge, stopRun, getAudio, english }) {
     setMode("");
   }
 
+  // 錄製只取單調時鐘，不等待音訊或整套音色。
   function record() {
-    const start = session.audio.currentTime * 1000;
+    if (mode || !confirmReplace()) return;
+    dialog.current.scrollTop = 0;
+    editRef.current += 1;
+    const start = performance.now();
     session.recording = recorder(tempo, start);
+    modeRef.current = "record";
     setMode("record");
     setScore("");
     setCount(0);
@@ -160,34 +242,67 @@ function Studio({ bridge, stopRun, getAudio, english }) {
     session.cancel = () => clearTimeout(timer);
   }
 
+  function cueSound(event, at) {
+    const request = session.cue = (session.cue ?? 0) + 1;
+    ensureAudio().then(() => {
+      // 開關、工作區或版本已變、或延遲太久時，不再補發遲到的敲擊聲。
+      if (request !== session.cue || !soundNow.current.monitor || !dialog.current?.open) return;
+      if (performance.now() - at > 250) return;
+      session.sounds.play("kick", session.audio.currentTime, outputFor("monitor"), event.velocity / 127);
+    }).catch(() => notify(audioFailed));
+  }
+
   function hit(event) {
-    if (mode === "loading" || mode === "error") return;
-    const now = session.audio.currentTime;
-    const ms = now * 1000 - (performance.now() - event.inputMs);
-    session.practice?.(ms, event.note);
+    if (mode === "import" || mode === "loading") return;
+    const now = performance.now();
+    const at = Number.isFinite(event.inputMs) ? event.inputMs : now;
     if (session.recording) {
-      const total = session.recording.hit(event, ms);
+      const total = session.recording.hit(event, at);
       setCount(total);
       if (total === maxHits) stop();
     }
+    if (session.practice) {
+      session.practice(at - session.startPerf, event.note);
+    }
+    const actual = notePad(event.note).bank;
     select(event.note);
     light(event.note);
-    sound(event, now, session.master);
+    // 非目前 Bank 不切頁，只閃對應 Bank 鍵，避免打斷觸控。
+    if (actual !== bank) {
+      const key = dialog.current.querySelector(`.studio-banks button[aria-label="Bank ${actual}"]`);
+      if (key) flashPad(key);
+    }
+    if (soundNow.current.monitor) cueSound(event, at);
   }
 
-  function play(loop = false) {
+  async function play(loop = false) {
     if (mode || !take || session.cancel || (loop && !pattern.events.length)) return;
-    const { audio, master } = session;
-    const output = session.output = audio.createGain();
-    output.connect(master);
-    const start = audio.currentTime + (loop ? 1 : 0.08);
+    const request = session.playId = (session.playId ?? 0) + 1;
+    session.loadToken = null;
+    if (!loop) {
+      modeRef.current = "loading";
+      setMode("loading");
+      try {
+        await ensureAudio();
+      } catch {
+        if (request === session.playId) {
+          setMode("");
+          notify(audioFailed);
+        }
+        return;
+      }
+      if (request !== session.playId || !dialog.current?.open) return;
+    }
+    // 跟打以單調時鐘判定與換譜；聲音取得後才對齊同一條時間軸。
+    const startPerf = performance.now() + (loop ? 300 : 80);
     const sequence = loop ? pattern : take;
     const schedule = timeline(sequence, loop);
     const display = timeline(sequence, loop);
+    session.startPerf = startPerf;
+    session.nextBeat = 0;
     if (loop) {
       const judge = loopJudge(sequence);
-      session.practice = (ms, note) => {
-        const elapsed = ms - start * 1000;
+      session.practice = (elapsed, note) => {
         const quarter = Math.floor((elapsed % sequence.duration) * sequence.bpm / 60000);
         setBeat(elapsed < 0 ? "…" : `${settings.first + Math.floor(quarter / 4)}:${quarter % 4 + 1}`);
         if (elapsed >= 0) {
@@ -196,8 +311,8 @@ function Studio({ bridge, stopRun, getAudio, english }) {
           const key = Math.floor(tick / (ppqn / 4));
           if (key !== session.scoreKey) {
             session.scoreKey = key;
-            const start = scoreWindow(tick, 4).start;
-            setSheet(projectScore({ tick, division: 4, targets: session.windows.get(start) ?? [] }));
+            const windowStart = scoreWindow(tick, 4).start;
+            setSheet(projectScore({ tick, division: 4, targets: session.windows.get(windowStart) ?? [] }));
           }
         }
         const { round, correct: matched, score } = judge(elapsed, note);
@@ -205,26 +320,24 @@ function Studio({ bridge, stopRun, getAudio, english }) {
         const { correct, wrong, missed } = score;
         setScore(`#${round + 1}　✓ ${correct}　× ${wrong}　${text("漏", "Miss")} ${missed}`);
       };
-      const initial = sequence.events.slice(0, 16).filter(e => e.timeMs === sequence.events[0].timeMs);
-      setCue(initial.map(e => padName(e.note)).join("+"));
-      session.windows = windowTargets(patternTargets(sequence));
+      const targets = patternTargets(sequence);
+      session.windows = windowTargets(targets);
       session.scoreKey = null;
+      // 初始預覽從範圍第一格開始，前置休止不會被第一擊吃掉。
+      setCue("");
       setSheet(projectScore({ tick: 0, division: 4, targets: session.windows.get(0) ?? [] }));
-    } else setSheet(null);
+    } else {
+      session.practice = null;
+      setSheet(null);
+    }
     setMode(loop ? "practice" : "play");
     setScore("");
     notify("");
-    session.cancel = scheduleAudio(audio, (now, horizon) => {
-      if (loop && !demo) return;
-      // 異常密集的檔案不應一次建立數萬個音訊節點。
-      let voices = 0;
-      schedule((horizon - start) * 1000, (event, ms) => {
-        const time = start + ms / 1000;
-        if (time >= now - 0.02 && voices++ < 256) sound(event, Math.max(now, time), output);
-      });
-    }, () => {
-      const elapsed = (audio.currentTime - start) * 1000;
-      session.practice?.(audio.currentTime * 1000);
+    const frame = () => {
+      if (request !== session.playId || !dialog.current?.open) return;
+      session.frame = requestAnimationFrame(frame);
+      const elapsed = performance.now() - startPerf;
+      session.practice?.(elapsed);
       const illuminated = new Set();
       let current;
       display(elapsed, (event, ms, index) => {
@@ -244,86 +357,242 @@ function Studio({ bridge, stopRun, getAudio, english }) {
       illuminated.forEach(light);
       if (current !== undefined) select(current);
       if (!loop && elapsed >= take.duration + 250) stop();
-    });
+    };
+    session.frame = requestAnimationFrame(frame);
+    session.cancel = () => {
+      cancelAnimationFrame(session.frame);
+      clearInterval(session.audioTimer);
+      session.audio?.removeEventListener("statechange", syncAudio);
+      session.frame = null;
+      session.audioTimer = null;
+    };
+    // 同一次連續播放共用時間基準，避免排程批次間的時鐘抖動改變連打間隔。
+    let audioOffset;
+    const syncAudio = () => {
+      if (session.audio.state !== "running") {
+        closeOutputs();
+        audioOffset = undefined;
+      } else if (audioOffset === undefined) {
+        audioOffset = session.audio.currentTime - performance.now() / 1000;
+      }
+    };
+    const beginAudio = () => {
+      if (session.audioTimer) return;
+      session.audio.addEventListener("statechange", syncAudio);
+      syncAudio();
+      const tick = () => {
+        if (request !== session.playId || session.audio.state !== "running" || audioOffset === undefined) return;
+        const now = performance.now();
+        const horizon = now + 90;
+        const audioAt = at => Math.max(session.audio.currentTime, audioOffset + at / 1000);
+        if (loop) {
+          // 節拍器跨輪續算，和判定、示範聲各自走獨立輸出。
+          const beatMs = 60000 / sequence.bpm;
+          const passed = Math.floor((now - startPerf) / beatMs) + 1;
+          if (passed > session.nextBeat) session.nextBeat = passed;
+          while (startPerf + session.nextBeat * beatMs <= horizon) {
+            const index = session.nextBeat++;
+            const at = startPerf + index * beatMs;
+            if (at >= now - 20 && soundNow.current.click) {
+              session.sounds.play(index % 4 === 0 ? "accent-click" : "click", audioAt(at), outputFor("click"));
+            }
+          }
+        }
+        // 異常密集的檔案不應一次建立數萬個音訊節點。
+        let voices = 0;
+        schedule(horizon - startPerf, (event, ms) => {
+          if (loop && !soundNow.current.demo) return;
+          const at = startPerf + ms;
+          if (at < now - 20 || voices++ >= 256) return;
+          session.sounds.play("kick", audioAt(at), outputFor(loop ? "demo" : "replay"), event.velocity / 127);
+        });
+      };
+      session.audioTimer = setInterval(tick, 25);
+      tick();
+    };
+    session.beginAudio = beginAudio;
+    if (loop) {
+      if (!soundNow.current.click && !soundNow.current.demo) return;
+      ensureAudio().then(() => {
+        if (request === session.playId && dialog.current?.open) beginAudio();
+      }).catch(() => {
+        if (request === session.playId && (soundNow.current.click || soundNow.current.demo)) {
+          notify(text("音訊無法啟動；仍可靜音跟打。", "Audio failed; you can still practice silently."));
+        }
+      });
+    } else beginAudio();
   }
 
-  Object.assign(bridge, { open: () => dialog.current?.open, hit, start: play, stop: () => session.cancel && stop() });
-  const busy = Boolean(mode);
-  const active = mode === "record" || mode === "play" || mode === "practice";
+  function confirmReplace() {
+    if (deletingCurrent) return false;
+    if (!take || !dirty) return true;
+    return window.confirm(text(
+      "目前演奏尚未保存。要放棄它並繼續嗎？可先取消，回來保存或下載。",
+      "This take isn't saved. Continue and replace it? Cancel to save or download it first."));
+  }
+
+  function onSaved(id, name, saved) {
+    const current = { ...settingsRef.current, mapping: mappingRef.current };
+    const same = !saved || (saved.take === takeRef.current &&
+      ["first", "last", "grid", "speed"].every(key => saved.settings?.[key] === current[key]) &&
+      JSON.stringify(saved.settings?.mapping ?? {}) === JSON.stringify(current.mapping));
+    // 保存途中開始的新錄製不得被當成已保存。
+    if (!same || modeRef.current === "record" || session.recording) return false;
+    setSettings(settings => ({ ...settings, name }));
+    setCopyId(id);
+    setDirty(false);
+    return true;
+  }
+
+  function beginLoad() {
+    if (!confirmReplace()) return null;
+    session.loadToken = { edit: editRef.current };
+    return session.loadToken;
+  }
+
+  function onLoad(id, project, token) {
+    if (!project?.take?.events?.length) {
+      notify(text(...errors.invalid));
+      return false;
+    }
+    if (!dialog.current?.open || token !== session.loadToken || token.edit !== editRef.current || session.recording) {
+      notify(text("載入已過期，保留目前演奏。", "This load is out of date. Your current take was kept."));
+      return false;
+    }
+    session.loadToken = null;
+    stop();
+    const { mapping: sounds, ...options } = project.settings;
+    replace(project.take, options, sounds);
+    setDirty(false);
+    setCopyId(id);
+    return true;
+  }
+
+  function onDeleted(id) {
+    if (id !== copyId) return;
+    editRef.current += 1;
+    setCopyId("");
+    if (takeRef.current) setDirty(true);
+  }
+
+  function toggleSound(key, on) {
+    soundNow.current = { ...soundNow.current, [key]: on };
+    setSound(current => ({ ...current, [key]: on }));
+    if (!on) {
+      // 關閉時立即斷開該聲音的輸出，清掉已提前排程的內容。
+      session.outputs?.[key]?.disconnect();
+      if (session.outputs) session.outputs[key] = null;
+      if (key === "monitor") session.cue = (session.cue ?? 0) + 1;
+    }
+    if (on && key !== "monitor") {
+      // 靜音跟打途中才開聲音時，等輸出可用再從目前位置接上排程。
+      ensureAudio().then(() => {
+        if (modeRef.current === "practice" && session.beginAudio && !session.audioTimer) session.beginAudio();
+      }).catch(() => notify(audioFailed));
+    }
+    if (key === "monitor" && on) ensureAudio().catch(() => notify(audioFailed));
+  }
+
+  Object.assign(bridge, { open: () => dialog.current?.open, hit, start: play,
+    stop: () => { if (session.cancel || modeRef.current === "loading") stop(); } });
   return <>
     <button type="button" className="studio-open" onClick={open}>● {title}</button>
     <dialog className="studio" ref={dialog} aria-label={title} onClose={() => {
       setVisible(false);
       session.request = null;
+      session.loadToken = null;
+      session.cue = (session.cue ?? 0) + 1;
       stop();
     }}>
-      <header><h2>{title}</h2>
+      <header>
+        <h2>{title}</h2>
         <label>BPM <input type="number" min="40" max="240" value={tempo} disabled={busy}
           onChange={e => setTempo(e.target.valueAsNumber || "")}
           onBlur={() => setTempo(Math.max(40, Math.min(240, Math.round(tempo || 80))))} /></label>
         <button onClick={() => dialog.current.close()}>{text("返回", "Back")}</button>
       </header>
+      <div className="studio-midi">
+        <span aria-live="polite" className={mode === "record" ? "recording" : ""}>
+          {mode === "record" && midiState?.status === "midiNoInput"
+            ? text("找不到 MIDI 輸入，請重新連接", "No MIDI input. Reconnect.")
+            : midiState ? t(midiState.status, midiState.values) : text("尚未連線", "Not connected")}
+        </span>
+        <button type="button" onClick={() => midi?.connect()} disabled={!midi}>
+          {connected ? text("重新連接", "Reconnect") : text("連接 USB MIDI", "Connect USB MIDI")}
+        </button>
+      </div>
+      {mode !== "record" && <p className="studio-guide">{connected
+        ? text("直接敲實機 Pad；螢幕切 Bank 只換檢視，不改輸入。", "Hit pads on the MPC. Switching banks on screen only changes the view.")
+        : text("用 USB-C 資料線連接 MPC，按上方按鈕允許 MIDI。斷線時重新連接即可；未連接仍可用螢幕 Pad。",
+          "Connect the MPC with a USB-C data cable and allow MIDI above. Reconnect after a drop; screen pads work without it.")}</p>}
+      <div className="studio-sounds" role="group" aria-label={text("聲音", "Sounds")}>
+        <label><input type="checkbox" checked={sound.click} onChange={e => toggleSound("click", e.target.checked)} />{text("節拍器", "Click")}</label>
+        <label><input type="checkbox" checked={sound.monitor} onChange={e => toggleSound("monitor", e.target.checked)} />{text("敲擊聲", "Hit sound")}</label>
+        <label><input type="checkbox" checked={sound.demo} onChange={e => toggleSound("demo", e.target.checked)} />{text("示範", "Demo")}</label>
+      </div>
       <div className="studio-screen" role="status">
-        <b>{mode === "record" ? "● REC" : mode === "play" ? "▶ PLAY" : mode === "practice" ? `↻ ${beat}` : padName(selected)}</b>
+        <b>{mode === "record" ? "● REC" : mode === "play" ? "▶ PLAY" : mode === "practice" ? `↻ ${beat}` : busy ? "…" : padName(selected)}</b>
         <span>{mode === "record" ? count : take?.events.length ?? 0} Hits
           {take && mode !== "record" && ` · ${(take.duration / 1000).toFixed(2)} s · ${Math.round(take.bpm)} BPM`}</span>
-        <div>{mode === "error" ? text("音訊無法啟動，請返回重試", "Audio failed. Go back and retry.") :
-          cue || notice || `${padName(selected)} · Note ${selected} · ${soundLibrary[tone(selected)].name}`}</div>
-        {score && <div>{score}　{cue && notice}</div>}
+        <div>{notice || (mode === "practice" && cue) ||
+          `${padName(selected)} · Note ${selected} · ${notePad(selected).bank === bank
+            ? `Bank ${bank}` : text(`實際 ${notePad(selected).bank}／檢視 ${bank}`, `Hit ${notePad(selected).bank} / viewing ${bank}`)}`}</div>
+        {score && <div>{score}</div>}
       </div>
-      {sheet && <BeatScore score={sheet} />}
+      {view && <BeatScore key={editRef.current} score={view} />}
       <div className="studio-banks">{[...banks].map(id =>
         <button key={id} aria-label={`Bank ${id}`} aria-pressed={bank === id}
-          onClick={() => { setBank(id); select(padNote(id, 1)); }}>{id}</button>)}</div>
+          onClick={() => setBank(id)}>{id}</button>)}</div>
       <div className="pads">{visible && padNumbers.map(number => {
         const note = padNote(bank, number);
         const press = e => hit({ note, channel: 1, velocity: 100, inputMs: e.timeStamp });
-        return <button key={note} data-note={note} className={`pad ${soundLibrary[tone(note)].synth}`}
-          disabled={busy && !active} onPointerDown={e => e.button === 0 && press(e)}
+        return <button key={note} data-note={note} className="pad"
+          disabled={mode === "import" || mode === "loading"} onPointerDown={e => e.button === 0 && press(e)}
           onClick={e => e.detail === 0 && press(e)}>
-          {padName(note)}<strong>{soundLibrary[tone(note)].name}</strong>
+          {padName(note)}
         </button>;
       })}</div>
-      <p className="studio-save">{text("重錄、匯入或離頁前先下載。錄到敲擊或匯入成功就會取代目前演奏。MIDI 存原演奏，JSON 另存練習設定。兩者都不含音訊。", "Download before recording again, importing or leaving. A new take with hits or a successful import replaces this take. MIDI saves the original performance. JSON also saves practice settings. Neither includes audio.")}</p>
       <div className="studio-actions">
-        <button className="rec" disabled={busy || tempo < 40 || tempo > 240} onClick={record}>● {text("錄製", "Record")}</button>
+        <button className="rec" disabled={busy || deletingCurrent || tempo < 40 || tempo > 240} onClick={record}>● {text("錄製", "Record")}</button>
         <button disabled={!active} onClick={stop}>■ {text("停止", "Stop")}</button>
-        <button disabled={busy || !take} onClick={() => play()}>▶ {text("回聽", "Replay")}</button>
-        <button disabled={busy || !pattern?.events.length} onClick={() => play(true)}>↻ {text("跟打", "Practice")}</button>
+        {mode !== "record" && <>
+          <button disabled={busy || !take} onClick={() => play()}>▶ {text("回聽", "Replay")}</button>
+          <button disabled={busy || !pattern?.events.length} onClick={() => play(true)}>↻ {text("跟打", "Practice")}</button>
+        </>}
       </div>
-      <div className="studio-actions">
-        <input ref={file} type="file" accept=".mid,.midi,.json" hidden onChange={load} />
-        <button disabled={busy} onClick={() => file.current.click()}>{text("匯入", "Import")}</button>
-        <button disabled={busy || !take} onClick={() => download(`${filename}.mid`, writeMidi(take), "audio/midi")}>↓ MIDI</button>
-        <button disabled={busy || !take} onClick={() => download(`${filename}.json`, writeJson({take, settings: {...settings, mapping}}), "application/json")}>↓ JSON</button>
-      </div>
-      {take && <details className="studio-options">
-        <summary>{text("練習設定", "Practice settings")} · {settings.first}–{settings.last} · {settings.grid ? `1/${3840 / settings.grid}` : text("原拍", "Raw")} · {settings.speed}%</summary>
-        <fieldset disabled={busy}>
-          <label>{text("名稱", "Name")}<input maxLength="80" value={settings.name}
-            onChange={e => configure({ ...settings, name: e.target.value })} /></label>
-          <label>{text("量化（只對齊跟打拍點）", "Quantize (practice only)")}<select value={settings.grid} onChange={e => configure({ ...settings, grid: +e.target.value })}>
-            <option value={0}>{text("不量化", "Off")}</option>
-            {[4,8,16].map(n => <option key={n} value={3840 / n}>1/{n}</option>)}
-          </select></label>
-          <label>{text("小節", "Bars")} / {barsOf(take)}
-            {["first","last"].map((key, i) => <input type="number" key={key} aria-label={i ? text("結束小節", "Last bar") : text("開始小節", "First bar")}
-              min={i ? settings.first : 1} max={i ? barsOf(take) : settings.last} value={settings[key]}
-              onChange={e => configure({ ...settings, [key]: Math.min(+e.target.max, Math.max(+e.target.min, Math.round(+e.target.value))) })} />)}
-          </label>
-          <label>{text("速度", "Speed")} {settings.speed}%<input type="range" min="25" max="200" value={settings.speed}
-            onChange={e => configure({ ...settings, speed: +e.target.value })} /></label>
-          <label>{text("示範鼓聲", "Demo drums")}<input type="checkbox" checked={demo} onChange={e => setDemo(e.target.checked)} /></label>
-        </fieldset>
-      </details>}
-      {pattern?.conflict && <p>{text("同一拍跨了不同 Bank，單台 MPC 可能無法同時敲到。", "This beat uses multiple banks. You may not be able to play all hits at once on one MPC.")}</p>}
-      {pattern && !pattern.events.length && <p>{text("這段沒有敲擊。請改選其他小節。", "No hits here. Select different bars.")}</p>}
-      <label>{padName(selected)} · {text("音色", "Sound")}
-        <select value={tone(selected)} disabled={busy} onChange={e => map({ ...mapping, [selected]: e.target.value })}>
-          {tones.map(id => <option key={id} value={id}>{soundLibrary[id].name}</option>)}
-        </select>
-      </label>
-      <p>{text("實機請先在練習頁連接 USB MIDI。", "Connect USB MIDI on the practice page first.")}</p>
+      {mode !== "record" && <>
+        <RhythmLibrary project={take ? { take, settings: { ...settings, mapping } } : null}
+          english={english} busy={busy} currentId={copyId} onSaved={onSaved} onLoad={onLoad} onDeleted={onDeleted}
+          beginLoad={beginLoad} dirty={dirty} onDeletingCurrent={setDeletingCurrent} />
+        <div className="studio-actions">
+          <input ref={file} type="file" accept=".mid,.midi,.json" hidden onChange={load} />
+          <button disabled={busy || deletingCurrent} onClick={() => file.current.click()}>{text("匯入", "Import")}</button>
+          <button disabled={busy || !take} onClick={() => download(`${filename}.mid`, writeMidi(take), "audio/midi")}>↓ MIDI</button>
+          <button disabled={busy || !take} onClick={() => download(`${filename}.json`, writeJson({ take, settings: { ...settings, mapping } }), "application/json")}>↓ JSON</button>
+        </div>
+        <p className="studio-save">{text(
+          "先保存或下載再重錄、匯入、載入或離頁。錄到敲擊或成功匯入、載入會取代目前演奏。MIDI 存原演奏，JSON 另存練習設定，兩者都不含音訊；教學進度不會寫入節奏庫。",
+          "Save or download before recording again, importing, loading or leaving. A new take with hits or a successful import or load replaces this take. MIDI saves the performance; JSON also saves practice settings; neither includes audio. Lesson progress is not stored in the library.")}</p>
+        {take && <details className="studio-options">
+          <summary>{text("練習設定", "Practice settings")} · {settings.first}–{settings.last} · {settings.grid ? `1/${3840 / settings.grid}` : text("原拍", "Raw")} · {settings.speed}%</summary>
+          <fieldset disabled={busy}>
+            <label>{text("量化（只對齊跟打拍點）", "Quantize (practice only)")}<select value={settings.grid} onChange={e => updateSettings({ grid: +e.target.value })}>
+              <option value={0}>{text("不量化", "Off")}</option>
+              {[4, 8, 16].map(n => <option key={n} value={3840 / n}>1/{n}</option>)}
+            </select></label>
+            <label>{text("小節", "Bars")} / {barsOf(take)}
+              {["first", "last"].map((key, i) => <input type="number" key={key} aria-label={i ? text("結束小節", "Last bar") : text("開始小節", "First bar")}
+                min={i ? settings.first : 1} max={i ? barsOf(take) : settings.last} value={settings[key]}
+                onChange={e => updateSettings({ [key]: Math.min(+e.target.max, Math.max(+e.target.min, Math.round(+e.target.value))) })} />)}
+            </label>
+            <label>{text("速度", "Speed")} {settings.speed}%<input type="range" min="25" max="200" value={settings.speed}
+              onChange={e => updateSettings({ speed: +e.target.value })} /></label>
+            <small>{text("量化只改跟打拍點；回聽仍用原始時間與力度。", "Quantize only shifts practice targets; replay keeps the original timing and velocity.")}</small>
+          </fieldset>
+        </details>}
+        {pattern?.conflict && <p>{text("同一拍跨了不同 Bank，單台 MPC 可能無法同時敲到。", "This beat uses multiple banks. You may not be able to play all hits at once on one MPC.")}</p>}
+        {pattern && !pattern.events.length && <p>{text("這段沒有敲擊。請改選其他小節。", "No hits here. Select different bars.")}</p>}
+      </>}
     </dialog>
   </>;
 }
