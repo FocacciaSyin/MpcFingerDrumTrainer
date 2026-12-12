@@ -4,10 +4,10 @@ import { openProjectMenu, copySequence } from "./panel-steps.js";
 export const lessonsEn = {
   "midi-setup": {
     title: "USB MIDI setup",
-    goal: "Connect with a USB-C data cable.",
+    goal: "Connect to your computer with a USB-C data cable. Follow the diagram on your MPC.",
     expect: "Select “Connect USB MIDI,” then hit a pad. A Note On entry confirms it works.",
     detail: "Can't connect? Check that the USB-C cable carries data, open the page on the device connected to the MPC, and allow MIDI access.",
-    check: "Hit a pad, then press PLAY and STOP. Check the monitor for the pad hit, Start, and Stop messages.",
+    check: "Hit a pad, then press PLAY and STOP. Check MIDI Monitor for the pad hit, Start, and Stop messages.",
   },
   "tutorial-01": {
     title: "Play the demo and try individual pads",
@@ -23,7 +23,7 @@ export const lessonsEn = {
         expect: "When you play the demo, you can hear it through the built-in speaker, connected headphones or external speakers.",
         detail: "Start with the volume low. This knob controls the overall output level.",
       },
-      { press: "Press PLAY once", expect: "You hear the demo beat. Each pad lights as its sound is triggered." },
+      { press: "Press PLAY and listen for one loop", expect: "You hear the demo beat. Each pad lights as its sound is triggered." },
       { press: "Press STOP once", expect: "The sequence stops playing.", detail: "If any sound continues, quickly press STOP twice to silence all sounds at once." },
       { press: "Press SAMPLE once", expect: "Sample Mode opens. The pads now trigger individual sounds." },
       { press: "Strike a few different pads", expect: "Each hit triggers that pad's sound, and the screen shows its waveform." },
@@ -32,12 +32,12 @@ export const lessonsEn = {
   },
   "tutorial-02": {
     title: "Change the sound on one pad",
-    goal: "Use the demo from section 01. Stop playback and stay in Sample Mode.",
+    goal: "Use the chapter 01 demo. Press STOP and stay in SAMPLE mode to replace the snare on PAD 2.",
     steps: [
       { press: "Strike PAD 2 once", expect: "Hear the original sound on PAD 2. Remember it so you can compare it later." },
       { press: "Press SAMPLE SELECT once", expect: "The Sample Browser opens. Internal at the top means you're browsing internal storage. It matches the middle button, B2.", detail: "Inside a folder, B1 shows Back and B3 shows Preview. On your MPC, B2 switches to External when a microSD card is inserted. The web panel has a demo card you can try." },
       { press: "Turn the ENCODER or press − / + to find Snares", expect: "Highlighting Snares only moves the selection. In the next step, press the ENCODER to open the folder.", detail: "If you're on the demo microSD card, press B2 to switch back to internal storage." },
-      { press: "Press the ENCODER to open Snares", expect: "Push the knob down like a button. On the web panel, click it once to see the list of snare sounds." },
+      { press: "Press the ENCODER to open Snares", expect: "Push the knob down on your MPC or tap it on the web panel. The snare list opens." },
       {
         press: "Turn the ENCODER or press − / + to preview sounds",
         expect: "The highlight moves between sounds. With Preview on, the highlighted sound plays.",
@@ -52,24 +52,24 @@ export const lessonsEn = {
   },
   "tutorial-03": {
     title: "Play, switch and vary sequences",
-    goal: "In SAMPLE, a pad is a sound; in SEQ, it is a whole pattern. Queue the next sequence, then change a hit and listen.",
+    goal: "Press SEQ to select sequences instead of individual sounds. Queue the next sequence, then change a hit and listen.",
     check: "Point out the beat you changed and identify which pad is queued and which is playing.",
   },
   "tutorial-04": {
     title: "Record a beat of your own",
-    goal: "Record one bar of pad hits, then take your hands off and listen. This records when you hit each pad; SAMPLE RECORD captures audio instead.",
+    goal: "Record one bar and listen back. SEQ RECORD captures which pads you hit and when. SAMPLE RECORD captures audio.",
     steps: [
       { press: "In SEQ mode, strike PAD 9", expect: "The display switches to SEQ 09. The sequence is empty.", detail: "On hardware, the factory demo also uses dimly lit PAD 9 as an empty slot. The web is set to 80 BPM, one bar and quarter-note quantization. On hardware, set one bar with K1, hold B1 and turn the ENCODER to set tempo, select Q 1/4 with K2, then turn quantization on with B3." },
-      { press: "Press SEQ RECORD, but wait before pressing PLAY", expect: "The display shows that recording is armed. You can audition pads without recording any hits yet." },
-      { press: "Press PLAY and hit PAD 1 and PAD 2 with the click", expect: "Try PAD 1 on beat 1 and PAD 2 on beat 3. Each hit snaps to the nearest beat. When the bar loops, you can overdub more hits.", detail: "Wait for the first click, then try a hit. Check the recorded hit count and listen for it on the next pass." },
+      { press: "Press SEQ RECORD to arm", expect: "You can try the pads now. Recording starts only when you press PLAY." },
+      { press: "Press PLAY. Tap PAD 1 & 2.", expect: "Try PAD 1 on beat 1 and PAD 2 on beat 3. Each hit snaps to the nearest beat. When the bar loops, you can overdub more hits.", detail: "Wait for the first click, then try a hit. Check the recorded hit count and listen for it on the next pass." },
       { press: "Press STOP", expect: "Recording and playback stop. The display still shows how many hits you recorded." },
-      { press: "Press PLAY and take your hands off for one loop", expect: "The hits you recorded play back without you touching the pads.", detail: `Try this on hardware: stop and select the recorded sequence. ${copySequence.pressEn}. Remove or fix one hit in Step Edit and compare the two sequences.` },
+      { press: "Press only PLAY to replay", expect: "Leave SEQ RECORD off. Listen for the beats where your hits land.", detail: `Try this on hardware: stop and select the recorded sequence. ${copySequence.pressEn}. Remove or fix one hit in Step Edit and compare the two sequences.` },
     ],
     check: "Replay your beat without touching the pads, and identify at least one pad and the beat it plays on.",
   },
   i01: {
     title: "Try new sounds on the same pads",
-    goal: "Warm up with the demo beat, then use PAD BANK to try another set of sounds.",
+    goal: "Play the demo on your MPC. Stop, switch banks with PAD BANK and compare the same pad.",
     steps: [
       { expect: "The built-in demo project starts playing." },
       { expect: "Playback stops and the display returns to beat 1." },
@@ -80,7 +80,7 @@ export const lessonsEn = {
   },
   i02: {
     title: "Change kits and save",
-    goal: "Change the kit, save a copy of the project and find it again after restarting.",
+    goal: "Change kits on your MPC and save a project copy. Restart and find it under User.",
     steps: [
       { expect: "The Project menu opens with Load Project, Save Project and New Project." },
       { expect: "Choose a kit. B3 Load Kit changes only the kit; pressing the ENCODER also loads the four preset sequences." },
@@ -92,20 +92,20 @@ export const lessonsEn = {
   },
   i03: {
     title: "Record and make a variation",
-    goal: "Record a four-bar pattern and make A and B versions.",
+    goal: "Record four bars on your MPC. Copy A to B, change one hit in B and compare the two.",
     steps: [
       { expect: "Sequence Mode opens. The screen shows the sequence name, tempo and bar count." },
       { press: "Turn K1 to 4 Bars and set BPM with B1", expect: "The screen shows 4 Bars and your chosen tempo." },
       { expect: "The 1234 icon turns red, indicating a one-bar count-in before recording." },
-      { expect: "Recording starts after four counts. The MPC records your pad hits and switches to overdub at the end." },
+      { expect: "SEQ RECORD arms recording. Press PLAY, count four beats, then play. Overdubbing starts after four bars." },
       { expect: "Select A first. Use the combination on an empty destination pad, then release both buttons to copy A to B." },
-      { press: "Change one hit in B, such as adding a snare on the “and” of 4", expect: "Switch between A and B to hear the difference." },
+      { press: "Change one hit in B, such as adding a snare on 4&", expect: "Switch between A and B to hear the difference." },
     ],
     check: "Play A and B back to back and identify the hit you changed.",
   },
   i04: {
     title: "Sample and trim",
-    goal: "Record a clap, trim the silence at the start and assign it to a pad.",
+    goal: "Record a clap on your MPC. Trim both ends, then hit the pad to check that the clap starts immediately.",
     steps: [
       { press: "SAMPLE RECORD → select Mic with K1", expect: "Speak into the built-in microphone and watch the input level move." },
       { press: "Clap once → STOP", expect: "The recording has some silence at each end and is assigned to a pad." },
@@ -116,7 +116,7 @@ export const lessonsEn = {
   },
   i05: {
     title: "Chop and rearrange a melody",
-    goal: "Use the same two-bar melody throughout this project. First, chop it into four slices and record the melody-only sequence A.",
+    goal: "Chop a two-bar melody into four slices on your MPC. Reorder them and record sequence A. Keep it for the next two chapters.",
     steps: [
       { press: "In SAMPLE, select an empty pad → SAMPLE SELECT → B2 for External", expect: "Find a melody already trimmed to two bars on microSD. Highlight it and press the ENCODER to load it. Close the browser and hit the pad to hear the original melody.", detail: "Use a clear 4/4 phrase with a known tempo. Leave five empty sample pads for the original and the slices, and keep your drum pads. If the file is already on internal storage, stay on Internal." },
       { press: "Select the melody pad → CHOP → set K3 to Regions 4", expect: "Audition the four slices on PAD 1–4. Try 1–2–3–4 and then 1–3–2–4. Listen for the two slices that swapped places.", detail: "The sample is divided evenly between Start and End. If an edge cuts through a note, adjust it with K1 or K2. Editing switches Chop Type to Manual; audition the slices before extracting." },
@@ -127,7 +127,7 @@ export const lessonsEn = {
   },
   overdub: {
     title: "Layer drums over the melody",
-    goal: "Keep the melody-only A sequence, copy it to B, and add drums one pass at a time.",
+    goal: "Copy A to B. Layer drums on B one pass at a time. Check that A still plays just the melody.",
     steps: [
       { expect: "Stop and select A. Use the combination on an empty sequence pad, then release both buttons. Play A and B to confirm they have the same melody, then stop and select B." },
       { press: "Press SEQ RECORD → PLAY and add kick on the first pass", expect: "The melody continues and the kick hits are recorded. When the loop starts again, listen for your kick from the previous pass." },
@@ -137,7 +137,7 @@ export const lessonsEn = {
   },
   i06: {
     title: "Arrange your sequences into a song",
-    goal: "Use A for the intro and ending, B for the main section, and a short break in C to lead back into A.",
+    goal: "Start with A and use B as the main section. Leave a gap in the drums at the end of C before returning to A.",
     steps: [
       { press: "Copy B to C, select C, then press SHIFT + SEQ to open Step Edit", expect: "Remove only the drums on the last beat. Keep the melody. If the last beat already has no drums, remove the last drum hit instead.", detail: "Turn the ENCODER to find the beat, use −/+ to select the drum hit, then press B3 to erase just that hit." },
       { expect: "Song Mode opens with a list of sequences you can arrange." },
@@ -153,7 +153,7 @@ export const blocksEn = {
     title: "Hardware basics",
     levels: [
       "Start and stop playback, then strike pads to hear each sound.",
-      "Explain what SAMPLE and SEQ modes do.",
+      "Hit the same pad in SAMPLE and SEQ. Compare a single sound with a sequence.",
       "Change banks and kits, save a project copy and find it after restarting.",
     ],
   },
@@ -161,8 +161,8 @@ export const blocksEn = {
     title: "Finger drumming",
     levels: [
       "Play one hit per beat with one hand, staying with the metronome.",
-      "Combine both hands: hi-hat in one, kick and snare in the other.",
-      "Practice offbeats, accents and beat 1 after a fill.",
+      "Play hi-hat with your right hand and alternate kick and snare with your left.",
+      "Practice offbeats and accents. Land on beat 1 after a fill.",
     ],
   },
   record: {
@@ -170,7 +170,7 @@ export const blocksEn = {
     levels: [
       "Record four bars, stop and play them back.",
       "Overdub, undo and compare the timing before and after quantization.",
-      "Make A and B versions by copying the pattern and changing just one hit.",
+      "Copy A to B, change one hit and compare the two.",
     ],
   },
   sample: {
@@ -178,7 +178,7 @@ export const blocksEn = {
     levels: [
       "Record a clap and trigger it from a pad.",
       "Trim the start and end to remove extra silence.",
-      "Trim a sample into a seamless loop.",
+      "Loop the sample and trim both ends until you hear no gap.",
     ],
   },
   chop: {
@@ -186,7 +186,7 @@ export const blocksEn = {
     levels: [
       "Chop a melody into four slices and audition each one.",
       "Adjust the cut points so each slice ends cleanly.",
-      "Reorder the slices into a new melody and record it as a sequence.",
+      "Swap two slices and record the new melody as a sequence.",
     ],
   },
   arrange: {
@@ -194,7 +194,7 @@ export const blocksEn = {
     levels: [
       "Switch playback between sequences A and B.",
       "Set repeat counts and arrange an intro, main section and ending.",
-      "Export the track and listen back to check the order and length.",
+      "Play the exported file and check the order and length of each section.",
     ],
   },
 };

@@ -14,7 +14,7 @@ const midiSettings = [
 export const midiSetupLesson = {
   id: "midi-setup",
   title: "USB MIDI 設定",
-  goal: "用 USB-C 資料線接到開網頁的裝置。",
+  goal: "用 USB-C 資料線接上電腦。對照圖示，在 MPC 上設定。",
   guideUrl: "https://www.akaipro.com/guides/mpc-sample/midi_configuration.htm",
   settings: midiSettings,
   steps: [
@@ -28,7 +28,7 @@ export const midiSetupLesson = {
   ].map(panelStep),
   expect: "按「連接 USB MIDI」，敲 Pad 看到「音符開啟」就成功。",
   detail: "連不上？確認 USB-C 線能傳資料、網頁開在接著 MPC 的裝置上，並允許網站存取 MIDI。",
-  check: "敲 Pad，再按實機 PLAY 和 STOP，確認監看頁收到敲擊、開始和停止訊息。",
+  check: "敲 Pad，再按實機 PLAY 和 STOP，確認「MIDI 監看」收到敲擊、開始和停止訊息。",
 };
 
 export const tutorialLessons = [
@@ -37,7 +37,7 @@ export const tutorialLessons = [
     officialTitle: "Playing Sounds",
     guideUrl: "https://www.akaipro.com/guides/mpc-sample/sample_mode.htm",
     title: "先播一段，再敲幾下",
-    goal: "先聽一段示範節奏（Demo），再敲幾顆 Pad，聽聽各自的聲音。",
+    goal: "播放示範節奏（Demo）再按停。敲不同的 Pad，比較聲音和波形。",
     steps: [
       {
         press: "有實機的話，按下背面的 POWER",
@@ -52,7 +52,7 @@ export const tutorialLessons = [
         detail: "先從低音量開始。這顆旋鈕調整整體輸出音量。",
         targets: ["main-volume"],
       },
-      { press: "按一下 PLAY", expect: "聽到節奏了嗎？看看哪幾顆 Pad 跟著亮。", targets: ["play"] },
+      { press: "按 PLAY，聽一輪", expect: "注意哪幾顆 Pad 跟著節奏亮起。", targets: ["play"] },
       {
         press: "按一下 STOP",
         expect: "節奏停止播放。",
@@ -69,12 +69,12 @@ export const tutorialLessons = [
     officialTitle: "Exploring Samples",
     guideUrl: "https://www.akaipro.com/guides/mpc-sample/loading_and_saving_samples.htm",
     title: "幫一顆 Pad 換個聲音",
-    goal: "接著用剛才的示範節奏。先按 STOP 停下來，留在 SAMPLE 模式。",
+    goal: "沿用第 01 章的 Demo。按 STOP，留在 SAMPLE 模式，準備換掉 PAD 2 的小鼓聲。",
     steps: [
       { press: "先敲一下 PAD 2", expect: "聽聽它原本的聲音。等一下換完，再敲一次比比看。", targets: ["pad-2"] },
       { press: "按一下 SAMPLE SELECT", expect: "螢幕會打開音色瀏覽器。上方的 Internal 表示你正在看內部儲存，對應中間的 B2。", detail: "進入音色資料夾後，左邊 B1 會顯示 Back，右邊 B3 會顯示 Preview。實機插了 microSD 才能用 B2 切到 External；網頁有示範卡可試。", targets: ["sample-select"] },
       { press: "轉 ENCODER，或按 − / + 找到 Snares", expect: "Snares（小鼓）反白時，只是移到這一項。下一步要按下 ENCODER 才會打開資料夾。", detail: "如果停在示範 microSD，按 B2 切回內部儲存。", targets: ["encoder", "minus", "plus"] },
-      { press: "按下 ENCODER，打開 Snares", expect: "像按按鈕一樣把旋鈕往下按。在網頁上輕點旋鈕一下，就會看到小鼓音色清單。", targets: ["encoder"] },
+      { press: "按下 ENCODER，打開 Snares", expect: "實機往下按旋鈕，網頁輕點一下。螢幕會列出小鼓音色。", targets: ["encoder"] },
       {
         press: "轉 ENCODER，或按 − / + 逐個試聽",
         expect: "反白會移到不同音色；開啟 Preview 時，反白的音色就會出聲。",
@@ -93,7 +93,7 @@ export const tutorialLessons = [
     officialTitle: "Playing Sequences",
     guideUrl: "https://www.akaipro.com/guides/mpc-sample/sequence_mode.htm",
     title: "讓下一段節奏接上來",
-    goal: "在 SAMPLE 模式，敲 Pad 是在敲一個聲音；切到 SEQ 模式，Pad 就能選一整段節奏。先試試換段，再改一格聽聽差別。",
+    goal: "按 SEQ，讓 Pad 從觸發單一音色改成選段。排好下一段，再改一格聽差別。",
     steps: [
       {
         press: "按 SEQ", expect: "機身螢幕顯示目前段落；Pad 改為選擇段落。",
@@ -112,11 +112,11 @@ export const tutorialLessons = [
       },
       {
         press: "播放中敲 PAD 2，等過門接上",
-        expect: "PAD 2 會先閃，等主段播完，才會一直亮著、接上過門（用來換段的小變化）。聽聽結尾的小鼓是不是變成兩下。",
+        expect: "PAD 2 閃爍表示排隊。主段播完，PAD 2 恆亮，過門接上。聽結尾的兩下小鼓。",
         detail: "如果剛重開頁面，先按 PLAY，再敲 PAD 2 排隊。網站的段落用本站鼓聲示範；實機可先練習切換 Demo 裡的兩段。",
         en: {
           press: "While playing, strike PAD 2 and wait for the fill",
-          expect: "PAD 2 blinks while queued. It stays lit and the screen switches only at the end of the sequence. Listen for the double snare at the end.",
+          expect: "PAD 2 blinks while queued. When the main beat ends, PAD 2 stays lit and the fill starts. Listen for two snare hits at the end.",
           detail: "If you just reopened the page, press PLAY before queuing PAD 2. The web uses demo sounds; on hardware, try two sequences in the factory demo.",
         },
         targets: ["pad-2"], sequenceCheck: "switchFill", resumePad: 1,
@@ -126,7 +126,7 @@ export const tutorialLessons = [
         expect: "先聽完過門，下一段第一拍才回到主段。過程不用按 STOP。",
         detail: "如果剛重開頁面，先播放 PAD 2 的過門，再排回 PAD 1。",
         en: {
-          press: "While the fill plays, strike PAD 1 to queue the main beat",
+          press: "Tap PAD 1 during the fill to queue the main beat",
           expect: "The fill finishes before the main beat returns on beat 1. You don't need to press STOP.",
           detail: "If you just reopened the page, play the fill on PAD 2 before queuing PAD 1.",
         },
@@ -135,7 +135,7 @@ export const tutorialLessons = [
       {
         press: "改一格鼓譜，再把變化段接進播放",
         expect: "網頁可比較過門、推進、留白。先挑一個變化，切換一格，再用對應的 Pad 播出結果。",
-        detail: "實機練習：用下方 Guide 錄製一小節，複製後只改一個拍點，再從主段排隊切入。",
+        detail: "實機練習：依「一小節變奏練習」 錄製一小節，複製後只改一個拍點，再從主段排隊切入。",
         en: {
           press: "Change one grid cell and play the variation",
           expect: "Compare the fill, push and break. Choose a variation, toggle a hit and play the corresponding pad.",
@@ -151,13 +151,13 @@ export const tutorialLessons = [
     officialTitle: "Recording a Sequence",
     guideUrl: "https://www.akaipro.com/guides/mpc-sample/recording_sequences.htm",
     title: "錄一段自己的節奏",
-    goal: "錄下一小節 Pad 敲擊，再放開雙手聽它自己播。這裡錄的是敲擊時點；用 SAMPLE RECORD 才是錄一段聲音。",
+    goal: "錄一小節，再回聽。SEQ RECORD 記下敲哪顆 Pad、何時敲；SAMPLE RECORD 才錄音訊。",
     steps: [
       { press: "在 SEQ 模式敲 PAD 9", expect: "畫面切到 SEQ 09。這是空段落，還沒有敲擊。", detail: "實機 Demo 也可用暗亮的空白 PAD 9。網頁已設好 80 BPM、一小節和四分音符量化。實機用 K1 設一小節、按住 B1 轉 ENCODER 設速度、用 K2 選 Q 1/4，再用 B3 開量化。", targets: ["seq", "pad-9"], sequenceCheck: "selectEmpty" },
-      { press: "按 SEQ RECORD，先別按 PLAY", expect: "螢幕顯示待錄。現在敲 Pad 可以試音，還不會留下敲擊。", targets: ["seq-record"], sequenceCheck: "armRecording" },
-      { press: "按 PLAY，跟著節拍敲 PAD 1 和 PAD 2", expect: "例如第 1 拍敲 PAD 1、第 3 拍敲 PAD 2。每次敲擊會對齊最近的一拍；播回第一拍後，可以繼續疊錄。", detail: "等聽到第一聲節拍再敲。你可以先敲一下看看錄到幾個敲擊，再聽下一輪有沒有回放。", targets: ["play", "pad-1", "pad-2"], sequenceCheck: "recordHit" },
+      { press: "按 SEQ RECORD 待錄", expect: "現在敲 Pad 只會試音。按 PLAY 才開始錄製。", targets: ["seq-record"], sequenceCheck: "armRecording" },
+      { press: "按 PLAY 錄製，敲 PAD 1、2", expect: "例如第 1 拍敲 PAD 1、第 3 拍敲 PAD 2。每次敲擊會對齊最近的一拍；播回第一拍後，可以繼續疊錄。", detail: "等聽到第一聲節拍再敲。你可以先敲一下看看錄到幾個敲擊，再聽下一輪有沒有回放。", targets: ["play", "pad-1", "pad-2"], sequenceCheck: "recordHit" },
       { press: "按 STOP", expect: "錄製和播放都停下來，螢幕上仍看得到錄了幾個敲擊。", targets: ["stop"], sequenceCheck: "stopRecording" },
-      { press: "只按 PLAY，放開雙手聽一輪", expect: "不用再敲 Pad，剛才記下的敲擊會自己播放。", detail: `實機加練：停播後選剛錄好的段落。${copySequence.press}。到 Step Edit 移除或修正一個敲擊，比較兩段聽起來差在哪。`, targets: ["play"], sequenceCheck: "replayRecording", guideUrl: "https://www.akaipro.com/guides/mpc-sample/step_edit.htm" },
+      { press: "只按 PLAY，放開雙手聽一輪", expect: "不用再按 SEQ RECORD。聽聽剛才的敲擊落在哪幾拍。", detail: `實機加練：停播後選剛錄好的段落。${copySequence.press}。到 Step Edit 移除或修正一個敲擊，比較兩段聽起來差在哪。`, targets: ["play"], sequenceCheck: "replayRecording", guideUrl: "https://www.akaipro.com/guides/mpc-sample/step_edit.htm" },
     ],
     check: "不用再敲 Pad 就能聽見自己的節奏，並指出至少一個 Pad 是在哪一拍出聲。",
   },
@@ -167,7 +167,7 @@ export const integrationLessons = [
   {
     id: "i01",
     title: "同一顆 Pad，試試另一組聲音",
-    goal: "先暖個身：播一下示範節奏，再用 PAD BANK 換到另一組聲音。",
+    goal: "在 MPC 上播放 Demo。按停後切換 PAD BANK，比較同一顆 Pad 的音色。",
     steps: [
       { press: "PLAY", expect: "內建 Demo 專案開始播放。", targets: ["play"] },
       { press: "STOP", expect: "播放停下，畫面停在第 1 拍。", targets: ["stop"] },
@@ -180,7 +180,7 @@ export const integrationLessons = [
   {
     id: "i02",
     title: "換一整組鼓聲，再存起來",
-    goal: "能換鼓組、另存專案，重開後找回同一份作品。",
+    goal: "在 MPC 上換鼓組、另存專案。重開機後到 User 找回作品。",
     steps: [
       { ...openProjectMenu, expect: "開啟 Project 選單，看到 Load Project、Save Project、New Project。" },
       { press: "Load Project → Kits", expect: "選一組 Kit，按 B3 Load Kit 只換鼓組；按 ENCODER 會連四段預設 Sequence 一起載入。", targets: ["encoder"] },
@@ -194,14 +194,14 @@ export const integrationLessons = [
   {
     id: "i03",
     title: "錄一段自己的節奏，改一點試試",
-    goal: "錄一段四小節，複製成 A、B 兩段。",
+    goal: "在 MPC 上錄四小節，把 A 段複製成 B。只改 B 段的一個拍點，再交替回聽。",
     steps: [
       { press: "SEQ", expect: "進入 Sequence Mode，螢幕顯示 Sequence 名稱、速度與小節數。", targets: ["seq"] },
       { press: "K1 轉到 4 Bars，B1 設 BPM", expect: "螢幕顯示 4 Bars 與你要的速度。", targets: ["k1", "b1"] },
-      { press: "SHIFT + PAD 4 – COUNT-IN", expect: "1234 圖示變紅，表示錄音前會先數一小節。", targets: ["shift", "pad-4"] },
-      { press: "SEQ RECORD → PLAY", expect: "四拍預備後開始錄；敲 Pad 會被記下，播完自動進入疊錄。", targets: ["seq-record", "play"] },
+      { press: "SHIFT + PAD 4 – COUNT-IN", expect: "1234 圖示變紅，表示錄製前會先數一小節。", targets: ["shift", "pad-4"] },
+      { press: "SEQ RECORD → PLAY", expect: "SEQ RECORD 先待錄。按 PLAY，等四拍再敲 Pad。四小節結束後自動疊錄。", targets: ["seq-record", "play"] },
       { ...copySequence, expect: "先選 A 段，再用這個組合敲空白目的 Pad。放開兩鍵後，B 段就有相同內容。" },
-      { press: "在 B 段只改一處，例如 4-and 補一下小鼓", expect: "A、B 交替播放時聽得出差異。", targets: ["pads"] },
+      { press: "在 B 段只改一處，例如 4& 補一下小鼓", expect: "A、B 交替播放時聽得出差異。", targets: ["pads"] },
     ],
     check: "A、B 兩段來回播放，你能指出自己改了哪一下。",
     video: "https://www.youtube.com/watch?v=1vMGz735pe8",
@@ -209,7 +209,7 @@ export const integrationLessons = [
   {
     id: "i04",
     title: "取樣與修剪",
-    goal: "錄一聲拍手，修掉開頭空白，放到 Pad。",
+    goal: "在 MPC 上錄一聲拍手，修掉頭尾空白。敲 Pad，確認拍手聲立刻響起。",
     steps: [
       { press: "SAMPLE RECORD → K1 選 Mic", expect: "對著內建麥克風講話，螢幕看到輸入音量跳動。", targets: ["sample-record", "k1"] },
       { press: "拍一下手 → STOP", expect: "錄到一段帶前後空白的波形，並被指定到一顆 Pad。", targets: ["stop"] },
@@ -225,7 +225,7 @@ export const songPracticeLessons = [
   {
     id: "i05",
     title: "切四片，重排旋律",
-    goal: "用同一段兩小節的旋律做完這組練習。這一課先切成四片，錄成只有旋律的 A 段。",
+    goal: "在 MPC 上把兩小節旋律切成四片，重排後錄成 A 段。後面兩章沿用這段旋律。",
     guideUrl: "https://www.akaipro.com/guides/mpc-sample/pad_play.htm",
     steps: [
       { press: "在 SAMPLE 選空白 Pad → SAMPLE SELECT → B2 切到 External", expect: "在 microSD 上找到一段已剪好的兩小節旋律，反白後按下 ENCODER 載入。退出瀏覽器後敲 Pad，確認能聽到原旋律。", detail: "用已知 BPM、拍點清楚的 4/4 音檔。準備至少五顆空白 Sample Pad 放原音和切片，保留鼓聲 Pad；若音檔已在內部儲存，可留在 Internal。", targets: ["sample", "sample-select", "b2", "encoder"], guideUrl: "https://www.akaipro.com/guides/mpc-sample/loading_and_saving_samples.htm" },
@@ -238,7 +238,7 @@ export const songPracticeLessons = [
   {
     id: "overdub",
     title: "在同一段旋律上疊鼓",
-    goal: "保留只有旋律的 A 段，複製成 B，再一輪一輪加鼓。",
+    goal: "把 A 複製成 B，只在 B 逐輪疊鼓。回聽 A，確認只剩旋律。",
     guideUrl: "https://www.akaipro.com/guides/mpc-sample/recording_sequences.htm",
     steps: [
       { ...copySequence, expect: "停播選 A，再用這個組合敲空白段落 Pad。放開兩鍵完成複製，播放確認 A、B 旋律相同，再停播選 B。", guideUrl: "https://www.akaipro.com/guides/mpc-sample/features.htm" },
@@ -250,7 +250,7 @@ export const songPracticeLessons = [
   {
     id: "i06",
     title: "把段落排成一首歌",
-    goal: "讓 A 當開頭和結尾、B 當主段，再做一個留白的 C 段接回 A。",
+    goal: "用 A 開場、B 當主段。讓 C 的鼓在結尾留白，再接回 A。",
     guideUrl: "https://www.akaipro.com/guides/mpc-sample/song_mode.htm",
     steps: [
       { press: "把 B 複製成 C，選 C 後按 SHIFT＋SEQ 開啟 Step Edit", expect: "只移除最後一拍的鼓點，保留旋律。如果這一拍本來就沒鼓，移除最靠近結尾的一下。", detail: "轉 ENCODER 找到拍點，用 −／＋ 選中鼓的敲擊，再按 B3 刪除這一個敲擊。", targets: ["seq", "shift", "encoder", "minus", "plus", "b3"], guideUrl: "https://www.akaipro.com/guides/mpc-sample/step_edit.htm" },
@@ -278,7 +278,7 @@ export const practiceBlocks = [
     title: "實機操作",
     levels: [
       "播放與停止，敲 Pad 聽每一顆音色。",
-      "分辨 SAMPLE 與 SEQ 兩個模式在做什麼。",
+      "切換 SAMPLE 和 SEQ，敲同一顆 Pad，比較單音和段落。",
       "換 Bank、換 Kit，另存專案後重開找回。",
     ],
   },
@@ -287,8 +287,8 @@ export const practiceBlocks = [
     title: "手指鼓",
     levels: [
       "單手每拍一下，跟節拍器不搶拍。",
-      "雙手合奏：一手 Hi-hat、一手大鼓與小鼓。",
-      "反拍、重音與過門後的第 1 拍。",
+      "右手敲 Hi-hat，左手交替敲大鼓和小鼓。",
+      "練反拍和重音。打完過門，準時接回第 1 拍。",
     ],
   },
   {
@@ -297,7 +297,7 @@ export const practiceBlocks = [
     levels: [
       "錄一段四小節，停下來能重播。",
       "疊錄、復原，比較量化前後的差別。",
-      "複製出 A、B 兩種變奏，只改一處。",
+      "把 A 複製成 B，只改一個拍點再比較。",
     ],
   },
   {
@@ -306,7 +306,7 @@ export const practiceBlocks = [
     levels: [
       "錄一聲拍手，放到 Pad 上敲得出來。",
       "修起點與終點，去掉多餘空白。",
-      "把一段聲音剪成能順暢循環的 Loop。",
+      "循環播放，微調頭尾，直到接點聽不出停頓。",
     ],
   },
   {
@@ -316,7 +316,7 @@ export const practiceBlocks = [
     levels: [
       "把一段旋律切成四片，逐一試聽。",
       "修切點，讓每片結尾不拖音。",
-      "換順序彈出新旋律，再錄進 Sequence。",
+      "交換兩片的位置，把新旋律錄進 Sequence。",
     ],
   },
   {
@@ -326,7 +326,7 @@ export const practiceBlocks = [
     levels: [
       "在 A、B 兩個 Sequence 之間切換播放。",
       "設定重複次數，排出前奏、主段與結尾。",
-      "匯出成品，回聽段落順序與長度。",
+      "回聽匯出的音檔，核對每段的順序和長度。",
     ],
   },
 ];

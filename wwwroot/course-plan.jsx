@@ -367,7 +367,7 @@ function Teaches({ language }) {
                     </button>}
                 {!last && !tutorial && !songPractice && <button type="button" onClick={() => move(1)}>{t("skipStep")}</button>}
                 {finished && (!songPractice || last) && lessonIndex < lessons.length - 1 &&
-                  <button type="button" className="primary" onClick={() => selectLesson(lessons[lessonIndex + 1].id)}>{t("nextLesson")}</button>}
+                  <button type="button" className="primary" onClick={() => selectLesson(lessons[lessonIndex + 1].id)}>{t("nextChapter")}</button>}
                 {recordingLesson && finished && <a className="learn-continue" href="#learn-instruction"
                   onClick={() => selectLesson(songPracticeLessons[0].id)}>{t("startSongPractice")}</a>}
               </div>}

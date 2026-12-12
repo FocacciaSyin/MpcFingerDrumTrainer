@@ -25,7 +25,7 @@ test("插入教學步驟後，舊進度仍回到過門，雙語提示和亮框�
   const cue = page.locator(".learn-press");
   const panel = page.locator("#learn-machine");
   const screen = panel.locator(".learn-sim-screen");
-  await expect(cue).toContainText("While the fill plays, strike PAD 1 to queue the main beat");
+  await expect(cue).toContainText("Tap PAD 1 during the fill to queue the main beat");
   await expect(screen).toContainText("SEQ 02");
   await expect(panel.locator(".is-lit")).toHaveAttribute("id", "pad-1");
 
@@ -36,9 +36,9 @@ test("插入教學步驟後，舊進度仍回到過門，雙語提示和亮框�
   await expect(cue).toContainText("聽一輪過門");
   await page.getByRole("button", { name: "English", exact: true }).click();
   await page.getByRole("button", { name: "Next step", exact: true }).click();
-  await expect(cue).toContainText("While the fill plays, strike PAD 1 to queue the main beat");
+  await expect(cue).toContainText("Tap PAD 1 during the fill to queue the main beat");
   await page.reload();
-  await expect(cue).toContainText("While the fill plays, strike PAD 1 to queue the main beat");
+  await expect(cue).toContainText("Tap PAD 1 during the fill to queue the main beat");
   await expect(screen).toContainText("SEQ 02");
   await page.screenshot({ path: testInfo.outputPath("sequence-resume.png") });
 });

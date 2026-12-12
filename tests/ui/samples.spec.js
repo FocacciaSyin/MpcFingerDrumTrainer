@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("第 02 節：找小鼓、載入 PAD 2，再敲一下確認音色", async ({ page }, testInfo) => {
+test("第 02 章：找小鼓、載入 PAD 2，再敲一下確認音色", async ({ page }, testInfo) => {
   await page.goto("/learn.html");
   const button = (name) => page.getByRole("button", { name, exact: true });
   const screen = page.locator("#learn-machine .learn-sim-screen");
