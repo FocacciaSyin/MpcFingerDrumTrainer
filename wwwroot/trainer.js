@@ -510,13 +510,16 @@ view.setPreviewAudio(async (action) => {
   action(audio, master);
 });
 onLanguageChange(() => renderScore(run ? run.visibleStep : -1));
-const studio = mountStudio(stopRun, async () => {
-  await withAudio(lessons[current], () => {});
-  return { audio, master };
-});
-setupMidi(sounds, {
+// 自由打擊沿用同一個 MIDI 接收器；先建立控制物件，再交給工作區顯示狀態。
+let studio;
+const midi = setupMidi(sounds, {
   hit: event => studio.input("hit", event),
   start: () => studio.input("start") || requestStart(true),
   stop: () => studio.input("stop") || stopRun(),
 }, showHitFeedback, diagnostics);
+// 自由打擊只借用既有音訊輸出，不載入內建課音色。
+studio = mountStudio(stopRun, async () => {
+  await openAudio();
+  return { audio, master };
+}, midi);
 byId("midi-usb").addEventListener("click", () => withAudio(lessons[current], () => {}));

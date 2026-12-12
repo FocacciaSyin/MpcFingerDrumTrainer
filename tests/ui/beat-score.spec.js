@@ -23,12 +23,22 @@ test("自訂跟打以半小節八格顯示跨 Bank 與未量化連打", async ({
     name: "score.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(project)),
   });
   await expect(studio.getByRole("status")).toContainText("4 Hits");
-  await studio.getByRole("button", { name: /跟打/ }).click();
-
+  // 匯入後先顯示所選首窗，不必播放就能讀譜。
   const sheet = studio.locator(".beat-score");
   await expect(sheet).toBeVisible();
   await expect(sheet.locator(".beat-score-row")).toHaveCount(2);
   await expect(sheet).toContainText("前半");
+  await sheet.locator("summary").click();
+  await expect(sheet.locator("details[open]")).toHaveCount(1);
+  await studio.locator(".studio-options summary").click();
+  await studio.getByLabel("量化（只對齊跟打拍點）").selectOption("240");
+  await expect(sheet.locator("details[open]")).toHaveCount(0);
+  await studio.getByLabel("量化（只對齊跟打拍點）").selectOption("0");
+  await studio.locator(".studio-options summary").click();
+  await expect(sheet.getByRole("cell", { name: "1 A01＋B01（同時）" })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("beat-score-preview.png") });
+
+  await studio.getByRole("button", { name: /跟打/ }).click();
   await expect(sheet.getByRole("cell", { name: "1 A01＋B01（同時）" })).toBeVisible();
   await page.screenshot({ path: info.outputPath("beat-score-first.png") });
 
@@ -46,6 +56,60 @@ test("自訂跟打以半小節八格顯示跨 Bank 與未量化連打", async ({
   await expect(details).not.toContainText("A02");
   await page.screenshot({ path: info.outputPath("beat-score-second.png") });
 
+  // 停止跟打後回到預覽，仍可讀譜。
   await studio.getByRole("button", { name: /停止/ }).click();
-  await expect(sheet).toHaveCount(0);
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toContainText("前半");
+});
+
+test("第一擊前的前置休止保留在預覽與跟打開頭", async ({ page }, info) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /自由打擊/ }).click();
+  const studio = page.getByRole("dialog");
+  const project = {
+    version: 1,
+    take: {
+      bpm: 120, duration: 2000,
+      events: [[1200, 36, 10, 100]],
+    },
+    settings: { name: "Lead", mapping: {}, first: 1, last: 1, grid: 0, speed: 100 },
+  };
+  await studio.locator('input[type="file"]').setInputFiles({
+    name: "lead.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(project)),
+  });
+  await expect(studio.getByRole("status")).toContainText("1 Hits");
+  const sheet = studio.locator(".beat-score");
+  await expect(sheet).toContainText("前半");
+  await expect(sheet.locator(".beat-score-rest")).toHaveCount(8);
+
+  await studio.getByRole("button", { name: /跟打/ }).click();
+  await expect(sheet).toContainText("前半");
+  await expect(sheet).toContainText("後半", { timeout: 5000 });
+  await studio.getByRole("button", { name: /停止/ }).click();
+  await expect(sheet).toContainText("前半");
+  await studio.evaluate((element) => element.scrollTo({ top: 0 }));
+  await page.screenshot({ path: info.outputPath("beat-score-lead-in.png") });
+});
+
+test("全休止的所選範圍顯示休止並提示改選", async ({ page }, info) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /自由打擊/ }).click();
+  const studio = page.getByRole("dialog");
+  const project = {
+    version: 1,
+    take: {
+      bpm: 120, duration: 4000,
+      events: [[0, 36, 10, 100]],
+    },
+    settings: { name: "Rest", mapping: {}, first: 2, last: 2, grid: 0, speed: 100 },
+  };
+  await studio.locator('input[type="file"]').setInputFiles({
+    name: "rest.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(project)),
+  });
+  await expect(studio.getByRole("status")).toContainText("1 Hits");
+  const sheet = studio.locator(".beat-score");
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator(".beat-score-rest")).toHaveCount(8);
+  await expect(studio).toContainText("這段沒有敲擊。請改選其他小節。");
+  await page.screenshot({ path: info.outputPath("beat-score-rest.png") });
 });

@@ -166,7 +166,13 @@ assert.deepEqual(targets.slice(2).map((target) => target.label), ["A02", "A03"])
 assert.deepEqual([36, 52, 37, 38].map(notePad), [{ bank: "A", pad: 1 }, { bank: "B", pad: 1 }, { bank: "A", pad: 2 }, { bank: "A", pad: 3 }]);
 
 const opening = projectScore({ tick: 0, division: 4, targets });
+assert.equal(opening.rows.length, 1);
+assert.equal(opening.rows[0].hand, null);
 assert.deepEqual(opening.rows[0].cells[0].items.map((item) => item.label), ["A01", "B01"]);
+// 全休止的所選範圍仍投影出八格休止，不取用不存在的第一擊。
+const rests = projectScore({ tick: 0, division: 4, targets: [] });
+assert.equal(rests.list.length, 0);
+assert.ok(rests.rows.every((row) => row.cells.every((cell) => cell.items.length === 0)));
 const thirdBeat = projectScore({ tick: 2 * ppqn, division: 4, targets });
 assert.deepEqual(thirdBeat.rows[0].cells[0].items.map((item) => item.label), ["A02", "A03"]);
 assert.equal(thirdBeat.overflow, 0);

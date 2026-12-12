@@ -5,12 +5,14 @@ import { recorder, maxHits, banks, padNote, notePad, padName, ppqn, toMs, toTick
 import { lessons, lessonTargets, sounds } from "../wwwroot/lessons.js";
 
 const recording = recorder(90, 1000);
+// 空錄製不建立演奏；錄製器本身不碰音訊，無聲也能記錄。
 assert.equal(recording.finish(1010), null);
 const kick = { note: 36, channel: 1, velocity: 60 };
 recording.hit(kick, 1100);
 recording.hit({ ...kick, note: 52 }, 1100);
 recording.hit({ ...kick, velocity: 110 }, 1140);
 const take = recording.finish(1800);
+// 尾端休止保留到停止時間，而不是最後一擊。
 assert.equal(take.duration, 800);
 assert.deepEqual(take.events.map(e => [e.timeMs, e.velocity]), [[100,60],[100,60],[140,110]]);
 const full = recorder(120, 0);

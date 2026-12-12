@@ -1,0 +1,48 @@
+/* 本機節奏庫：入口與盤點在同一個區塊，沿用工作室的 44 px 觸控尺度。 */
+.rhythm-library button, .rhythm-library input {
+  border: 1px solid #959b96; border-radius: 7px; padding: 6px;
+  background: #faf9f4; color: #263447; font-weight: 700; min-height: var(--touch);
+}
+.rhythm-library button:disabled { opacity: .55; cursor: default; }
+.rhythm-library-actions { display: flex; gap: var(--space-1); margin-block: var(--space-2); }
+.rhythm-library-actions button { flex: 1; }
+.rhythm-library .rhythm-library-actions .rhythm-save { min-height: var(--touch-main); }
+.rhythm-save-form {
+  display: grid; gap: 6px; margin-block: var(--space-2); padding: 10px;
+  border: 1px solid #c9cec7; border-radius: 7px; background: #f5f4ee;
+}
+.rhythm-library .rhythm-save-form label { display: grid; gap: 4px; font-weight: 700; }
+.rhythm-save-form input { width: 100%; background: white; }
+.rhythm-save-form small { color: var(--muted); font-size: var(--text-meta); line-height: var(--line-meta); }
+.rhythm-save-form div { display: flex; gap: var(--space-1); }
+.rhythm-save-form div button { flex: 1; }
+.rhythm-list {
+  margin-block: var(--space-2); padding: 10px; border: 1px solid #c9cec7; border-radius: 8px;
+  background: #f5f4ee;
+}
+.rhythm-list-body { max-height: 34dvh; overflow: auto; overscroll-behavior: contain; }
+.rhythm-list h3 { font-size: var(--text-hint); line-height: var(--line-hint); }
+.rhythm-list ol { display: grid; gap: 6px; margin: 6px 0; padding: 0; list-style: none; }
+.rhythm-item {
+  display: grid; gap: 6px; padding: 8px; border: 1px solid #d5d9d2;
+  border-radius: 6px; background: white;
+}
+.rhythm-item-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.rhythm-item-main b { overflow-wrap: anywhere; }
+.rhythm-item-main small { width: 100%; color: var(--muted); font-size: var(--text-meta); line-height: var(--line-meta); }
+.rhythm-current {
+  padding: 1px 6px; border-radius: 4px; background: #dce2da;
+  font-size: var(--text-meta); font-weight: 700;
+}
+.rhythm-item-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.rhythm-item-actions button { flex: 1; }
+.rhythm-library .rhythm-item-actions .rhythm-delete { background: var(--red); color: white; }
+.rhythm-item-actions span { width: 100%; color: #7f271f; font-size: var(--text-meta); }
+.rhythm-note { margin-top: 6px; color: var(--muted); font-size: var(--text-meta); line-height: var(--line-meta); }
+.rhythm-error, .rhythm-status {
+  margin-block: var(--space-2); padding: var(--space-2) 10px; border-radius: 7px;
+  font-size: var(--text-hint); line-height: var(--line-hint);
+}
+.rhythm-error { border: 1px solid #d9a59d; background: #fdf1ed; color: #7f271f; }
+.rhythm-status { border: 1px solid #b7cdb9; background: #eff6ee; color: #255c33; }
+.rhythm-status, .rhythm-error { overflow-wrap: anywhere; }
