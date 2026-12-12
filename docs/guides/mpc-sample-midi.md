@@ -5,11 +5,12 @@
 ## USB MIDI 直連
 
 1. 用可傳資料的 USB-C 線把 MPC Sample 接到電腦。在 MPC 用 **SHIFT + Pad 8** 設 `MIDI Port = USB`、`Pad MIDI Out = Always`。
-2. 在接著 MPC 的電腦用 Chrome 或 Edge 開 [本機練習站](http://127.0.0.1:5278/)，展開「MIDI 實機連動」，按「連接 USB MIDI」並允許 MIDI 權限。若有多個輸入，選 MPC 對應的那個。
-3. 選擇 `MPC Sample` 後直接敲實機 Pad，不需配對鼓聲。網頁依 Note 顯示 Bank、Pad、通道與力度，並閃亮對應位置。
-4. 「對照實機 Pad 編號」只控制課程提示的鼓聲位置；其他 MIDI 裝置仍可手動配對。
+2. 在連接 MPC 的電腦用 Chrome 或 Edge 開啟[練習站](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/)，展開「MIDI 實機連動」，按「連接 USB MIDI」並允許存取。若有多個輸入，選 `MPC Sample`。
+3. 敲實機 Pad。網站自動對應 Bank 和 Pad，亮起對應位置並顯示通道、音符與力度。要用實機 PLAY／STOP 控制跟打，請把 `MIDI Sync Out` 設為 `Midi Clock`。
+4. 展開「設定 Pad 對應」，選擇跟打時大鼓、小鼓和 Hi-hat 的亮燈位置。使用其他 MIDI 裝置時，先選鼓聲，再按「用下一次敲擊設定對應」，敲一下裝置上的 Pad。
+5. 按「開啟 MIDI 監看」，在「MIDI 監看」頁按「連接 USB MIDI」。敲 Pad，確認「音符開啟」的通道、音符和力度。
 
-敲擊亮燈可用來確認連線。練習時會顯示每次敲擊的判定。
+找不到輸入裝置時，先確認 USB-C 線能傳資料、`MIDI Port` 設為 `USB`。未取得權限時，到網站設定允許 MIDI 後重新連接。無法使用 Web MIDI 時，請在接著 MPC 的電腦用 Chrome 或 Edge 開啟本站。
 
 ### 實機 Pad Bank A 對照
 

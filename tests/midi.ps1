@@ -24,7 +24,7 @@ try {
     Browser find text "MIDI 實機連動" click
     Browser find role button click --name "連接 USB MIDI"
     Browser wait --fn 'document.querySelector("#midi-status").textContent.startsWith("已連接")' --timeout 3000
-    Browser wait --fn 'document.querySelector("#midi-manual").hidden && document.querySelector("#midi-status").textContent.includes("免配對")' --timeout 3000
+    Browser wait --fn 'document.querySelector("#midi-manual").hidden && document.querySelector("#midi-status").textContent.includes("Pad 已自動對應")' --timeout 3000
     Browser eval 'sendMidi(0xf8); sendMidi(0xfb); if (document.querySelector("#play").disabled) throw new Error("時鐘或 Continue 不應啟動練習"); sendMidi(0xfa);'
     Browser wait --fn 'document.querySelector("#stop").disabled === false && document.querySelector("#playhead").textContent.startsWith("預備")' --timeout 3000
     Browser wait --fn 'document.querySelector("#playhead").textContent.startsWith("預備 · 2")' --timeout 3000
@@ -57,7 +57,7 @@ try {
     Browser eval 'const before = document.querySelector("#midi-hit").textContent; sendMidi(0xf8); sendMidi(0x80, 36, 99); sendMidi(0x90, 36, 0); if (document.querySelector("#midi-hit").textContent !== before) throw new Error("不應接受時鐘或放開事件");'
     Browser eval 'mpc.name = "其他 MIDI 裝置";'
     Browser find role button click --name "連接 USB MIDI"
-    Browser find role button click --name "配對下一次敲擊"
+    Browser find role button click --name "用下一次敲擊設定對應"
     Browser eval 'sendMidi(0x91, 36, 100); const pad = document.querySelector(".pad.kick"); if (!pad.getAnimations().some(a => a.id === "midi-hit")) throw new Error("大鼓未亮燈"); true;'
     Browser reload
     Browser eval $mock
