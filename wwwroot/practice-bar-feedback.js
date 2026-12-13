@@ -1,8 +1,10 @@
-import { challengeBars, counts, getBar } from "./lessons.js";
+import { challengeBars, counts, getBar, padNumbers } from "./lessons.js";
 import { setCopy, t } from "./i18n.js";
 
 export const barsPerPage = challengeBars;
 const statusSymbols = { correct: "✓", pending: "–", wrong: "×" };
+// 晶片上下順序照打擊墊配置，讓同一拍的 Pad 位置和上方面板一致。
+const layoutRank = (number) => padNumbers.indexOf(number);
 
 function statusChip(number, state) {
   const chip = document.createElement("span");
@@ -58,7 +60,8 @@ export class BarFeedback {
         head.className = "step-head";
         head.textContent = counts[step];
         cell.append(head);
-        const expected = padMap.filter((_, index) => pattern[index].includes(step));
+        const expected = padMap.filter((_, index) => pattern[index].includes(step))
+          .sort((a, b) => layoutRank(a) - layoutRank(b));
         const entry = bar?.[step];
         if (barIndex === activeBar && step === activeStep) {
           cell.classList.add("current");
@@ -79,7 +82,7 @@ export class BarFeedback {
         for (const number of expected) {
           cell.append(statusChip(number, entry?.correct.has(number) ? "correct" : "pending"));
         }
-        for (const number of entry?.wrong ?? []) cell.append(statusChip(number, "wrong"));
+        for (const number of [...(entry?.wrong ?? [])].sort((a, b) => layoutRank(a) - layoutRank(b))) cell.append(statusChip(number, "wrong"));
         if (entry?.note) {
           const note = document.createElement("span");
           note.className = "chip-note";

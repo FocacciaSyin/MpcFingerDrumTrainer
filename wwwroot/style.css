@@ -239,7 +239,8 @@ progress { display: block; width: 100%; height: 8px; margin: 12px 0; accent-colo
 .bar { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; align-items: start; }
 .bar-label { grid-column: 1 / -1; font: 700 .7rem var(--mono); color: var(--muted); }
 .step { display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 0 1px 2px; border-radius: 4px; }
-.step.current { background: #f0eee8; }
+.step.current { background: #45494b; outline: 2px solid #45494b; }
+#hit-feedback .step.current :is(.step-head, .step-rest, .chip-note) { color: #fff; }
 .step-head { text-align: center; font: 700 .68rem var(--mono); color: var(--muted); }
 .step-rest { text-align: center; color: #b6b4aa; line-height: 1.15rem; }
 /* 跟打結果用液晶面板配色的狀態格；✓／–／× 除了顏色也能辨識。 */
