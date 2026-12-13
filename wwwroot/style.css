@@ -593,6 +593,8 @@ body:has(.practice-focus) { overflow: hidden; }
     margin-inline: auto;
   }
   .learn-stage[data-midi-setup] .mp { --learn-panel-reserve: 410px; }
+  .learn-stage[data-basics] .mp { --learn-panel-reserve: 380px; }
+  .learn-stage[data-basics] .mp figcaption { display: none; }
   .learn-stage[data-midi-setup] :is(.mp figcaption, .learn-cue .eyebrow) { display: none; }
   .learn-stage[data-midi-setup] .learn-cue > p { font-size: var(--text-hint); line-height: var(--line-hint); }
   .learn-stage[data-midi-setup] .learn-midi-row { padding-block: 0; }
@@ -627,8 +629,8 @@ body:has(.practice-focus) { overflow: hidden; }
 }
 
 @media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
-  .learn-outcome { display: none; }
-  .learn-outcome-details { display: block; }
+  .learn-stage:not([data-basics]) .learn-outcome { display: none; }
+  .learn-stage:not([data-basics]) .learn-outcome-details { display: block; }
   /* 短視窗多留給提示與換頁列，面板等比縮小，換步與換課按鈕仍在同屏。 */
   .learn-stage { gap: 4px 16px; }
   .learn-stage :is(.learn-cue, .learn-step-nav) { padding: 6px; }

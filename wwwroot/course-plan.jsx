@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
-import { integrationLessons, midiSetupLesson, practiceBlocks, songPracticeLessons, tutorialLessons, tutorialUrl } from "./course-plan.js";
+import { firstStepsLessons, integrationLessons, midiSetupLesson, practiceBlocks, seqBasicsLessons, songPracticeLessons, tutorialLessons, tutorialUrl } from "./course-plan.js";
 import { blocksEn, lessonsEn } from "./course-en.js";
 import { getLanguage, initLanguage, onLanguageChange, refreshCopy, t } from "./i18n.js";
 import { playMeterDemo } from "./learn-meter.js";
@@ -19,8 +19,10 @@ const sequenceStepKey = ({ id, sequenceCheck }) => id ?? sequenceCheck;
 const banks = [..."ABCDEFGH"];
 const meterChannels = ["left", "right"];
 const lessonGroups = [
+  { label: "firstSteps", hint: "firstStepsHint", lessons: firstStepsLessons },
   { label: "beforeFirstLesson", hint: "midiSetupHint", lessons: [midiSetupLesson] },
   { label: "officialBeginner", hint: "officialBeginnerHint", lessons: tutorialLessons },
+  { label: "seqBasics", hint: "seqBasicsHint", lessons: seqBasicsLessons },
   { label: "guidedPractice", hint: "guidedPracticeHint", lessons: integrationLessons.slice(0, 3) },
   { label: "songPractice", hint: "songPracticeHint", lessons: songPracticeLessons },
 ];
@@ -146,10 +148,12 @@ function Teaches({ language }) {
   const { lessons } = group ?? lessonGroups[0];
   const lessonIndex = Math.max(0, lessons.findIndex(({ id }) => id === state.lesson));
   const lesson = lessons[lessonIndex];
+  const nextLesson = lessons[lessonIndex + 1] ?? (lessons === firstStepsLessons ? midiSetupLesson : null);
   const midiSetup = lesson === midiSetupLesson;
   const tutorial = Boolean(lesson.officialTitle);
   const rulerLessons = midiSetup || tutorial ? beginnerChapters : lessons;
-  const songPractice = group?.label === "songPractice";
+  const basics = lessons === firstStepsLessons || lessons === seqBasicsLessons;
+  const selfPractice = group?.label === "songPractice" || basics;
   const sequenceLesson = lesson.id === sequenceLessonId;
   const savedStep = sequenceLesson && Number.isInteger(state.step)
     ? legacySequenceSteps[Math.max(0, Math.min(state.step, legacySequenceSteps.length - 1))]
@@ -208,7 +212,7 @@ function Teaches({ language }) {
   }
 
   function complete() {
-    save({ ...state, lesson: lesson.id, step: tutorial || songPractice ? stepForStorage(step) : 0, done: [...done, lesson.id] });
+    save({ ...state, lesson: lesson.id, step: tutorial || selfPractice ? stepForStorage(step) : 0, done: [...done, lesson.id] });
   }
 
   function jumpToLesson(id) {
@@ -290,6 +294,7 @@ function Teaches({ language }) {
 
         <section className={tutorial ? "learn-stage learn-tutorial" : "learn-stage"}
           data-midi-setup={midiSetup ? "" : undefined}
+          data-basics={basics ? "" : undefined}
           data-sample-lesson={lesson.id === "tutorial-02" ? "true" : undefined}>
           {tutorial
             ? <TutorialMachine key={interactiveSequence ? `${lesson.id}-${practiceRun}` : "samples"}
@@ -299,7 +304,7 @@ function Teaches({ language }) {
                 startInSequence={recordingLesson || Boolean(current.resumePad)}
                 startPad={current.resumePad ?? 1} practice={editSequence && !realHardware}
                 onSequenceAction={(action) => { if (action === current.sequenceCheck) setVerifiedStep(step); }} />
-            : <Machine key={songPractice || midiSetup ? "reference" : "demo"} referenceOnly={songPractice || midiSetup}
+            : <Machine key={selfPractice || midiSetup ? "reference" : "demo"} referenceOnly={selfPractice || midiSetup}
                 hint={midiSetup ? "highlightHint" : undefined}
                 screen={midiSetup && <>
                   <b>MIDI CONFIG</b>
@@ -309,7 +314,7 @@ function Teaches({ language }) {
                 targets={current.targets} bank={state.bank} onBankChange={(bank) => save({ ...state, bank })} />}
           <div className="learn-card">
             <div ref={instruction} className="learn-cue" id="learn-instruction"
-              tabIndex={tutorial || songPractice ? -1 : undefined} aria-label={t("currentStep")} aria-live="polite">
+              tabIndex={tutorial || selfPractice ? -1 : undefined} aria-label={t("currentStep")} aria-live="polite">
               <p className="eyebrow">{midiSetup ? `00 · ${t("beforeFirstLesson")} · ${step + 1}/${lesson.steps.length}`
                 : t(tutorial ? "tutorialStepProgress" : "stepProgress", { lesson: chapterNumber(lesson, lessonIndex), step: step + 1, count: lesson.steps.length })}</p>
               <h2>{copy.title}</h2>
@@ -365,9 +370,9 @@ function Teaches({ language }) {
                   : <button type="button" className="primary" onClick={() => move(1)} disabled={needsAction}>
                       {t("sequenceNext")}
                     </button>}
-                {!last && !tutorial && !songPractice && <button type="button" onClick={() => move(1)}>{t("skipStep")}</button>}
-                {finished && (!songPractice || last) && lessonIndex < lessons.length - 1 &&
-                  <button type="button" className="primary" onClick={() => selectLesson(lessons[lessonIndex + 1].id)}>{t("nextChapter")}</button>}
+                {!last && !tutorial && !selfPractice && <button type="button" onClick={() => move(1)}>{t("skipStep")}</button>}
+                {finished && (!selfPractice || last) && nextLesson &&
+                  <button type="button" className="primary" onClick={() => selectLesson(nextLesson.id)}>{t("nextChapter")}</button>}
                 {recordingLesson && finished && <a className="learn-continue" href="#learn-instruction"
                   onClick={() => selectLesson(songPracticeLessons[0].id)}>{t("startSongPractice")}</a>}
               </div>}
@@ -380,7 +385,7 @@ function Teaches({ language }) {
                 </div>}
 
                 {midiSetup && <p><a className="learn-continue" href="./midi-debug.html">{t("midiDebugTitle")}</a>{t("midiSetupVerify", { instruction: copy.expect })}</p>}
-                <details className={`learn-details${tutorial || songPractice || midiSetup ? "" : " learn-mobile-only"}`} key={`${lesson.id}-${step}`}>
+                <details className={`learn-details${tutorial || selfPractice || midiSetup ? "" : " learn-mobile-only"}`} key={`${lesson.id}-${step}`}>
                   <summary>{t("operationDetails")}</summary>
                   {midiSetup ? lessonCheck : <div className="learn-mobile-only">{overview}<div className="learn-outcome-details">{outcome}</div>{lessonCheck}</div>}
                   {(midiSetup ? copy.detail : stepCopy.detail) && <p>{midiSetup ? copy.detail : stepCopy.detail}</p>}

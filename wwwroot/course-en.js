@@ -125,6 +125,72 @@ export const lessonsEn = {
     ],
     check: "Replay A without touching the pads. You should hear slices 2 and 3 swap positions, with no drums yet.",
   },
+  "mpc-controls": {
+    title: "Basics: Find your way around",
+    goal: "Follow the outlines on your MPC. No computer or recording needed.",
+    steps: [
+      { press: "Turn MAIN VOLUME down first", expect: "This sets the overall volume. Press POWER on the back and wait for the screen. Already on? Continue." },
+      { press: "Find PLAY and STOP. Press STOP", expect: "PLAY starts playback. STOP ends it. Keep things quiet until the sound lesson." },
+      { press: "Find the ENCODER near the screen", expect: "In a menu, turn this large knob to move and press it to confirm. Just locate it for now." },
+      { press: "Find the 16 square buttons", expect: "Each is a pad. Pad 1 is at the bottom left, with 2 to its right. Next we'll try their sounds." },
+    ],
+    check: "Point to the volume knob, STOP and Pad 1.",
+  },
+  "mpc-sound": {
+    title: "Sound: Set a listening level",
+    goal: "Set the volume and pick two different sounds from the current kit.",
+    steps: [
+      { press: "Press SAMPLE", expect: "Each pad triggers its assigned sound. Use the sounds already loaded." },
+      { press: "Tap PAD 1 and raise MAIN VOLUME slowly", expect: "Listen after each small turn. Stop at a comfortable level. You aren't recording.", detail: "No sound? Try another pad. If the project is empty, save your work first, then see official lesson 01 for how to load a demo." },
+      { press: "Find a low boom and a sharp snap", expect: "Remember both pads. They vary by kit. To replace a sound, try official lesson 02." },
+    ],
+    check: "Tell the pads apart by ear.",
+  },
+  "mpc-beat": {
+    title: "Play: Count four slow beats",
+    goal: "Stay in SAMPLE. Focus on steady timing without recording.",
+    steps: [
+      { press: "Press SAMPLE. Play one boom", expect: "Count 1, 2, 3, 4 slowly. Tap only on 1. Relax for three beats and repeat." },
+      { press: "Add beat 3 on the same pad", expect: "1 boom, 2 rest, 3 boom, 4 rest. Count the rests to keep the gaps even." },
+      { press: "Fill the rests with the snap", expect: "1 boom, 2 snap, 3 boom, 4 snap. Repeat twice slowly. Lost track? Return to 1 and 3." },
+    ],
+    check: "Play twice without speeding up. Try SEQ basics to capture your beat.",
+  },
+  "seq-events": {
+    title: "Listen: One sound or a section?",
+    goal: "A sequence is a drum chart that plays itself. Try the MPC demo to compare a sound with a section.",
+    steps: [
+      { press: "In the MPC demo, press SAMPLE and tap PAD 1", expect: "No recording yet. With playback stopped, listen to the sound assigned to this square button, or pad." },
+      { press: "Press SEQ and tap PAD 1 again", expect: "SEQ means sequence. Now you select section 1. It can contain hits from many pads." },
+      { press: "Press PLAY and listen twice", expect: "Each hit tells the MPC when, which pad and how hard. At the end it plays those instructions again.", detail: "Imagine A01 on beats 1 and 3. Replace the kick on A01 with a clap. Both hits become claps, still on 1 and 3. Other sequences using A01 change sound too." },
+      { press: "Stop and compare the RECORD buttons", expect: "SEQ RECORD captures how you play. SAMPLE RECORD captures audio, like the sound of your own clap.", detail: "CHOP assigns slices to pads. SEQ tells the MPC when to trigger each slice." },
+    ],
+    check: "Show how one pad plays a sound in SAMPLE and selects a section in SEQ.",
+  },
+  "seq-loop": {
+    title: "Two kicks, then a snare",
+    goal: "Record a kick to practise over, then add a snare. Let the MPC play both parts.",
+    steps: [
+      { press: "Find a boom and snap in SAMPLE", expect: "Use the boom for kick and the snap for snare. Count four and tap the table on 1 and 3." },
+      { press: "In SEQ, pick an empty slot. Set K1 to 1 Bar", expect: "Call this A. One bar here means counting 1, 2, 3, 4 before returning to 1. Keep the current speed.", detail: "Too fast? Hold B1 and turn ENCODER to 80 BPM (beats per minute). For whole beats, choose Q 1/4 with K2 and enable recording quantize with B3." },
+      { press: "Press SEQ RECORD, then PLAY", expect: "Wait out any count-in. Play once: 1 kick, 2 rest, 3 kick, 4 rest. Lift your hands and hear both kicks repeat." },
+      { press: "Hear the kicks? Add two snares", expect: "Wait for 1. Let the MPC play the kick. Play snare only on 2 and 4. Adding hits to existing ones is overdubbing.", detail: "No kicks? Press STOP and then PLAY to check. If silent, repeat the previous step. If the kicks are there, stop, then use SEQ RECORD and PLAY to resume recording." },
+      { press: "Press STOP, then just PLAY", expect: "Hear kick, snare, kick, snare. Clap along for four loops. The claps won't be recorded.", detail: "If the kick gets thicker, you may be adding one each pass. Lift your hands after two hits and listen before adding snare." },
+    ],
+    check: "Play along for four loops. Lift your hands and hear only kick and snare.",
+  },
+  "seq-fill": {
+    title: "Change the ending for a fill",
+    goal: "Copy the previous lesson’s main beat A to make a fill B. Change one beat to signal a transition.",
+    steps: [
+      { press: "Stop, press SEQ and select A", expect: "Find an empty pad for B. Don't tap it yet. Keep A selected." },
+      { expect: "The empty destination is B. A and B now sound the same, like two copies of one drum chart." },
+      { press: "Select B, then SEQ RECORD → PLAY", expect: "Add a kick only on beat 4, then STOP. That extra boom signals a return to the main beat. That's a fill." },
+      { press: "In SEQ, play A and tap B on beat 2", expect: "B flashes while queued. Hear beats 3 and 4 of A before B starts on the next 1.", detail: "For a four-bar A, even if you queue B in bar one, it waits until the end of bar four." },
+      { press: "Queue A while B plays", expect: "On beat 4 of B you hear kick and snare. Back in A you hear only snare on 4. That's A → B → A.", detail: "Missed it? Wait for B to repeat. Try three loops of A and one of B. Use Song Mode for a fixed order. Save your project on the MPC." },
+    ],
+    check: "Identify B by the extra kick on beat 4 without watching the screen.",
+  },
   overdub: {
     title: "Layer drums over the melody",
     goal: "Copy A to B. Layer drums on B one pass at a time. Check that A still plays just the melody.",

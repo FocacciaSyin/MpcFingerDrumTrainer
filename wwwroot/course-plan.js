@@ -163,6 +163,90 @@ export const tutorialLessons = [
   },
 ];
 
+export const firstStepsLessons = [
+  {
+    id: "mpc-controls",
+    title: "基本操作：先認識面板",
+    goal: "對照紅框，在實機上找按鍵。先不用接電腦，也不用錄音。",
+    guideUrl: tutorialUrl,
+    steps: [
+      { press: "先把 MAIN VOLUME 轉低", expect: "這是總音量。按背面 POWER 開機，等螢幕亮起。已經開機就直接往下。", targets: ["main-volume"] },
+      { press: "找到 PLAY 和 STOP，先按 STOP", expect: "PLAY 播放，STOP 停止。現在先讓機器安靜，下一課再試聲音。", targets: ["play","stop"] },
+      { press: "找出螢幕旁的 ENCODER", expect: "這顆大旋鈕可以轉，也可以往下按。在選單裡，轉是移動選項，按下才是確認。先認位置就好。", targets: ["encoder"] },
+      { press: "找到 16 顆方形按鍵", expect: "每顆都叫 Pad。先看左下角的 1，右邊是 2。下一課會用它們試聲音。", targets: ["pad-1","pad-2"] },
+    ],
+    check: "能指出總音量、停止鍵和左下角的 Pad 1。",
+  },
+  {
+    id: "mpc-sound",
+    title: "設定聲音：先聽清楚",
+    goal: "用已載入的聲音調整音量，挑兩種容易分辨的鼓聲。",
+    guideUrl: "https://www.akaipro.com/guides/mpc-sample/sample_mode.htm",
+    steps: [
+      { press: "按 SAMPLE", expect: "現在每顆 Pad 都能觸發分配給它的聲音。先用現成的音色就好。", targets: ["sample"] },
+      { press: "輕敲 PAD 1，慢慢調高 MAIN VOLUME", expect: "每調一點就試聽一下，聽得清楚就停。這是在調音量，還沒有錄音。", detail: "沒聲音先試別顆 Pad。若專案是空的，先保存作品，再看「跟著官方入門」第 01 章的操作細節載入 Demo。", targets: ["pad-1","main-volume"] },
+      { press: "逐顆試聽，挑一個「咚」、一個「啪」", expect: "記住這兩顆的位置。聲音跟著鼓組變，不一定是 1 和 2。想換音色可看官方入門第 02 章。", targets: ["pads"] },
+    ],
+    check: "不用看音色名稱，也聽得出兩顆 Pad 的差別。",
+  },
+  {
+    id: "mpc-beat",
+    title: "開始敲打：慢慢數四拍",
+    goal: "留在 SAMPLE，只練手感。先求穩，不用跟速度，也不用按錄製。",
+    guideUrl: tutorialUrl,
+    steps: [
+      { press: "按 SAMPLE，先只敲一下「咚」", expect: "嘴裡慢慢數 1、2、3、4。只在 1 敲一下，另外三拍手放鬆。每次回到 1 再敲。", targets: ["sample","pads"] },
+      { press: "同一顆 Pad，再加第 3 拍", expect: "1 咚、2 空、3 咚、4 空。「空」也要數，讓兩聲咚之間一樣長。", targets: ["pads"] },
+      { press: "把「啪」放進空的兩拍", expect: "1 咚、2 啪、3 咚、4 啪。慢慢重複兩輪。亂了就先回到只敲 1 和 3。", targets: ["pads"] },
+    ],
+    check: "能連敲兩輪且不越敲越快。想讓機器記住這四拍，再進入 SEQ 基礎。",
+  },
+];
+
+export const seqBasicsLessons = [
+  {
+    id: "seq-events",
+    title: "先聽聽：一個聲音和一整段",
+    goal: "Sequence 像一張會自己演奏的鼓譜。用實機 Demo 比較一個聲音和一整段。",
+    guideUrl: "https://www.akaipro.com/guides/mpc-sample/features.htm",
+    steps: [
+      { press: "在實機 Demo 按 SAMPLE，敲 PAD 1", expect: "先不用錄。停播時敲一下，聽這顆方形按鍵（Pad）發出什麼聲音。這就是它的音色。", targets: ["sample","pad-1"] },
+      { press: "按 SEQ，再敲同一顆 PAD 1", expect: "SEQ 是 Sequence 的縮寫。現在選的是第 1 段，裡面可以有很多顆 Pad 的敲擊。", targets: ["seq","pad-1"] },
+      { press: "按 PLAY，放手聽開頭何時再出現", expect: "同一段從頭再播，就叫「循環」。SEQ 像一張會自己演奏的鼓譜，記得何時敲哪顆、敲多重。", detail: "假設第 1、3 拍都敲 A01。把 A01 從大鼓換成拍手，兩下都變成拍手，拍點不變。其他用到 A01 的段落也會跟著變。", targets: ["play"] },
+      { press: "按 STOP，比較兩顆 RECORD", expect: "想記下怎麼敲，用 SEQ RECORD。想把自己的拍手聲錄成素材，用 SAMPLE RECORD。", detail: "切歌時，CHOP 決定每顆 Pad 播哪一片；SEQ 記下什麼時候觸發哪一片。", targets: ["stop","seq-record","sample-record"] },
+    ],
+    check: "同一顆 Pad，在 SAMPLE 會發出聲音，在 SEQ 則能選一整段。你能示範一次嗎？",
+  },
+  {
+    id: "seq-loop",
+    title: "先錄兩下大鼓，再加小鼓",
+    goal: "先錄大鼓當伴奏，再疊錄小鼓，讓機器自己播出「咚、啪、咚、啪」。",
+    guideUrl: "https://www.akaipro.com/guides/mpc-sample/recording_sequences.htm",
+    steps: [
+      { press: "按 SAMPLE，找「咚」和「啪」", expect: "低低的「咚」當大鼓，清脆的「啪」當小鼓。先在桌上數四拍，只在 1、3 拍敲一下。", targets: ["sample","pads"] },
+      { press: "按 SEQ 選空白段落，轉 K1 到 1 Bar", expect: "這段叫 A。1 Bar 就是一小節，這裡數完 1、2、3、4 就回到 1。先用原來的速度。", detail: "太快時，按住 B1 轉 ENCODER 到 80 BPM，也就是每分鐘 80 拍。想讓敲擊靠近整拍，可用 K2 選 Q 1/4、B3 開錄製量化。", targets: ["seq","pads","k1"] },
+      { press: "按 SEQ RECORD 準備，再按 PLAY 開始", expect: "有預數就等它數完。只敲一輪大鼓：1 咚、2 空、3 咚、4 空。接著放手，聽兩下「咚」自己重播。", targets: ["seq-record","play","pads"] },
+      { press: "聽到大鼓重播，再加兩下小鼓", expect: "等下一個 1。大鼓交給機器，你只敲 2、4 拍的「啪」。保留大鼓再加小鼓，就叫「疊錄」。", detail: "沒聽到大鼓？先按 STOP，再只按 PLAY 檢查。若整段無聲，回上一步重錄；已有大鼓就按 STOP，再用 SEQ RECORD、PLAY 繼續錄。", targets: ["pads"] },
+      { press: "按 STOP 停錄，再只按 PLAY", expect: "放手聽「咚、啪、咚、啪」。現在用它當伴奏，跟著拍手四輪。拍手不會被錄進去。", detail: "如果大鼓越來越厚，可能每輪都多敲了一次。下次敲完兩下就先放手，聽一輪再加小鼓。", targets: ["stop","play"] },
+    ],
+    check: "跟著 A 敲四輪，放手後只剩大鼓和小鼓。",
+  },
+  {
+    id: "seq-fill",
+    title: "換個結尾，做出第一個過門",
+    goal: "把上一課的主段 A 複製成過門 B。只改一拍，就能提醒聽眾下一段要來了。",
+    guideUrl: "https://www.akaipro.com/guides/mpc-sample/features.htm",
+    steps: [
+      { press: "停播，按 SEQ 選上一課錄的 A", expect: "A 是平常反覆播的主段。找另一顆空白 Pad 當 B，先別敲。等一下只改 B 的最後一拍。", targets: ["stop","seq","pads"] },
+      { ...copySequence, expect: "這顆空白 Pad 就是 B。現在 A、B 聽起來一樣，像同一張鼓譜印了兩份。" },
+      { press: "選 B，按 SEQ RECORD，再按 PLAY", expect: "只在第 4 拍加一下大鼓，再按 STOP。結尾多這一聲「咚」，提醒你要回到主段了，這就是過門。", targets: ["seq-record","play","pads","stop"] },
+      { press: "按 SEQ，選 A 播放，數到 2 敲 B", expect: "B 閃爍表示排隊。先聽完 A 的第 3、4 拍，下一個 1 才進 B。", detail: "如果 A 有四小節，在第一小節就選 B，仍要等 A 的第四小節播完。排隊看的是整段的結尾。", targets: ["seq","play","pads"] },
+      { press: "聽到 B 在播，敲 A 排隊", expect: "B 的第 4 拍有「咚」和「啪」，回到 A 就只剩「啪」。這樣就完成了 A → B → A。", detail: "來不及按也沒關係，等 B 再播一輪。熟了試試 A 三輪、B 一輪。要固定順序，可在 Song Mode 排列段落。記得在實機儲存專案。", targets: ["pads"] },
+    ],
+    check: "不看螢幕，能從第 4 拍多出的大鼓聽出哪一輪是 B。",
+  },
+];
+
 export const integrationLessons = [
   {
     id: "i01",

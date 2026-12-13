@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { blocksEn, lessonsEn } from "../wwwroot/course-en.js";
-import { integrationLessons, machineControls, midiSetupLesson, practiceBlocks, songPracticeLessons, tutorialLessons, tutorialUrl } from "../wwwroot/course-plan.js";
+import { firstStepsLessons, integrationLessons, machineControls, midiSetupLesson, practiceBlocks, seqBasicsLessons, songPracticeLessons, tutorialLessons, tutorialUrl } from "../wwwroot/course-plan.js";
 import { loadSoundBank } from "../wwwroot/audio/sound-bank.js";
 import { metronomeKit, practiceKits, soundLibrary, tutorialFolders, tutorialPads } from "../wwwroot/audio/sound-library.js";
 import { createSequencePlayer, quantizedQuarterStep, sequencePatterns } from "../wwwroot/learn-sequences.js";
@@ -115,11 +115,15 @@ for (const lesson of integrationLessons) {
   assert.match(lesson.video, /^https:\/\//);
 }
 
-const allLearnLessons = [midiSetupLesson, ...tutorialLessons, ...integrationLessons, ...songPracticeLessons];
+const basics = [...firstStepsLessons, ...seqBasicsLessons];
+for (const lesson of basics) {
+  assert.ok(lesson.steps.length <= 10, `${lesson.id} 每課最多 10 步`);
+}
+const allLearnLessons = [midiSetupLesson, ...tutorialLessons, ...basics, ...integrationLessons, ...songPracticeLessons];
 assert.equal(new Set(allLearnLessons.map(({ id }) => id)).size, allLearnLessons.length);
 assert.match(tutorialUrl, /^https:\/\/www\.akaipro\.com\/.*\/tutorial\.htm$/);
 assert.deepEqual(tutorialLessons.map(({ officialTitle }) => officialTitle), ["Playing Sounds", "Exploring Samples", "Playing Sequences", "Recording a Sequence"]);
-for (const lesson of [midiSetupLesson, ...tutorialLessons, ...songPracticeLessons]) {
+for (const lesson of [midiSetupLesson, ...tutorialLessons, ...basics, ...songPracticeLessons]) {
   assert.match(lesson.guideUrl, /^https:\/\/www\.akaipro\.com\/guides\/mpc-sample\//);
   assert.ok(lesson.steps.every(({ press, expect }) => press && (expect || lesson.expect)), lesson.id);
 }
@@ -131,6 +135,7 @@ assert.deepEqual(midiSetupLesson.steps[1].targets, ["encoder"]);
 assert.equal(midiSetupLesson.steps[1].press, "轉動 ENCODER，找到 MIDI Port");
 assert.equal(midiSetupLesson.steps.at(-1).pressEn, "Press ENCODER to confirm Midi Clock");
 for (const step of [integrationLessons.find(({ id }) => id === "i03").steps[4],
+  seqBasicsLessons.find(({ id }) => id === "seq-fill").steps[1],
   songPracticeLessons.find(({ id }) => id === "overdub").steps[0]]) {
   assert.deepEqual(step.targets, ["shift", "erase", "pads"]);
   assert.match(step.press, /按住 SHIFT \+ ERASE，再敲 Pad/);

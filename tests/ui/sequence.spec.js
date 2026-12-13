@@ -1,5 +1,41 @@
 import { expect, test } from "@playwright/test";
 
+for (const lang of ["zh", "en"]) {
+  test(`MPC 入門與 SEQ 基礎直式操作 ${lang}`, async ({ page }, info) => {
+    await page.setViewportSize({width:412,height:680});
+    await page.addInitScript(language => localStorage.setItem("mpc-language", language), lang);
+    await page.goto("/learn.html");
+    const english = lang === "en";
+    const nav = page.locator(".learn-step-nav");
+    await expect(page.locator(".learn-cue h2")).toContainText(english ? "Basics:" : "基本操作");
+    for (const [chapter, count] of [4,3,3,4,5,5].entries()) {
+      for (let step = 1; step <= count; step++) {
+        for (const selector of [".learn-cue .learn-expect",".learn-reference-panel",".learn-step-nav",".learn-ruler-open"]) {
+          await expect(page.locator(selector)).toBeInViewport({ratio:0.99,timeout:1500});
+        }
+        if (step === 3) await page.screenshot({path:info.outputPath(`lesson-${chapter+1}-${lang}.png`)});
+        await nav.locator(".primary").click();
+      }
+      if (chapter === 2) {
+        const next = nav.getByText(english ? "Next chapter" : "下一章");
+        await expect(next).toBeInViewport();
+        await page.screenshot({path:info.outputPath(`basics-done-${lang}.png`)});
+        await page.reload();
+        await next.click();
+        await expect(page.locator(".learn-cue h2")).toContainText("USB MIDI");
+        await page.screenshot({path:info.outputPath(`after-basics-${lang}.png`)});
+        await page.locator(".learn-ruler-open").click();
+        const menu = page.locator("#learn-chapters");
+        await expect(menu.getByRole("navigation", {name: english ? /official tutorial/ : /跟著官方入門/}).getByRole("button")).toHaveCount(4);
+        await menu.getByRole("button", {name: english ? /One sound or a section/ : /一個聲音和一整段/}).click();
+      } else if (chapter < 5) await nav.getByText(english ? "Next chapter" : "下一章").click();
+    }
+    await page.reload();
+    await expect(page.locator(".learn-press")).toContainText(english ? "Queue A" : "敲 A 排隊");
+    await expect(nav.locator(".primary")).toBeDisabled();
+  });
+}
+
 test("插入教學步驟後，舊進度仍回到過門，雙語提示和亮框跟著步驟", async ({ page }, testInfo) => {
   // 只插入一列課程資料，模擬新版課綱；正式課程不受影響。
   await page.route(/\/course-plan\.js(?:\?.*)?$/, async (route) => {
@@ -46,7 +82,8 @@ test("插入教學步驟後，舊進度仍回到過門，雙語提示和亮框�
 test("改譜：留白段的 4& 加大鼓，切段後保留並播出", async ({ page }, testInfo) => {
   await page.goto("/learn.html");
   const button = (name) => page.getByRole("button", { name, exact: true });
-  await button("03 讓下一段節奏接上來").click();
+  await page.locator(".learn-ruler-open").click();
+  await page.locator("#learn-chapters").getByText("03 讓下一段節奏接上來").click();
   for (const control of ["SEQ", "PAD 1", "PLAY", "PAD 2", "PAD 1"]) {
     await button(control).click();
     await button("下一步").click();

@@ -75,7 +75,7 @@ const pages = [
     expect(await studio.evaluate(element => element.scrollTop)).toBe(0);
   } },
   { name: "learn", path: "/learn.html", ready: ".learn-press", init: (page) =>
-    // 語言共用同一個 context 儲存；先清掉上一個語言切到的課，才是預設的 MIDI 設定課。
+    // 清掉上一個語言的進度，確認首次進入的基本操作課。
     page.addInitScript(() => localStorage.removeItem("mpc-learn-v1")) },
   // 教學換步與換課：每一步都截圖，換課後回到第一步。
   { name: "learn-tutorial", path: "/learn.html", ready: ".learn-press", init: (page) =>

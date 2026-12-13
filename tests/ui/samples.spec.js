@@ -9,7 +9,8 @@ test("第 02 章：找小鼓、載入 PAD 2，再敲一下確認音色", async (
   const encoder = button("ENCODER");
   const selected = screen.locator("[data-selected=true]");
 
-  await button("02 幫一顆 Pad 換個聲音").click();
+  await page.locator(".learn-ruler-open").click();
+  await page.locator("#learn-chapters").getByText("02 幫一顆 Pad 換個聲音").click();
   await button("PAD 2").click();
   await expect(screen).toContainText("A02 Demo Snare");
   await next.click();
