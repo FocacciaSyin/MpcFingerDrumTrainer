@@ -1,6 +1,6 @@
 # Proposal
 
-待綁定 Issue：自由打擊｜小節總覽與動態跟打
+[#2 自由打擊｜小節總覽與動態跟打](https://github.com/FocacciaSyin/MpcFingerDrumTrainer/issues/2)
 
 ## Why
 
