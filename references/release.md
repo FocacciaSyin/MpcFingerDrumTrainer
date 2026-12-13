@@ -1,6 +1,7 @@
 # 提交與發布
 
-- 提交訊息用繁體中文，並以 `(feat)`、`(fix)`、`(docs)`、`(test)` 等類型開頭，例如 `(feat) 同拍多顆 Pad 改用狀態格顯示`。
+- 提交訊息用繁體中文，並以 `(feat)`、`(fix)`、`(docs)`、`(test)` 等類型開頭。OpenSpec 任務在類型後加 Issue 編號與本次具體改動，例如 `(feat) #12 新增小節總覽`。
+- PR 標題用 Issue 編號加原標題，例如 `#12 自由打擊｜小節總覽與動態跟打`，內文依 [PR 範本](../.github/pull_request_template.md) 填入同一個 Issue 與 Change ID。正式發布後在原 Issue 記錄版號與驗收結果，歸檔時補上歸檔路徑並結案。
 - 推送 `v*` 標籤會觸發[正式部署流程](../.github/workflows/deploy-cloudflare.yml)。提交或發布前，檢查文字、截圖及建置產物未包含私有資訊。
 
 ## 版號
