@@ -10,12 +10,18 @@
 
 ## 聲音與回聽｜Sound and replay
 
+動態譜：● 待敲、◆ 現在敲、✓ 命中、× 錯擊（實敲位置）、– 漏打。每輪重新計分。跟打中展開「練習明細」可查看本輪和上一輪的逐擊結果，包含換節後才判定的尾擊。
+
 - 節拍器、網頁敲擊聲與示範聲分開控制，初次開啟全部關閉。跟打只依時間與 Bank／Pad 位置判定，不分左右手、不因力度改變結果。
 - 網頁敲擊聲是統一示意聲，不代表實機音色；實機音色需自行在 MPC 上保存。
 - 「回聽」播原始演奏，使用固定示意聲並依原始間隔與力度發聲；停止時立即斷開已排程聲音。
 - 開啟節拍器後，按「錄製」會依上方 BPM 打拍，錄製中也能隨時開關。跟打時依練習速度跨輪播放。節拍與示範聲不寫入原演奏；音訊無法啟動時仍可錄製與跟打。
 
 ## 練習設定與檔案｜Practice settings and files
+
+展開「原始演奏」，輸入小節號查看各 Pad 與距錄製起點的毫秒數。瀏覽不改設定；按「只練此節」或依序設起點和終點才會選段。原始擊數不隨量化改變。
+
+按「動態譜」再按「跟打」。每列對應一個 Bank／Pad，直排一起敲，跟著黃線敲實機或下方的 Pad。整節休止時黃線仍會移動。展開「練習明細」可查看相對選段起點的時間。停止後按「半小節譜」切回。
 
 1. 展開「練習設定」，選擇小節、量化與練習速度。原拍保留連打；量化只改跟打版本，同格同音取最強一擊。小節從開始錄製算起，最後不足一小節補休止。
 2. 按「跟打」，依面板顯示的 Bank 和 Pad 敲擊。✓ 表示命中，× 表示錯位或超出時間，漏表示未敲。單台實機可能無法同拍跨組。
@@ -37,12 +43,18 @@
 
 ## Sound and replay
 
+Live score: ● upcoming, ◆ play now, ✓ hit, × wrong hit at the played position, – missed. Scores reset each loop. During practice, **Target details** shows this round and the previous one, including hits judged after a bar change.
+
 - Click, web hit sound and demo are independent and start off. Practice judges only time and Bank/pad position; it does not infer hands and does not score velocity.
 - The web hit sound is one fixed cue, not the hardware sound. Save MPC sounds on the device itself.
 - **Replay** plays the original performance with a fixed cue at the original intervals and velocities. Stopping mutes already scheduled sounds immediately.
 - Enable Click and press **Record** to hear the selected BPM. You can toggle it during recording. During practice it follows the practice tempo across loops. Click and Demo never enter the take. Recording and practice still work without audio.
 
 ## Practice settings and files
+
+Expand **Original** and enter a bar number to inspect pad names and milliseconds from the start. Browsing does not edit the range. Use **This bar** or **Set start** and **Set end** to select it. Quantizing does not change original hit counts.
+
+Choose **Live score** and **Practice**. Each row shows one bank/pad. Play vertical stacks together as the yellow line passes them, on hardware or with the pads below. The line continues through rests. **Target details** lists times from the start of the selection. Stop and choose **Half bar** to return.
 
 1. Open **Practice settings** to choose bars, quantize and speed. Raw timing keeps repeated hits; quantize only changes the practice version and keeps the strongest same-note hit in a cell. Bars start at the recording start, with rests added to complete the last bar.
 2. Press **Practice** and hit the displayed Bank and pad. ✓ is correct, × is wrong or outside the timing window, and Miss means no hit. One MPC may not be able to play simultaneous hits from different banks.

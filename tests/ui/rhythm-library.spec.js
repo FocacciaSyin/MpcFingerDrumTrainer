@@ -138,6 +138,7 @@ test("保存同名副本、重開後載入跟打、取消或確認刪除，返�
 
   await recordTwoBanks(studio);
   await studio.locator(".studio-options summary").click();
+  await expect(studio.locator(".roll-overview summary")).toContainText("2 Hits");
   await studio.getByLabel("量化（只對齊跟打拍點）").selectOption("240");
   await saveAs(studio, "過門");
   // 保存本身不應改動演奏與練習設定；前後下載的 JSON 需完全一致。
@@ -184,6 +185,7 @@ test("保存同名副本、重開後載入跟打、取消或確認刪除，返�
   await expect(reopened.locator(".rhythm-item")).toHaveCount(2);
   await reopened.locator(".rhythm-item").first().getByRole("button", { name: "載入" }).click();
   await expect(reopened.locator(".rhythm-status")).toContainText("已載入「過門」");
+  await expect(again.locator(".roll-overview summary")).toContainText("2 Hits");
   await expect(again.locator(".studio-screen")).toContainText("2 Hits");
   await expect(again.locator(".studio-screen b")).not.toHaveText(/REC|PLAY|↻/);
   await expect(again.getByRole("button", { name: /回聽/ })).toBeEnabled();
@@ -534,6 +536,28 @@ async function slowSave(page) {
   await saveForm(studio).getByRole("button", { name: "保存副本" }).click();
   return studio;
 }
+
+test("動態跟打中保存完成仍能繼續判定", async ({ page }, info) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const studio = await slowSave(page);
+  await studio.getByText("動態譜").click();
+  await studio.getByRole("button",{name:/跟打/}).click();
+  const status = library(studio).locator(".rhythm-status");
+  await expect(status).not.toContainText("已保存「慢存」");
+  await expect(status).toContainText("已保存「慢存」", {timeout:8000});
+  expect(errors).toEqual([]);
+  await page.waitForFunction(() => {
+    const row = document.querySelector(".roll-line:has(.now)");
+    if (!row) return false;
+    const name = row.querySelector("b").textContent;
+    [...document.querySelectorAll(".roll-pads button")].find(button => button.textContent === name).click();
+    return true;
+  });
+  await expect(studio.locator(".roll .correct")).toHaveCount(1);
+  await expect(studio.getByRole("status")).toContainText("✓ 1");
+  await page.screenshot({path:info.outputPath("saved-during-practice.png")});
+});
 
 test("保存中修改量化會區分舊快照與目前變更", async ({ page }) => {
   const studio = await slowSave(page);

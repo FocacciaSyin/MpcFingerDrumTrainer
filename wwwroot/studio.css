@@ -6,6 +6,32 @@
 /* 入口與錄製是主要操作，其餘檔案與播放鍵維持一般 44 px。 */
 .studio-open, .studio .studio-actions .rec { min-height: var(--touch-main); }
 .studio-open { margin-top: var(--space-2); padding-inline: var(--space-4); }
+.roll-overview summary, .roll summary { cursor:pointer; padding:12px 0; font-weight:700; min-height:var(--touch); }
+.roll-overview input { width:6em; }
+.roll-list { max-height:120px; overflow:auto; font:14px/1.6 var(--mono); padding-left:3em; }
+.roll-bars,.roll-pads { display:flex; overflow:auto; gap:5px; margin:7px 0; position:relative; }
+.roll-bars button { flex:1; min-width:0; overflow-wrap:anywhere; }
+.roll-bars small { display:block; font:12px/16px var(--mono); }
+.studio .roll-bars [aria-pressed=true] { background:#136454; color:white; }
+.roll-tools { display:flex; align-items:flex-start; gap:8px; }
+.roll-tools:has([open]) { display:block; }
+.roll-tools > button { flex:none; }
+.roll header { min-height:34px; }
+.full-bar .studio-guide, .full-bar header label { display:none; }
+.full-bar .studio-actions:has(.rec) { position:sticky; bottom:0; z-index:2; padding-block:4px; background:#edede7; }
+.roll-grid { padding:8px 16px 8px 8px; background:#152e32; border-radius:9px; color:#cff3df; font: bold 14px var(--mono); max-height:32dvh; overflow:auto; }
+.roll-line { display:grid; grid-template-columns:48px 1fr; align-items:center; height:38px; }
+.roll-line:first-child { height:26px; }
+.roll-measure { position:relative; height:100%; border-bottom:1px solid #ffffff19; display:grid; grid-template-columns:repeat(4,1fr);
+  background:linear-gradient(90deg,#ffffff38 1px,transparent 1px) 0 0/25%,linear-gradient(90deg,#ffffff13 1px,transparent 1px) 0 0/6.25%; }
+.roll-measure i { position:absolute; top:50%; transform:translate(-50%,-50%); font: bold 16px var(--mono); color:#a2dfcc; }
+.roll-measure .now { color:#ffcf53; }
+.roll-measure .correct { color:#61ffad; }
+.roll-measure .wrong, .roll-measure .missed { color:#ff9786; }
+.roll-measure .wrong { top:75%; }
+.roll-grid.running .roll-measure::before { content:""; position:absolute; left:var(--cursor,0%); width:2px; top:0; bottom:-1px; background:#ffbf44; }
+.studio .roll-pads button { flex:1; min-width:65px; min-height:72px; background:#33464f; color:white; touch-action:none; font: bold 18px var(--mono); }
+.studio .roll-pads button:active, .studio .roll-pads button.flash { background:#087657; }
 .studio { width: min(520px, 98vw); max-width: 98vw; max-height: 98dvh; padding: var(--space-2);
   background: #edede7; color: #23282c; border: 1px solid #606764; border-radius: 14px; font-size: var(--text-hint);
   overflow: auto; overscroll-behavior: contain; }
