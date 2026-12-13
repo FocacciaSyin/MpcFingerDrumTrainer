@@ -164,6 +164,37 @@ test("同一目標用不同 MIDI 力度跟打，判定相同", async ({ page }) 
   }
 });
 
+test("動態譜靜音敲擊、MIDI STOP 和返回重錄", async ({ page }) => {
+  await connect(page);
+  const studio = await openStudio(page);
+  await studio.getByRole("button", { name: "連接 USB MIDI" }).click();
+  await expect(studio).toContainText("已連接：MPC Sample");
+  const send = () => page.evaluate(() => window.midiTest.send([0x99,36,90]));
+  await studio.getByRole("button",{name:/錄製/}).click();
+  await send();
+  await studio.getByRole("button",{name:/停止/}).click();
+  await studio.getByText("動態譜").click();
+  for (const midi of [true,false]) {
+    await expect(studio.locator(".roll-pads .flash")).toHaveCount(0);
+    await studio.getByRole("button",{name:/跟打/}).click();
+    await page.waitForFunction(useMidi => {
+      const pad = document.querySelector(".roll-pads .flash");
+      if (!pad) return false;
+      if (useMidi) window.midiTest.send([0x99,36,45]);
+      else pad.click();
+      return true;
+    }, midi);
+    await expect(studio.getByRole("status")).toContainText("✓ 1");
+    await page.evaluate(() => window.midiTest.send([0xfc]));
+    await expect(studio.locator(".roll-grid.running")).toHaveCount(0);
+  }
+  expect(await page.evaluate(() => window.cues)).toEqual([]);
+  await studio.getByText("半小節譜").click();
+  await acceptReplace(page, () => studio.getByRole("button",{name:/錄製/}).click());
+  await send();
+  await expect(studio.getByRole("status")).toContainText("1 Hits");
+});
+
 test("等待音訊期間 MIDI STOP 取消回聽", async ({ page }) => {
   await connect(page);
   const studio = await openStudio(page);

@@ -51,7 +51,7 @@ export function timeline({ events, duration }, loop) {
   };
 }
 
-export function createJudge({ events, duration }) {
+export function createJudge({ events, duration }, feedback) {
   const lanes = new Map();
   const expiry = [];
   for (const event of events) {
@@ -59,10 +59,11 @@ export function createJudge({ events, duration }) {
     lanes.get(event.note).push(event);
   }
   for (const lane of lanes.values()) {
-    lane.forEach(({ timeMs }, i) => {
+    lane.forEach((event, i) => {
+      const { timeMs } = event;
       const before = lane[i - 1]?.timeMs ?? lane.at(-1).timeMs - duration;
       const after = lane[i + 1]?.timeMs ?? lane[0].timeMs + duration;
-      lane[i] = { timeMs, left: Math.min(200, (timeMs - before) / 2),
+      lane[i] = { event, timeMs, left: Math.min(200, (timeMs - before) / 2),
         right: Math.min(200, (after - timeMs) / 2), used: false };
       expiry.push(lane[i]);
     });
@@ -70,23 +71,34 @@ export function createJudge({ events, duration }) {
   expiry.sort((a, b) => (a.timeMs + a.right) - (b.timeMs + b.right));
   let next = 0;
   const score = { correct: 0, wrong: 0, missed: 0 };
+  const eligible = (target, time) => !target.used &&
+    timingResult(time - target.timeMs, target.left, target.right) === "correct";
+  if (feedback) {
+    const windows = new Map(expiry.map(target => [target.event, target]));
+    feedback.canHit = (event, time) => eligible(windows.get(event), time);
+  }
   return {
     score,
     hit(note, time) {
       const lane = lanes.get(note);
-      const target = lane?.find(t => !t.used && timingResult(time - t.timeMs, t.left, t.right) === "correct");
+      const target = lane?.find(t => eligible(t, time));
       if (!target) {
         score.wrong++;
+        feedback?.wrong.push({ note, timeMs: time });
         return false;
       }
       target.used = true;
+      feedback?.marks.set(target.event, "correct");
       score.correct++;
       return true;
     },
     expire(time) {
       while (next < expiry.length && expiry[next].timeMs + expiry[next].right < time) {
         const t = expiry[next++];
-        if (!t.used) score.missed++;
+        if (!t.used) {
+          score.missed++;
+          feedback?.marks.set(t.event, "missed");
+        }
         t.used = true;
       }
     },
@@ -94,20 +106,24 @@ export function createJudge({ events, duration }) {
 }
 
 // 將輪次分界放在最後一擊和下一輪首擊之間，避免尾音被截斷或提早敲首拍算錯輪。
-export function loopJudge(sequence) {
+export function loopJudge(sequence, track = false) {
   const { duration, events } = sequence;
   const split = Math.max(-200, Math.min(200, (events.at(-1).timeMs + events[0].timeMs - duration) / 2));
   let round = -1;
   let judge;
+  let feedback;
   return (elapsed, note) => {
     const current = Math.max(0, Math.floor((elapsed - split) / duration));
     if (current > round) {
+      // 分界後舊輪不再接收輸入，補齊尚未結算的尾擊。
+      if (track) judge?.expire(Infinity);
       round = current;
-      judge = createJudge(sequence);
+      if (track) feedback = { marks: new Map(), wrong: [] };
+      judge = createJudge(sequence, feedback);
     }
     const time = elapsed - round * duration;
     const correct = note !== undefined && elapsed >= -200 ? judge.hit(note, time) : undefined;
     judge.expire(time);
-    return { round, correct, score: judge.score };
+    return { round, correct, score: judge.score, feedback };
   };
 }

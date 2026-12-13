@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createJudge, loopJudge, patternFor, timeline } from "../wwwroot/pattern.js";
-import { readPractice, writeJson, writeMidi, maxBytes, barsOf } from "../wwwroot/practice-files.js";
+import { readPractice, writeJson, writeMidi, maxBytes, barsOf, originalBars } from "../wwwroot/practice-files.js";
 import { recorder, maxHits, banks, padNote, notePad, padName, ppqn, toMs, toTicks } from "../wwwroot/rhythm.js";
 import { lessons, lessonTargets, sounds } from "../wwwroot/lessons.js";
 
@@ -8,6 +8,11 @@ const recording = recorder(90, 1000);
 // 空錄製不建立演奏；錄製器本身不碰音訊，無聲也能記錄。
 assert.equal(recording.finish(1010), null);
 const kick = { note: 36, channel: 1, velocity: 60 };
+const longHits = [0, 1960, 2000, 254000].map(timeMs => ({ ...kick, timeMs }));
+const indexed = originalBars({ bpm: 120, duration: 254000, events: longHits });
+assert.equal(indexed.length, 128);
+assert.deepEqual(indexed.map(bar => bar.length), [2, 1, ...Array(125).fill(0), 1]);
+assert.deepEqual(indexed.flat(), longHits);
 recording.hit(kick, 1100);
 recording.hit({ ...kick, note: 52 }, 1100);
 recording.hit({ ...kick, velocity: 110 }, 1140);
@@ -74,6 +79,32 @@ const loop = loopJudge({ duration: 1000, events: [{...kick, timeMs:100}, {...kic
 assert.equal(loop(1001, 36).correct, true);
 assert.equal(loop(1080, 36).round, 1);
 assert.equal(loop(1090).score.correct, 1);
+
+const chord = [36, 37].map(note => ({ note, timeMs: 0 }));
+const tracked = loopJudge({ duration: 2000, events: chord }, true);
+const firstRound = tracked(0, 52);
+assert.deepEqual(firstRound.feedback.wrong, [{ note: 52, timeMs: 0 }]);
+assert.equal(tracked(10, 37).feedback.marks.get(chord[1]), "correct");
+assert.equal(tracked(200).feedback.marks.has(chord[0]), false);
+assert.equal(tracked(201).feedback.marks.get(chord[0]), "missed");
+assert.deepEqual(firstRound.score, { correct: 1, wrong: 1, missed: 1 });
+assert.equal(tracked(1900, 36).round, 1);
+assert.equal(tracked(2000).feedback.marks.get(chord[0]), "correct");
+assert.deepEqual(tracked(2000).score, { correct: 1, wrong: 0, missed: 0 });
+const rapid = [500,540].map(timeMs => ({ note:36, timeMs }));
+const rapidJudge = loopJudge({ duration:2000, events:rapid }, true);
+const rapidFeedback = rapidJudge(450).feedback;
+assert.deepEqual(rapid.map(event => rapidFeedback.canHit(event,450)), [true,false]);
+assert.equal(rapidFeedback.canHit(rapid[1],520), true);
+const tail = [500,1950].map(timeMs => ({ note:36, timeMs }));
+const lateJudge = loopJudge({ duration:2000, events:tail }, true);
+const late = lateJudge(2050,36);
+assert.equal(late.round,0);
+assert.equal(lateJudge(2200).round,1);
+assert.equal(late.feedback.marks.get(tail[1]),"correct");
+const lateMiss = loopJudge({ duration:4000, events:tail }, true);
+assert.equal(lateMiss(2000).feedback.marks.has(tail[1]),false);
+assert.equal(lateMiss(2151).feedback.marks.get(tail[1]),"missed");
 
 const notes = new Set();
 for (const bank of banks) {

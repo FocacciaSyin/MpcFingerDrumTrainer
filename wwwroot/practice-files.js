@@ -21,6 +21,14 @@ export function barsOf(take) {
     1 + Math.floor(toTicks(take.events.at(-1).timeMs, take.bpm) / barTicks));
 }
 
+export function originalBars(take) {
+  const bars = Array.from({ length: barsOf(take) }, () => []);
+  for (const hit of take.events) {
+    bars[Math.floor(toTicks(hit.timeMs, take.bpm) / barTicks)].push(hit);
+  }
+  return bars;
+}
+
 export function writeJson({ take, settings }) {
   const events = take.events.map(e => [e.timeMs, e.note, e.channel, e.velocity]);
   return JSON.stringify({ version: 1, take: { ...take, events }, settings });

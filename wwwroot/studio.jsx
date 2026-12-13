@@ -11,6 +11,7 @@ import { BeatScore } from "./beat-score.jsx";
 import { patternTargets, projectScore, scoreWindow, tickAt, windowTargets } from "./beat-score.js";
 import { RhythmLibrary } from "./rhythm-library.jsx";
 import "./studio.css";
+import { BarOverview, BarScore } from "./practice-timeline.jsx";
 
 // 所有示意聲共用固定短音；不代表實機音色，回聽仍依原始力度。
 const cueIds = ["kick", "click", "accent-click"];
@@ -62,6 +63,9 @@ function Studio({ bridge, stopRun, getAudio, midi, english }) {
   const [cue, setCue] = useState("");
   const [score, setScore] = useState("");
   const [sheet, setSheet] = useState(null);
+  const [fullBar, setFullBar] = useState(false);
+  const [playhead, setPlayhead] = useState(0);
+  const roll = useRef();
   const [beat, setBeat] = useState("");
   const [copyId, setCopyId] = useState("");
   const [deletingCurrent, setDeletingCurrent] = useState(false);
@@ -88,6 +92,7 @@ function Studio({ bridge, stopRun, getAudio, midi, english }) {
   const busy = Boolean(mode);
   const active = busy && mode !== "import";
   const view = mode === "record" ? null : sheet ?? preview;
+  const wide = fullBar && view && (!mode || mode === "practice");
   const connected = midiState?.status === "midiConnected" || midiState?.status === "midiAutoConnected";
 
   useEffect(() => {
@@ -112,6 +117,7 @@ function Studio({ bridge, stopRun, getAudio, midi, english }) {
 
   // 停止或載入後只回到預覽；不自動播放，也不改原始演奏。
   function replace(result, options, sounds = {}) {
+    setFullBar(false);
     editRef.current += 1;
     session.loadToken = null;
     const nextSettings = options ?? { ...defaults, last: barsOf(result) };
@@ -212,6 +218,8 @@ function Studio({ bridge, stopRun, getAudio, midi, english }) {
     session.cue = (session.cue ?? 0) + 1;
     closeOutputs();
     session.practice = null;
+    session.rounds = null;
+    session.sequence = null;
     session.scoreKey = null;
     session.windows = null;
     session.beginAudio = null;
@@ -304,11 +312,27 @@ function Studio({ bridge, stopRun, getAudio, midi, english }) {
     const display = timeline(sequence, loop);
     session.startPerf = startPerf;
     if (loop) {
-      const judge = loopJudge(sequence);
+      if (fullBar) dialog.current.scrollTop = 0;
+      const judge = loopJudge(sequence, fullBar);
+      if (fullBar) {
+        // 保存完成會更新名稱並重建預覽，跟打期間譜面須沿用判定器的事件。
+        session.sequence = sequence;
+        session.rounds = new Map();
+      }
       session.practice = (elapsed, note) => {
         const quarter = Math.floor((elapsed % sequence.duration) * sequence.bpm / 60000);
         setBeat(elapsed < 0 ? "…" : `${settings.first + Math.floor(quarter / 4)}:${quarter % 4 + 1}`);
-        if (elapsed >= 0) {
+        if (fullBar && note === undefined) {
+          const position = Math.max(0, elapsed) % sequence.duration * sequence.bpm / 240000;
+          const key = Math.floor(elapsed / 40);
+          if (key !== session.scoreKey || Math.floor(position) !== session.bar || session.round !== Math.floor(elapsed / sequence.duration)) {
+            session.scoreKey = key;
+            session.bar = Math.floor(position);
+            session.round = Math.floor(elapsed / sequence.duration);
+            setPlayhead(elapsed);
+          }
+          roll.current?.style.setProperty("--cursor", `${(position % 1) * 100}%`);
+        } else if (!fullBar && elapsed >= 0) {
           // 每個十六分格換一次譜，投影只讀既有事件，不改判定。
           const tick = tickAt(sequence, elapsed);
           const key = Math.floor(tick / (ppqn / 4));
@@ -318,17 +342,26 @@ function Studio({ bridge, stopRun, getAudio, midi, english }) {
             setSheet(projectScore({ tick, division: 4, targets: session.windows.get(windowStart) ?? [] }));
           }
         }
-        const { round, correct: matched, score } = judge(elapsed, note);
+        const { round, correct: matched, score, feedback } = judge(elapsed, note);
         if (matched !== undefined) notify(`${padName(note)} ${matched ? "✓" : "×"}`);
-        const { correct, wrong, missed } = score;
-        setScore(`#${round + 1}　✓ ${correct}　× ${wrong}　${text("漏", "Miss")} ${missed}`);
+        let visibleRound = round;
+        if (fullBar) {
+          // 判定可能比譜面先進入下一輪；保留交界兩輪，避免提前命中被清掉。
+          session.rounds.set(round, { score, feedback });
+          visibleRound = Math.max(0, Math.floor(elapsed / sequence.duration));
+          for (const key of session.rounds.keys()) if (key < visibleRound - 1) session.rounds.delete(key);
+        }
+        const visibleScore = fullBar ? session.rounds.get(visibleRound)?.score : score;
+        const { correct = 0, wrong = 0, missed = 0 } = visibleScore ?? {};
+        setScore(`#${visibleRound + 1}　✓ ${correct}　× ${wrong}　${text("漏", "Miss")} ${missed}`);
       };
-      const targets = patternTargets(sequence);
-      session.windows = windowTargets(targets);
-      session.scoreKey = null;
-      // 初始預覽從範圍第一格開始，前置休止不會被第一擊吃掉。
       setCue("");
-      setSheet(projectScore({ tick: 0, division: 4, targets: session.windows.get(0) ?? [] }));
+      setPlayhead(-300);
+      if (!fullBar) {
+        session.windows = windowTargets(patternTargets(sequence));
+        session.scoreKey = null;
+        setSheet(projectScore({ tick: 0, division: 4, targets: session.windows.get(0) ?? [] }));
+      }
     } else {
       session.practice = null;
       setSheet(null);
@@ -507,7 +540,7 @@ function Studio({ bridge, stopRun, getAudio, midi, english }) {
     stop: () => { if (session.cancel || modeRef.current === "loading") stop(); } });
   return <>
     <button type="button" className="studio-open" onClick={open}>● {title}</button>
-    <dialog className="studio" ref={dialog} aria-label={title} onClose={() => {
+    <dialog className={`studio${wide ? " full-bar" : ""}`} ref={dialog} aria-label={title} onClose={() => {
       setVisible(false);
       session.request = null;
       session.loadToken = null;
@@ -549,6 +582,16 @@ function Studio({ bridge, stopRun, getAudio, midi, english }) {
             ? `Bank ${bank}` : text(`實際 ${notePad(selected).bank}／檢視 ${bank}`, `Hit ${notePad(selected).bank} / viewing ${bank}`)}`}</div>
         {score && <div>{score}</div>}
       </div>
+      {take && !busy && <div className="roll-tools">
+        <button onClick={() => {
+          setFullBar(!fullBar);
+          dialog.current.scrollTop = 0;
+        }}>{fullBar ? text("半小節譜", "Half bar") : text("動態譜", "Live score")}</button>
+        <BarOverview take={take} settings={settings} choose={updateSettings} text={text} />
+      </div>}
+      {wide ? <BarScore pattern={session.sequence ?? pattern} first={settings.first} text={text} hit={hit}
+        gridRef={roll} running={mode === "practice"} elapsed={mode === "practice" ? playhead : 0}
+        rounds={session.rounds} /> : <>
       {view && <BeatScore key={editRef.current} score={view} />}
       <div className="studio-banks">{[...banks].map(id =>
         <button key={id} aria-label={`Bank ${id}`} aria-pressed={bank === id}
@@ -562,6 +605,7 @@ function Studio({ bridge, stopRun, getAudio, midi, english }) {
           {padName(note)}
         </button>;
       })}</div>
+      </>}
       <div className="studio-actions">
         <button className="rec" disabled={busy || deletingCurrent || tempo < 40 || tempo > 240} onClick={record}>● {text("錄製", "Record")}</button>
         <button disabled={!active} onClick={stop}>■ {text("停止", "Stop")}</button>
