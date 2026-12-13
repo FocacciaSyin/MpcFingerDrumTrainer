@@ -4,17 +4,15 @@ context: |
   Language: zh-TW
   All artifacts must be written in zh-TW.
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  流程：GitHub Issue → OpenSpec → 實作 → PR → 發布 → 歸檔。先核對既有 Issue，沒有時依 .github/ISSUE_TEMPLATE/change.md 建立，取得實際編號後再建 Change。
+  Issue 標題用「功能區｜任務摘要」，不手填編號。任務標題沿用 Issue 原文並在前方加編號，例如「#12 自由打擊｜小節總覽與動態跟打」。進度在末尾加「（已完成/總任務數）」。
+  Change ID 用 <Issue 編號>-<功能區>-<主題>，例如 12-free-play-timeline。英文小寫、連字號分隔，省略 add、update 等泛用動詞。提交與 PR 依 references/release.md。
+  無法建立 Issue 時，先以英文短名標記「待綁定 Issue」並說明原因；不得猜號或以 PR、版號代替。
   主代理親自負責需求分析、規劃、規格撰寫、實作、測試、修正與最終驗收。僅可委派全域 @reviewer 子代理進行獨立唯讀審查。
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+rules:
+  proposal:
+    - 在原生標題下方附上對應的 GitHub Issue 連結。
 
 operations:
   apply:
