@@ -4,7 +4,8 @@ import { blocksEn, lessonsEn } from "../wwwroot/course-en.js";
 import { firstStepsLessons, integrationLessons, machineControls, midiSetupLesson, practiceBlocks, seqBasicsLessons, songPracticeLessons, tutorialLessons, tutorialUrl } from "../wwwroot/course-plan.js";
 import { loadSoundBank } from "../wwwroot/audio/sound-bank.js";
 import { metronomeKit, practiceKits, soundLibrary, tutorialFolders, tutorialPads } from "../wwwroot/audio/sound-library.js";
-import { createSequencePlayer, quantizedQuarterStep, sequencePatterns } from "../wwwroot/learn-sequences.js";
+import { barLengths, createSequencePlayer, quantizedQuarterStep, sequencePatterns, stepBars } from "../wwwroot/learn-sequences.js";
+import { canUseControl, controlsForLesson, interactiveLessons, lessonControls, lessonHasPanel } from "../wwwroot/lesson-controls.js";
 import { messages } from "../wwwroot/messages.js";
 import { challengeSteps, createChallenge, getBar, judgeHit, lessons, sounds, weeks } from "../wwwroot/lessons.js";
 
@@ -215,3 +216,57 @@ for (const block of practiceBlocks) {
   assert.equal(blocksEn[block.id].levels.length, block.levels.length, block.id);
   assert.ok(blocksEn[block.id].levels.every(Boolean), block.id);
 }
+
+// 共用按鍵權限表：20 課皆有定義、未知課程只供對照，面板與測試查同一份表。
+const allPads = Array.from({ length: 16 }, (_, index) => `pad-${index + 1}`);
+const transport = ["play", "stop"];
+const copy = ["shift", "erase", ...allPads];
+const expectedControls = {
+  "mpc-controls": ["main-volume", "encoder", ...transport, "pad-1", "pad-2"],
+  "mpc-sound": ["sample", "main-volume", ...allPads],
+  "mpc-beat": ["sample", ...allPads],
+  "midi-setup": ["shift", "pad-8", "encoder"],
+  "tutorial-01": ["sample", "main-volume", ...transport, ...allPads],
+  "tutorial-02": ["pad-2", "sample-select", "encoder", "minus", "plus", "b1", "b2", "b3", ...transport],
+  "tutorial-03": ["seq", "pad-1", "pad-2", "pad-3", "pad-4", ...transport],
+  "tutorial-04": ["seq", "pad-9", "seq-record", ...transport, "pad-1", "pad-2"],
+  "rhythm-beat": ["sample", "pad-1", ...transport],
+  "rhythm-bpm": ["seq", "b1", "encoder", ...transport],
+  "rhythm-bars": ["seq", "k1", ...transport],
+  "seq-events": ["sample", "seq", "pad-1", ...transport],
+  "seq-loop": ["sample", "seq", "k1", "seq-record", ...transport, ...allPads],
+  "seq-fill": [...copy, "seq", "seq-record", ...transport],
+  i01: [...transport, "sample", "pad-bank", ...allPads],
+  i02: ["shift", "pad-16", "encoder", ...allPads],
+  i03: ["seq", "k1", "b1", "encoder", "shift", "pad-4", ...copy, "seq-record", ...transport],
+  i05: ["sample", "sample-select", "encoder", "b2", "chop", "k3", "shift", "b1", "seq", "k1", "seq-record", ...transport, ...allPads],
+  overdub: [...copy, "seq-record", ...transport],
+  i06: [...copy, "seq", "encoder", "minus", "plus", "pad-12", "b1", "b2", "b3", ...transport],
+};
+assert.deepEqual(Object.keys(lessonControls).sort(), Object.keys(expectedControls).sort());
+for (const [id, expected] of Object.entries(expectedControls)) {
+  const actual = controlsForLesson(id);
+  assert.equal(new Set(actual).size, actual.length, `${id} 控制項重複`);
+  assert.deepEqual(new Set(actual), new Set(expected), id);
+  assert.ok(actual.every((control) => machineControls.includes(control)), `${id} 未知控制項`);
+}
+for (const id of interactiveLessons) assert.ok(Object.hasOwn(expectedControls, id), id);
+assert.equal(controlsForLesson("unknown-lesson"), null);
+assert.equal(lessonHasPanel("unknown-lesson"), false);
+assert.equal(canUseControl("unknown-lesson", "pad-1"), false);
+assert.equal(canUseControl("rhythm-beat", "pad-2"), false);
+assert.equal(canUseControl("rhythm-beat", "seq"), false);
+assert.equal(canUseControl("rhythm-bpm", "k1"), false);
+assert.equal(canUseControl("rhythm-bars", "encoder"), false);
+assert.equal(canUseControl("tutorial-04", "pad-9"), true);
+assert.equal(canUseControl("seq-loop", "seq-record"), true);
+assert.equal(canUseControl("seq-loop", "k2"), false);
+assert.deepEqual(barLengths, [1, 2, 4, 8, 16, 32, 64, 128]);
+assert.equal(stepBars(1, 1), 2);
+assert.equal(stepBars(64, 1), 128);
+assert.equal(stepBars(128, 2), 128);
+assert.equal(stepBars(2, -1), 1);
+assert.equal(stepBars(1, -1), 1);
+assert.equal(quantizedQuarterStep(3, 80), 0);
+assert.equal(quantizedQuarterStep(3, 80, 2), 8);
+assert.equal(quantizedQuarterStep(6, 80, 2), 0);

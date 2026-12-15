@@ -31,7 +31,7 @@ export function createSimulatorAudio(initialVolume, withClick) {
     lights.clear();
   }
 
-  async function play(getSample, onPad, { bpm = 120, getFrame = (step) => ({ pads: mainPattern[step] }), onFrame, click = false } = {}) {
+  async function play(getSample, onPad, { bpm = 120, bars = 1, getFrame = (step) => ({ pads: mainPattern[step] }), onFrame, click = false } = {}) {
     if (sequence) return;
     const track = audio.createGain();
     sequence = track;
@@ -42,7 +42,8 @@ export function createSimulatorAudio(initialVolume, withClick) {
       let index = 0;
       let next = audio.currentTime + 0.04;
       let start = next;
-      if (click) recordStep = () => quantizedQuarterStep(audio.currentTime - start, bpm);
+      const steps = bars * 8;
+      if (click) recordStep = () => quantizedQuarterStep(audio.currentTime - start, bpm, bars);
       function schedule() {
         if (next < audio.currentTime - 0.1) {
           start += audio.currentTime - next;
@@ -65,7 +66,7 @@ export function createSimulatorAudio(initialVolume, withClick) {
             else pads.forEach(onPad);
           }, (next - audio.currentTime) * 1000);
           lights.add(light);
-          index = (index + 1) % 8;
+          index = (index + 1) % steps;
           next += 30 / bpm;
         }
       }

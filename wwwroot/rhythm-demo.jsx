@@ -42,9 +42,17 @@ export function RhythmDemo({ lesson, step, english, children }) {
   }
 
   useLayoutEffect(() => {
-    window.addEventListener("pagehide", stop);
+    const hide = () => {
+      setHoldingB1(false);
+      stop();
+    };
+    const blur = () => setHoldingB1(false);
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("blur", blur);
     return () => {
-      window.removeEventListener("pagehide", stop);
+      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("blur", blur);
+      setHoldingB1(false);
       stop();
     };
   }, [step]);

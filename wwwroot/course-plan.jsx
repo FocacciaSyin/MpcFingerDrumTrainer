@@ -59,6 +59,7 @@ function Machine({ lessonId, targets, bank, onBankChange, referenceOnly, screen,
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState(false);
   const showRear = targets.includes("power");
+  const hasPanel = lessonHasPanel(lessonId);
 
   function updateMeters(levels) {
     meterSegments.current.forEach((segments, channel) => {
@@ -117,7 +118,7 @@ function Machine({ lessonId, targets, bank, onBankChange, referenceOnly, screen,
 
   return (
     <>
-      {!referenceOnly && <div className="learn-actions learn-panel-actions">
+      {!referenceOnly && hasPanel && <div className="learn-actions learn-panel-actions">
         <label>
           {t("panelBank")}{" "}
           <select value={bank} onChange={(event) => onBankChange(event.target.value)}>
@@ -128,7 +129,7 @@ function Machine({ lessonId, targets, bank, onBankChange, referenceOnly, screen,
       </div>}
       {error && <p role="status">{t("meterError")}</p>}
       <figure ref={panel} className="mp">
-        {lessonHasPanel(lessonId) ? <TutorialMachine embedded lessonId={lessonId} targets={targets}
+        {hasPanel ? <TutorialMachine embedded lessonId={lessonId} targets={targets}
           topMarkup={topMarkup} rhythm={rhythm} startInSequence={["seq-fill","i06","rhythm-bpm","rhythm-bars"].includes(lessonId)} />
         : <div className="learn-reference-panel">
           <div dangerouslySetInnerHTML={topMarkup} />

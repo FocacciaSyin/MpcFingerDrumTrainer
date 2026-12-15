@@ -2,10 +2,12 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { refreshCopy, t } from "./i18n.js";
 import { createSimulatorAudio } from "./learn-simulator-audio.js";
 import { SequenceEditor } from "./sequence-editor.jsx";
-import { createSequencePlayer, sequenceBpm, sequenceNames, sequencePatterns } from "./learn-sequences.js";
+import { barLengths, createSequencePlayer, sequenceBpm, sequenceNames, sequencePatterns, stepBars } from "./learn-sequences.js";
+import { canUseControl, controlsForLesson, lessonHasPanel, padIds } from "./lesson-controls.js";
 import { soundLibrary, tutorialFolders, tutorialPads } from "./audio/sound-library.js";
 
-const padIds = Array.from({ length: 16 }, (_, index) => `pad-${index + 1}`);
+export { lessonHasPanel };
+
 const controls = {
   seq: "SEQ", "seq-record": "SEQ RECORD",
   "main-volume": "MAIN VOLUME", play: "PLAY", stop: "STOP", sample: "SAMPLE",
@@ -14,35 +16,6 @@ const controls = {
   fader: "Pad volume fader", minus: "−", plus: "+",
   ...Object.fromEntries(padIds.map((id, index) => [id, `PAD ${index + 1}`])),
 };
-const transport = ["play", "stop"];
-const samples = ["sample", ...padIds];
-const sections = ["seq", ...padIds, ...transport];
-// 亮框只提示當步位置；可操作範圍由整堂課決定。
-const lessonKeys = {
-  "mpc-controls": ["main-volume", "encoder", ...transport, "pad-1", "pad-2"],
-  "mpc-sound": [...samples, "main-volume"],
-  "mpc-beat": samples,
-  "tutorial-01": [...samples, ...transport, "main-volume"],
-  "tutorial-02": ["pad-2", "sample-select", "encoder", "plus", "minus", "b1", "b2", "b3", ...transport],
-  "tutorial-03": ["seq", ...padIds.slice(0,4), ...transport],
-  "tutorial-04": ["seq", "seq-record", ...transport],
-  "rhythm-beat": ["pad-1", "sample", ...transport],
-  "rhythm-bpm": ["seq","b1","encoder", ...transport],
-  "rhythm-bars": ["seq","k1", ...transport],
-  "seq-events": ["sample", "seq", "pad-1", ...transport],
-  "seq-loop": ["sample", ...sections],
-  "seq-fill": sections,
-  i01: [...samples, ...transport],
-  i02: padIds,
-  i03: ["sample", ...sections],
-  i05: ["sample", ...padIds.slice(0,4)],
-  overdub: padIds,
-  i06: sections,
-};
-
-export function lessonHasPanel(id) {
-  return Object.hasOwn(lessonKeys, id);
-}
 const knobs = ["main-volume", "encoder", "k1"];
 const browserKeys = ["b1", "b2", "b3", "minus", "plus"];
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -62,12 +35,14 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   const panel = useRef(null);
   const sound = useRef(null);
   const gesture = useRef(null);
+  const holdPointer = useRef(null);
+  const holdKey = useRef(null);
   const flashes = useRef(new Map());
   const assignments = useRef({});
   const padLevels = useRef({});
   const [player] = useState(createSequencePlayer);
   const patterns = useRef(sequencePatterns);
-  const recordedPattern = useRef(Array.from({ length: 8 }, () => []));
+  const recordings = useRef(new Map());
   const [recordedHits, setRecordedHits] = useState(0);
   const [armed, setArmed] = useState(false);
   const edited = useRef(new Set());
@@ -81,6 +56,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   const [volume, setVolume] = useState(35);
   const [padVolumes, setPadVolumes] = useState({});
   const [mix, setMix] = useState(false);
+  const [bars, setBars] = useState(1);
   const [turn, setTurn] = useState(0);
   const [pad, setPad] = useState(lessonId === "tutorial-02" ? 2 : 1);
   const [browser, setBrowser] = useState(false);
@@ -91,13 +67,19 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   const [localPlaying, setPlaying] = useState(false);
   const playing = rhythm?.playing ?? localPlaying;
   const { active, queued } = position;
+  const tutorialRecording = lessonId === "tutorial-04";
+  const seqBarsLesson = lessonId === "seq-loop";
+  const sequenceRecording = recordingLesson || seqBarsLesson;
   const barsLesson = lessonId === "rhythm-bars";
   const section = `A${String(active).padStart(2,"0")}`;
   const sectionName = sequenceNames[active-1] ? t(sequenceNames[active-1]) : section;
   const [notice, setNotice] = useState(null);
   const [waveforms, setWaveforms] = useState(null);
   const rear = targets.includes("power");
-  const sampleView = !recordingLesson && !browser && !seqMode;
+  const isRecordSlot = (padNumber) => tutorialRecording ? padNumber === recordingPad : seqBarsLesson ? padNumber > sequenceNames.length : false;
+  const recordingSlot = isRecordSlot(position.active);
+  const recordingView = sequenceRecording && (tutorialRecording || (seqMode && recordingSlot) || armed || playing);
+  const sampleView = !recordingView && !browser && !seqMode;
   const mixView = sampleView && mix;
   const padDb = padVolumes[pad] ?? 0;
   const padDbText = padDb === muteDb ? "−INF" : `${padDb > 0 ? "+" : ""}${padDb} dB`;
@@ -110,6 +92,57 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   const sample = getSample(pad);
   const waveform = waveforms?.get(sample.id);
 
+  function hitsFor(padNumber) {
+    const pattern = recordings.current.get(padNumber);
+    return pattern ? pattern.reduce((count, hits) => count + hits.length, 0) : 0;
+  }
+
+  function ensureRecording(padNumber) {
+    const length = bars * 8;
+    const stored = recordings.current.get(padNumber);
+    if (!stored || stored.length !== length) {
+      const pattern = Array.from({ length }, (_, index) => stored?.[index] ? [...stored[index]] : []);
+      recordings.current.set(padNumber, pattern);
+      return pattern;
+    }
+    return stored;
+  }
+
+  function syncRecordedHits(padNumber = player.active) {
+    setRecordedHits(hitsFor(padNumber));
+  }
+
+  function chooseBars(next) {
+    if (!seqBarsLesson) return;
+    const value = barLengths.includes(next) ? next : barLengths[0];
+    if (value === bars) return;
+    if (playing) {
+      stopPlayback();
+      setArmed(false);
+      setSeqMode(true);
+    }
+    recordings.current.forEach((pattern, padNumber) => {
+      const length = value * 8;
+      if (pattern.length !== length) {
+        recordings.current.set(padNumber, Array.from({ length }, (_, index) => pattern[index] ? [...pattern[index]] : []));
+      }
+    });
+    setBars(value);
+    syncRecordedHits();
+  }
+
+  function releaseHold(pointerId) {
+    if (pointerId !== undefined && holdPointer.current !== null && holdPointer.current !== pointerId) return;
+    holdPointer.current = null;
+    holdKey.current = null;
+    rhythm?.setHoldingB1(false);
+  }
+
+  function controlFromEvent(event) {
+    const control = event.target.closest?.("[data-sim-control]");
+    return control && canUseControl(lessonId, control.id) ? control : null;
+  }
+
   useLayoutEffect(() => {
     if (!rhythm?.hitPad) return;
     rhythm.hitPad.current = () => activate("pad-1");
@@ -117,11 +150,11 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   });
 
   useLayoutEffect(() => {
-    const keys = lessonKeys[lessonId] ?? [];
-    const allowed = recordingLesson ? [...keys, ...(seqMode ? ["pad-9"] : ["pad-1","pad-2"])] : keys;
+    const keys = lessonHasPanel(lessonId) ? controlsForLesson(lessonId) ?? [] : [];
     for (const [id, name] of Object.entries(controls)) {
       const control = panel.current.querySelector(`#${id}`);
-      if (!allowed.includes(id)) {
+      if (!control) continue;
+      if (!keys.includes(id)) {
         delete control.dataset.simControl;
         for (const attr of ["role","tabindex","aria-label"]) control.removeAttribute(attr);
         continue;
@@ -131,8 +164,8 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
       control.setAttribute("tabindex", "0");
       control.setAttribute("aria-label", name);
     }
-    panel.current.querySelector("svg").setAttribute("role", "group");
-  }, [lessonId, recordingLesson, seqMode]);
+    panel.current.querySelector("svg")?.setAttribute("role", "group");
+  }, [lessonId]);
 
   useLayoutEffect(() => {
     player.select(startPad ?? 1, false);
@@ -146,12 +179,13 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   useLayoutEffect(() => {
     const goingBack = step < previousStep.current;
     previousStep.current = step;
-    if (!recordingLesson || !goingBack) return;
+    if (!tutorialRecording || !goingBack) return;
     stopPlayback();
     const readyToRecord = sequenceCheck === "recordHit";
     setArmed(readyToRecord);
     setSeqMode(!readyToRecord);
-  }, [step, sequenceCheck, recordingLesson]);
+    syncRecordedHits();
+  }, [step, sequenceCheck, tutorialRecording]);
 
   useLayoutEffect(() => {
     refreshCopy(panel.current);
@@ -179,23 +213,23 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
       key.setAttribute("aria-disabled", !enabled);
       key.setAttribute("tabindex", enabled ? "0" : "-1");
     }
-    if (barsLesson) {
+    if (barsLesson || seqBarsLesson) {
       const slider = figure.querySelector("#k1");
       slider.setAttribute("aria-label","K1 Bars");
       slider.setAttribute("aria-valuemin",1);
       slider.setAttribute("aria-valuemax",128);
-      slider.setAttribute("aria-valuenow",rhythm.count);
+      slider.setAttribute("aria-valuenow", barsLesson ? rhythm.count : bars);
       slider.setAttribute("aria-disabled","false");
     }
     const levelPosition = (padDb - muteDb) / (maxPadDb - muteDb);
     figure.querySelector("#k1-cap").setAttribute("transform", mixView ? `rotate(${levelPosition * 270 - 135})` : "");
     figure.querySelector("#fader-thumb").setAttribute("transform", sampleView ? `translate(0 ${(0.5 - levelPosition) * 148})` : "");
     figure.querySelector("#fader").setAttribute("aria-orientation", "vertical");
-  }, [volume, turn, playing, browser, folder, preview, sampleView, mixView, padDb, padDbText, rhythm?.count, seqMode]);
+  }, [volume, turn, playing, browser, folder, preview, sampleView, mixView, padDb, padDbText, rhythm?.count, rhythm?.speed, seqMode, bars]);
 
   useLayoutEffect(() => {
     panel.current.querySelector("#sample").setAttribute("aria-pressed", !seqMode && !browser);
-    if (recordingLesson) {
+    if (sequenceRecording) {
       const figure = panel.current;
       const record = figure.querySelector("#seq-record");
       record.setAttribute("aria-pressed", armed);
@@ -208,35 +242,63 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
       if (!seqMode || !control.dataset.simControl) delete control.dataset.sequenceLight;
       else if (number === queued || (!playing && number === active)) control.dataset.sequenceLight = "queued";
       else if (playing && number === active) control.dataset.sequenceLight = "active";
-      else control.dataset.sequenceLight = (recordingLesson ? number===recordingPad && recordedHits : number<=sequenceNames.length) ? "ready" : "empty";
+      else {
+        const hasContent = sequenceRecording
+          ? (tutorialRecording ? number === recordingPad && hitsFor(number) > 0 : hitsFor(number) > 0 || number <= sequenceNames.length)
+          : number <= sequenceNames.length;
+        control.dataset.sequenceLight = hasContent ? "ready" : "empty";
+      }
     });
-  }, [lessonId, recordingLesson, seqMode, active, queued, playing, armed, browser, recordedHits]);
+  }, [lessonId, sequenceRecording, tutorialRecording, seqMode, active, queued, playing, armed, browser, recordedHits, bars]);
 
   useEffect(() => {
     const activeFlashes = flashes.current;
     function clearInput() {
       gesture.current = null;
+      holdPointer.current = null;
+      holdKey.current = null;
       rhythm?.setHoldingB1(false);
+    }
+    function resetSequenceState() {
+      patterns.current = sequencePatterns;
+      edited.current.clear();
+      lastPlayed.current = null;
+      recordings.current.clear();
+      player.stop();
+      player.select(startPad ?? 1, false);
+      setDraft(sequencePatterns);
+      setRecordedHits(0);
+      setBars(1);
+      setNotice(null);
+      setBrowser(false);
+      setFolder(null);
+      setSelection(0);
+      setMix(false);
+      setPosition({ active: startPad ?? 1, queued: null, step: 0 });
     }
     function hide() {
       clearInput();
       stopPlayback();
       setArmed(false);
-      if (recordingLesson) setSeqMode(true);
+      if (sequenceRecording) setSeqMode(Boolean(startInSequence));
+      resetSequenceState();
     }
     window.addEventListener("blur", clearInput);
     window.addEventListener("pagehide", hide);
     return () => {
       window.removeEventListener("blur", clearInput);
       window.removeEventListener("pagehide", hide);
+      clearInput();
       sound.current?.close();
       sound.current = null;
       for (const timer of activeFlashes.values()) clearTimeout(timer);
+      activeFlashes.clear();
     };
   }, []);
 
   function flashPad(number) {
     const control = panel.current.querySelector(`#pad-${number}`);
+    if (!control) return;
     clearTimeout(flashes.current.get(control));
     control.dataset.simFlash = "";
     flashes.current.set(control, setTimeout(() => {
@@ -248,7 +310,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   function withSound(action) {
     try {
       if (!sound.current) {
-        const audio = sound.current = createSimulatorAudio(volume / 100, recordingLesson);
+        const audio = sound.current = createSimulatorAudio(volume / 100, sequenceRecording);
         audio.waveforms().then((paths) => {
           if (sound.current === audio) setWaveforms(paths);
         }).catch(() => {
@@ -281,6 +343,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
       if (rhythm.holdingB1) rhythm.choose(clamp(rhythm.bpm+direction,60,120));
       return;
     }
+    if (!canUseControl(lessonId, "encoder")) return;
     setTurn((angle) => angle + direction * 18);
     browseSamples(direction);
   }
@@ -305,7 +368,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
 
   function onSequenceFrame({ active, step, pads }) {
     updateSequencePosition(step);
-    if (recordingLesson) {
+    if (sequenceRecording) {
       pads.forEach(flashPad);
       if (seqModeRef.current && pads.length) report.current("replayRecording");
       return;
@@ -323,9 +386,9 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
     if (previous === 2 && active === 1) report.current("switchMain");
   }
 
-  function updatePattern(pad, changed) {
-    patterns.current = patterns.current.map((pattern, index) => index === pad - 1 ? changed : pattern);
-    edited.current.add(pad);
+  function updatePattern(padNumber, changed) {
+    patterns.current = patterns.current.map((pattern, index) => index === padNumber - 1 ? changed : pattern);
+    edited.current.add(padNumber);
     setDraft(patterns.current);
   }
 
@@ -343,23 +406,28 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   }
 
   function activate(id) {
+    if (!lessonHasPanel(lessonId) || !canUseControl(lessonId, id)) return;
     if (panel.current.querySelector(`#${id}`)?.getAttribute("aria-disabled") === "true") return;
     if (id.startsWith("pad-")) {
       const number = Number(id.slice(4));
       if (browser || (sequenceLesson && !seqMode)) return;
       if (seqMode) {
-        if (recordingLesson && playing) return;
+        if (sequenceRecording && playing) return;
+        if (tutorialRecording && number !== recordingPad) return;
         player.select(number, playing);
         updateSequencePosition();
-        if (recordingLesson && number === recordingPad) report.current("selectEmpty");
+        if (sequenceRecording) syncRecordedHits();
+        if (tutorialRecording && number === recordingPad) report.current("selectEmpty");
         if (number === 1 && !playing) report.current("selectMain");
         return;
       }
+      if (tutorialRecording && number === recordingPad) return;
       const step = armed ? sound.current?.recordStep() : null;
       if (Number.isInteger(step)) {
-        const hits = recordedPattern.current[step];
+        const pattern = ensureRecording(player.active);
+        const hits = pattern[step] ?? [];
         if (!hits.includes(number)) {
-          recordedPattern.current[step] = [...hits, number];
+          pattern[step] = [...hits, number];
           setRecordedHits((count) => count + 1);
         }
         report.current("recordHit");
@@ -373,23 +441,26 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
     }
     switch (id) {
       case "seq-record":
-        if (playing || player.active !== recordingPad) break;
+        if (!sequenceRecording || playing || !isRecordSlot(player.active)) break;
         setArmed(true);
         setSeqMode(false);
         report.current("armRecording");
         break;
       case "play":
         if (rhythm) return !playing && rhythm.play();
-        if (playing || (recordingLesson && (player.active !== recordingPad || (!armed && !recordedHits)))) break;
+        if (playing) break;
+        if (sequenceRecording && !isRecordSlot(player.active)) break;
+        if (sequenceRecording && !armed && hitsFor(player.active) === 0) break;
         withSound(async (audio) => {
           setPlaying(true);
           try {
             await audio.play(getSample, flashPad, {
               bpm: sequenceBpm,
+              bars,
               click: armed,
               getFrame(step) {
                 const active = player.frame(step);
-                const pattern = recordingLesson ? recordedPattern.current : patterns.current[active - 1];
+                const pattern = sequenceRecording ? recordings.current.get(active) : patterns.current[active - 1];
                 return { active, step, pads: pattern?.[step] ?? [] };
               },
               onFrame: onSequenceFrame,
@@ -403,7 +474,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
       case "stop":
         if (rhythm) return rhythm.stop();
         stopPlayback();
-        if (recordingLesson) {
+        if (sequenceRecording) {
           setArmed(false);
           setSeqMode(true);
           if (recordedHits) report.current("stopRecording");
@@ -415,7 +486,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
         setNotice(null);
         break;
       case "seq":
-        if (recordingLesson && armed) break;
+        if (sequenceRecording && armed) break;
         setSeqMode(true);
         toggleBrowser(false);
         report.current("seq");
@@ -463,40 +534,50 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
     }
   }
 
+  function capture(control, pointerId) {
+    try {
+      control.setPointerCapture(pointerId);
+    } catch {
+      // 合成事件沒有作用中的指標時仍保留按下滑鼠或鍵盤狀態。
+    }
+  }
+
   function startGesture(event) {
-    if (rhythm?.speed && event.button===0 && event.target.closest("#b1")) {
-      event.target.closest("#b1").setPointerCapture(event.pointerId);
+    const control = controlFromEvent(event);
+    if (!control || event.button !== 0) return;
+    const id = control.id;
+    if (id === "b1" && rhythm?.speed) {
+      holdPointer.current = event.pointerId;
       rhythm.setHoldingB1(true);
+      capture(control, event.pointerId);
       return;
     }
-    const pad = event.target.closest('[data-sim-control^="pad-"]');
-    if (pad && event.button === 0) {
-      activate(pad.id);
+    if (id.startsWith("pad-")) {
+      activate(id);
       return;
     }
-    if (event.button !== 0) return;
     gesture.current = null;
-    const control = event.target.closest("[data-sim-control]");
-    if (control?.id === "fader" && sampleView) {
+    if (id === "fader" && sampleView) {
       const { top, height } = control.querySelector("rect:nth-of-type(2)").getBoundingClientRect();
       gesture.current = { id: event.pointerId, control: "fader", top, height, moved: true };
-      control.setPointerCapture(event.pointerId);
+      capture(control, event.pointerId);
       dragGesture(event);
       return;
     }
-    if (!knobs.includes(control?.id) || (control.id === "k1" && !barsLesson)) return;
+    if (!knobs.includes(id) || (id === "k1" && !(barsLesson || seqBarsLesson))) return;
     const face = control.querySelector("use, circle");
     const { left, top, width, height } = face.getBoundingClientRect();
     const drag = {
-      id: event.pointerId, control: control.id,
+      id: event.pointerId, control: id,
       x: event.clientX, y: event.clientY,
       centerX: left + width / 2, centerY: top + height / 2,
       deadRadius: Math.max(4, Math.min(width, height) * 0.15),
-      volume: control.id === "k1" ? padDb : volume, remainder: 0, moved: false,
+      volume: id === "k1" ? padDb : volume, remainder: 0, moved: false,
+      released: false, cancelled: false,
     };
     drag.angle = knobAngle(event, drag);
     gesture.current = drag;
-    control.setPointerCapture(event.pointerId);
+    capture(control, event.pointerId);
   }
 
   function dragGesture(event) {
@@ -523,27 +604,37 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
     const steps = Math.trunc(drag.remainder / 18);
     if (!steps) return;
     drag.remainder -= steps * 18;
-    if (drag.control === "k1") rhythm.choose(clamp(rhythm.count * 2**steps, 1, 128));
-    else turnEncoder(steps);
+    if (drag.control === "k1") {
+      if (barsLesson) rhythm.choose(stepBars(rhythm.count, steps));
+      else chooseBars(stepBars(bars, steps));
+    } else turnEncoder(steps);
   }
 
   function click(event) {
-    const id = event.target.closest("[data-sim-control]")?.id;
-    if (id?.startsWith("pad-") && event.detail > 0) return;
-    if (id && !(gesture.current?.moved && event.detail > 0)) activate(id);
+    const control = controlFromEvent(event);
+    const id = control?.id;
+    const drag = gesture.current;
     gesture.current = null;
+    if (!id) return;
+    if (id.startsWith("pad-") && event.detail > 0) return;
+    if (drag?.moved || drag?.cancelled) return;
+    activate(id);
   }
 
   function keydown(event) {
-    const id = event.target.dataset.simControl;
+    const control = controlFromEvent(event);
+    const id = control?.id;
     if (!id) return;
-    if (id==="b1" && rhythm?.speed) {
-      if (event.key===" " || event.key==="Enter") {
+    if (id === "b1" && rhythm?.speed) {
+      if (event.key === " " || event.key === "Enter") {
         event.preventDefault();
-        rhythm.setHoldingB1(true);
-      } else if (event.key==="ArrowRight" || event.key==="ArrowLeft") {
+        if (!event.repeat) {
+          holdKey.current = event.key;
+          rhythm.setHoldingB1(true);
+        }
+      } else if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
         event.preventDefault();
-        turnEncoder(event.key==="ArrowRight" ? 1 : -1);
+        turnEncoder(event.key === "ArrowRight" ? 1 : -1);
       }
       return;
     }
@@ -552,9 +643,11 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
     if (id === "main-volume" && (direction || event.key === "Home" || event.key === "End")) {
       event.preventDefault();
       changeVolume(direction ? volume + direction * 5 : event.key === "Home" ? 0 : 100);
-    } else if (id === "k1" && barsLesson && (direction || event.key === "Home" || event.key === "End")) {
+    } else if (id === "k1" && (barsLesson || seqBarsLesson) && (direction || event.key === "Home" || event.key === "End")) {
       event.preventDefault();
-      rhythm.choose(direction ? clamp(rhythm.count * 2**direction,1,128) : event.key === "Home" ? 1 : 128);
+      const next = direction ? stepBars(barsLesson ? rhythm.count : bars, direction) : event.key === "Home" ? 1 : 128;
+      if (barsLesson) rhythm.choose(next);
+      else chooseBars(next);
     } else if (id === "encoder" && direction) {
       event.preventDefault();
       turnEncoder(direction);
@@ -564,20 +657,48 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
     }
   }
 
+  function keyup(event) {
+    if (event.key !== holdKey.current) return;
+    releaseHold();
+  }
+
+  function focusOut(event) {
+    if (!event.currentTarget.contains(event.relatedTarget)) releaseHold();
+  }
+
+  function pointerUp(event) {
+    if (gesture.current?.id === event.pointerId) gesture.current.released = true;
+    if (holdPointer.current === event.pointerId) releaseHold(event.pointerId);
+  }
+
+  function pointerCancel(event) {
+    if (gesture.current?.id === event.pointerId) {
+      gesture.current.released = true;
+      gesture.current.cancelled = true;
+    }
+    if (holdPointer.current === event.pointerId) releaseHold(event.pointerId);
+  }
+
+  function lostCapture(event) {
+    if (event.target.id === "b1") releaseHold();
+    const drag = gesture.current;
+    if (drag && drag.id === event.pointerId && !drag.released) {
+      drag.released = true;
+      drag.cancelled = true;
+    }
+  }
+
   const surface = (
       <div ref={embedded ? panel : undefined} className={embedded ? "learn-sim-panel learn-reference-panel" : "learn-sim-panel"} hidden={rear && !embedded}>
         <div dangerouslySetInnerHTML={topMarkup} onClick={click} onKeyDown={keydown}
           onPointerDown={startGesture} onPointerMove={dragGesture}
-          onLostPointerCapture={e=>{if(e.target.id==="b1") rhythm?.setHoldingB1(false);}}
-          onKeyUp={e=>{if(e.key===" " || e.key==="Enter") rhythm?.setHoldingB1(false);}}
-          onBlur={e=>{if(e.target.id==="b1") rhythm?.setHoldingB1(false);}}
-          onPointerUp={e => { if (gesture.current?.id===e.pointerId) gesture.current.released = true; }}
-          onPointerCancel={() => { gesture.current = null; rhythm?.setHoldingB1(false); }} />
-        {rhythm?.screen || <div className="learn-sim-screen" data-view={recordingLesson || seqMode ? "sequence" : browser ? "browser" : "trim"} aria-hidden="true" lang="en">
-          {recordingLesson ? <>
-            <strong>{position.active === recordingPad ? "SEQ 09" : `Seq ${section}`}</strong>
+          onLostPointerCapture={lostCapture} onKeyUp={keyup} onBlur={focusOut}
+          onPointerUp={pointerUp} onPointerCancel={pointerCancel} />
+        {rhythm?.screen || <div className="learn-sim-screen" data-view={recordingView || seqMode ? "sequence" : browser ? "browser" : "trim"} aria-hidden="true" lang="en">
+          {recordingView ? <>
+            <strong>{recordingSlot ? `SEQ ${String(position.active).padStart(2, "0")}` : `Seq ${section}`}</strong>
             <span>{armed ? (playing ? "REC" : "REC READY") : (playing ? "PLAY" : "STOP")}</span>
-            <small>{sequenceBpm} BPM · 1 Bar · Q 1/4</small>
+            <small>{sequenceBpm} BPM · {bars} Bar{bars === 1 ? "" : "s"} · Q 1/4</small>
             <small>{playing ? `1:${Math.floor(position.step / 2) + 1} · ` : ""}{recordedHits} Hits</small>
           </> : seqMode ? <>
             <strong>SEQ {String(position.active).padStart(2, "0")}</strong>
@@ -593,7 +714,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
             {items.map(({ id, name }, index) => <span key={id ?? name} data-selected={index === selection}>{name}</span>)}
           </> : <>
             <small className="learn-soft-keys"><span data-active="true">{mixView ? "Mix" : "Trim"}</span><span>Tune</span><span>Filter</span></small>
-            <strong>A{String(pad).padStart(2, "0")} {sample.name}</strong>
+            <strong>A{String(pad).padStart(2,"0")} {sample.name}</strong>
             <svg className="learn-waveform" viewBox="-10 0 170 62" preserveAspectRatio="none">
               <path d="M-5 1v60" stroke="#545454" strokeWidth="4" />
               <path d={`M-5 61v${-60 * (padDb - muteDb) / (maxPadDb - muteDb)}`} stroke="#fff" strokeWidth="4" />
