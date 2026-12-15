@@ -143,7 +143,7 @@ export default defineConfig({
     outDir: path("./dist"),
     emptyOutDir: true,
     rollupOptions: {
-      input: ["index.html", "midi-debug.html", "midi-flow.html", "learn.html", "video.html", "changelog.html"].map((page) => path(`./wwwroot/${page}`)),
+      input: ["index.html", "midi-debug.html", "midi-flow.html", "learn.html", "lcd.html", "video.html", "changelog.html"].map((page) => path(`./wwwroot/${page}`)),
     },
   },
 });
