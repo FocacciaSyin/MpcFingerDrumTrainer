@@ -2,10 +2,12 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { firstStepsLessons, integrationLessons, midiSetupLesson, practiceBlocks, seqBasicsLessons, songPracticeLessons, tutorialLessons, tutorialUrl } from "./course-plan.js";
+import { rhythmLessons } from "./course-plan.js";
+import { RhythmDemo } from "./rhythm-demo.jsx";
 import { blocksEn, lessonsEn } from "./course-en.js";
 import { getLanguage, initLanguage, onLanguageChange, refreshCopy, t } from "./i18n.js";
 import { playMeterDemo } from "./learn-meter.js";
-import { TutorialMachine } from "./learn-simulator.jsx";
+import { TutorialMachine, lessonHasPanel } from "./learn-simulator.jsx";
 import topPanel from "../docs/media/diagrams/mpc-sample-top.svg?raw";
 import rearPanel from "../docs/media/diagrams/mpc-sample-rear.svg?raw";
 import "./style.css";
@@ -22,6 +24,7 @@ const lessonGroups = [
   { label: "firstSteps", hint: "firstStepsHint", lessons: firstStepsLessons },
   { label: "beforeFirstLesson", hint: "midiSetupHint", lessons: [midiSetupLesson] },
   { label: "officialBeginner", hint: "officialBeginnerHint", lessons: tutorialLessons },
+  { label: "rhythmBasics", hint: "rhythmHint", lessons: rhythmLessons },
   { label: "seqBasics", hint: "seqBasicsHint", lessons: seqBasicsLessons },
   { label: "guidedPractice", hint: "guidedPracticeHint", lessons: integrationLessons.slice(0, 3) },
   { label: "songPractice", hint: "songPracticeHint", lessons: songPracticeLessons },
@@ -49,7 +52,7 @@ function readProgress() {
   return { step: 0, steps: {}, done: [], bank: "A" };
 }
 
-function Machine({ targets, bank, onBankChange, referenceOnly, screen, hint = referenceOnly ? "songPracticePanelHint" : "highlightHint" }) {
+function Machine({ lessonId, targets, bank, onBankChange, referenceOnly, screen, rhythm, hint = referenceOnly ? "songPracticePanelHint" : "highlightHint" }) {
   const panel = useRef(null);
   const meterSegments = useRef([]);
   const stopDemo = useRef(null);
@@ -125,10 +128,12 @@ function Machine({ targets, bank, onBankChange, referenceOnly, screen, hint = re
       </div>}
       {error && <p role="status">{t("meterError")}</p>}
       <figure ref={panel} className="mp">
-        <div className="learn-reference-panel">
+        {lessonHasPanel(lessonId) ? <TutorialMachine embedded lessonId={lessonId} targets={targets}
+          topMarkup={topMarkup} rhythm={rhythm} startInSequence={["seq-fill","i06","rhythm-bpm","rhythm-bars"].includes(lessonId)} />
+        : <div className="learn-reference-panel">
           <div dangerouslySetInnerHTML={topMarkup} />
           {screen && <div className="learn-reference-screen" aria-hidden="true">{screen}</div>}
-        </div>
+        </div>}
         {showRear && <div dangerouslySetInnerHTML={rearMarkup} />}
         <figcaption>{t(hint)}</figcaption>
       </figure>
@@ -152,7 +157,8 @@ function Teaches({ language }) {
   const midiSetup = lesson === midiSetupLesson;
   const tutorial = Boolean(lesson.officialTitle);
   const rulerLessons = midiSetup || tutorial ? beginnerChapters : lessons;
-  const basics = lessons === firstStepsLessons || lessons === seqBasicsLessons;
+  const rhythm = lessons === rhythmLessons;
+  const basics = rhythm || lessons === firstStepsLessons || lessons === seqBasicsLessons;
   const selfPractice = group?.label === "songPractice" || basics;
   const sequenceLesson = lesson.id === sequenceLessonId;
   const savedStep = sequenceLesson && Number.isInteger(state.step)
@@ -293,18 +299,22 @@ function Teaches({ language }) {
         </nav>
 
         <section className={tutorial ? "learn-stage learn-tutorial" : "learn-stage"}
+          data-rhythm={rhythm ? "" : undefined}
           data-midi-setup={midiSetup ? "" : undefined}
           data-basics={basics ? "" : undefined}
           data-sample-lesson={lesson.id === "tutorial-02" ? "true" : undefined}>
           {tutorial
-            ? <TutorialMachine key={interactiveSequence ? `${lesson.id}-${practiceRun}` : "samples"}
+            ? <TutorialMachine key={`${lesson.id}-${practiceRun}`} lessonId={lesson.id}
                 targets={current.targets} topMarkup={topMarkup} rearMarkup={rearMarkup}
                 sequenceLesson={sequenceLesson} recordingLesson={recordingLesson}
                 step={step} sequenceCheck={current.sequenceCheck}
                 startInSequence={recordingLesson || Boolean(current.resumePad)}
                 startPad={current.resumePad ?? 1} practice={editSequence && !realHardware}
                 onSequenceAction={(action) => { if (action === current.sequenceCheck) setVerifiedStep(step); }} />
-            : <Machine key={selfPractice || midiSetup ? "reference" : "demo"} referenceOnly={selfPractice || midiSetup}
+            : rhythm ? <RhythmDemo key={lesson.id} lesson={lesson.id} step={step} english={english}>
+                {demo => <Machine referenceOnly lessonId={lesson.id} targets={current.targets} bank={state.bank} rhythm={demo} />}
+              </RhythmDemo>
+            : <Machine key={lesson.id} lessonId={lesson.id} referenceOnly={selfPractice || midiSetup}
                 hint={midiSetup ? "highlightHint" : undefined}
                 screen={midiSetup && <>
                   <b>MIDI CONFIG</b>

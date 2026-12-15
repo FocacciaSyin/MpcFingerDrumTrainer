@@ -401,6 +401,49 @@ body:has(.practice-focus) { overflow: hidden; }
 .mp { display: grid; gap: 8px; margin: 0; }
 .mp svg { display: block; width: 100%; height: auto; }
 .learn-reference-panel { position: relative; container-type: inline-size; }
+.rhythm-console { padding: 5px; background: #18302b; color:white; border-radius:8px; text-align:center; }
+.rhythm-row, .rhythm-grid { display:flex; gap:3px; }
+.rhythm-row button { min-width:44px; min-height:44px; flex:auto; padding:2px; font-size:.9rem; }
+.rhythm-row [aria-pressed=true] { background:#bcf9d8; color:#123327; }
+.rhythm-info { font: bold .85rem/1.6 var(--mono); }
+.rhythm-grid { position:relative; background:#101f1e; }
+.rhythm-grid span { flex:1; font: bold .86rem/2 var(--mono); }
+.rhythm-grid [aria-current=true] { background:#bcf9d8; color:#123327; }
+.rhythm-grid::after { content:""; position:absolute; inset:0 auto 0 var(--position,0%); width:2px; background:#ffbc42; }
+.learn-sim-panel [data-sim-control^="pad-"] { touch-action:none; }
+.learn-sim-panel [data-sim-control="b1"] { touch-action:none; }
+.learn-reference-panel .learn-sim-screen { font-size:1.7cqw; gap:.2cqw; padding:.5cqw; }
+.rhythm-demo .mp figcaption { display:none; }
+.rhythm-demo button.rhythm-lcd {
+  position:absolute; inset:8.1% 33.75% auto 33.5%; height:16.6%; padding:1.1% 1.6% .4%;
+  display:grid; grid-template-rows:18% 22% 18% 27% 15%; background:#090912; color:white;
+  font: bold 2cqw/1 var(--mono); text-align:left; overflow:hidden; border:0; border-radius:0;
+  min-height:0; min-width:0; width:auto; transform-origin:top center;
+}
+.rhythm-demo button.rhythm-lcd[aria-pressed=true] {
+  inset:8.1% 1% auto; height:49.8%; padding:4% 4.8% 1.2%; z-index:2;
+  font-size:6cqw;
+}
+.rhythm-lcd > div { display:flex; justify-content:space-between; align-items:center; }
+.rhythm-lcd .lcd-progress { position:absolute; top:0; width:0; height:2%; background:#55ffdd; }
+.rhythm-lcd > div:nth-child(2) span:not(:first-child) {
+  font-size:.8em; line-height:1.4; white-space:nowrap; padding:0 .35em;
+  box-shadow:inset 0 0 0 .1em #9babc3;
+}
+.rhythm-lcd strong { color:#ffe075; align-self:center; font-size:1.125em; }
+.lcd-count { color:#ff387e; font-size:1.3em; }
+.lcd-position { background:#365b97; padding:0 5%; font-size:1.225em; }
+.rhythm-lcd small { font-size:.75em; }
+.rhythm-lcd .lcd-bpm {
+  position:absolute; inset:24% 3%; display:grid; justify-content:stretch; padding:4%; background:#212633; border:.2cqw solid #c0e6ff;
+  box-shadow:0 0 0 30cqw #0009; font-size:.8em;
+}
+.lcd-bpm span { text-align:right; border-top:.15cqw solid #aaa; padding-top:5%; font-size:2.5em; color:#43bafa; }
+.lcd-bpm b { color:white; }
+@media (max-width:760px) and (orientation:portrait) {
+  .learn-stage[data-rhythm] .rhythm-demo .mp { --learn-panel-reserve: 480px; --learn-panel-min: 160px; margin-block:3px; }
+  .learn-stage[data-rhythm] .learn-cue .eyebrow { display:none; }
+}
 .learn-reference-screen {
   position: absolute; inset: 8.5% 34% auto; height: 15.5%; padding: 2% 1%;
   background: #0b0f12; color: #e8f3ef; font: 1.7cqw/1.35 var(--mono); pointer-events: none;

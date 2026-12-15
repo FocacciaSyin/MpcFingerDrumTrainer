@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { rhythmLessons } from "../wwwroot/course-plan.js";
 import { blocksEn, lessonsEn } from "../wwwroot/course-en.js";
 import { firstStepsLessons, integrationLessons, machineControls, midiSetupLesson, practiceBlocks, seqBasicsLessons, songPracticeLessons, tutorialLessons, tutorialUrl } from "../wwwroot/course-plan.js";
 import { loadSoundBank } from "../wwwroot/audio/sound-bank.js";
@@ -115,7 +116,7 @@ for (const lesson of integrationLessons) {
   assert.match(lesson.video, /^https:\/\//);
 }
 
-const basics = [...firstStepsLessons, ...seqBasicsLessons];
+const basics = [...firstStepsLessons, ...rhythmLessons, ...seqBasicsLessons];
 for (const lesson of basics) {
   assert.ok(lesson.steps.length <= 10, `${lesson.id} 每課最多 10 步`);
 }

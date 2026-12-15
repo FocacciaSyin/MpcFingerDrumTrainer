@@ -203,6 +203,39 @@ export const firstStepsLessons = [
   },
 ];
 
+export const rhythmLessons = [
+  {
+    id: "rhythm-beat", title: "Beat｜一拍是什麼？",
+    goal: "拍子像走路的腳步，沒敲鼓時也一直往前。",
+    guideUrl: tutorialUrl,
+    steps: [
+      { press: "按網頁播放，數 1、2、3、4", expect: "每一下節拍聲就是一拍。聽到重音，從 1 再數一次。", targets: ["play"] },
+      { press: "播放後，跟敲網頁 PAD 1", expect: "只在 1、3 敲，2、4 手停嘴不停。連續數兩輪。", targets: ["pad-1"] },
+      { press: "在 MPC 按 SAMPLE，挑一顆 Pad", expect: "跟著網頁節拍敲兩輪。試著不看指針，聽重音回到 1。", targets: ["sample","pads"] },
+    ], check: "能在空拍繼續數，準時回到第 1 拍。",
+  },
+  {
+    id: "rhythm-bpm", title: "BPM｜跟不上怎麼辦？",
+    goal: "BPM 是每分鐘的拍數。數字越大，兩拍之間越短。",
+    guideUrl: "https://www.akaipro.com/guides/mpc-sample/recording_sequences.htm",
+    steps: [
+      { press: "按播放，聽 80 BPM", expect: "BPM 是每分鐘幾拍。這裡每輪四拍，聽聽多久回到 1。", targets: ["play"] },
+      { press: "播放中先選 60，再選 120", expect: "一樣是咚、啪、咚、啪。跟著拍手，太快就放慢，跟得上就沿用原速。", targets: ["pads"] },
+      { press: "MPC：在 SEQ 按住 B1 轉 ENCODER", expect: "選你跟得上的速度，80 只是起點。網頁試聽不會改動實機。", targets: ["seq","b1","encoder"] },
+    ], check: "能自己選一個連續跟上兩輪的速度。",
+  },
+  {
+    id: "rhythm-bars", title: "Bars｜還沒打完就重播？",
+    goal: "小節數決定一段有多長。這裡每四拍是一小節。",
+    guideUrl: "https://www.akaipro.com/guides/mpc-sample/recording_sequences.htm",
+    steps: [
+      { press: "按播放，比較 1 和 2 小節", expect: "4/4 拍每四拍一小節。速度不變，兩小節要數兩次四拍才回到開頭。", targets: ["play"] },
+      { press: "選 4 小節，聽最後一拍", expect: "關掉節拍器。第 4 小節最後少一聲「啪」，空一拍才重播。", targets: ["k1"] },
+      { press: "MPC：在 SEQ 選空段，轉 K1", expect: "練四拍選 1 Bar。想第 4 小節才換結尾就選 4 Bars。網頁不會改動實機。", targets: ["seq","k1"] },
+    ], check: "能分辨要放慢速度，還是加長段落。",
+  },
+];
+
 export const seqBasicsLessons = [
   {
     id: "seq-events",

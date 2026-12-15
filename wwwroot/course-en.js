@@ -156,6 +156,30 @@ export const lessonsEn = {
     ],
     check: "Play twice without speeding up. Try SEQ basics to capture your beat.",
   },
+  "rhythm-beat": {
+    title: "Beat | What is a beat?", goal: "Like footsteps, beats keep going through rests.",
+    steps: [
+      { press: "Press Play and count 1, 2, 3, 4", expect: "Each click is a beat. Start at 1 again on the accent." },
+      { press: "Play and tap PAD 1 on screen", expect: "Tap on 1 and 3. Keep counting on 2 and 4. Repeat twice." },
+      { press: "MPC: Press SAMPLE and pick a pad", expect: "Follow the web clicks twice. Find 1 by ear without watching the pointer." },
+    ], check: "Keep counting through rests and land on 1.",
+  },
+  "rhythm-bpm": {
+    title: "BPM | Too fast?", goal: "More beats per minute means less time between beats.",
+    steps: [
+      { press: "Press Play at 80 BPM", expect: "BPM means beats per minute. Count four beats until 1 returns." },
+      { press: "Try 60, then 120 while playing", expect: "Same kick and snare. Clap along. Slow down if needed or keep the original speed." },
+      { press: "MPC: In SEQ, hold B1 and turn ENCODER", expect: "80 is just a starting point. Pick a comfortable speed. Web playback won't change the MPC." },
+    ], check: "Choose a speed you can follow twice.",
+  },
+  "rhythm-bars": {
+    title: "Bars | Loop too short?", goal: "Bars set loop length. Here each bar has four beats.",
+    steps: [
+      { press: "Press Play. Compare 1 and 2 bars", expect: "In 4/4, four beats make a bar. Two bars mean counting to four twice at the same speed." },
+      { press: "Choose 4 bars. Listen to beat 16", expect: "Turn off the click. The last snare is missing. Count the rest before the loop repeats." },
+      { press: "MPC: In SEQ, pick an empty slot and turn K1", expect: "Use 1 bar for four beats or 4 for a different ending in bar four. Web settings stay here." },
+    ], check: "Decide whether to slow down or add bars.",
+  },
   "seq-events": {
     title: "Listen: One sound or a section?",
     goal: "A sequence is a drum chart that plays itself. Try the MPC demo to compare a sound with a section.",
