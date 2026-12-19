@@ -42,16 +42,21 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   const [player] = useState(createSequencePlayer);
   const patterns = useRef(sequencePatterns);
   const recordings = useRef(project?.recordings ?? new Map());
-  const segmentBars = useRef(new Map());
+  const segmentBars = useRef(project?.bars ?? new Map());
   const [recordedHits, setRecordedHits] = useState(0);
   const [armed, setArmed] = useState(false);
   const edited = useRef(new Set());
   const lastPlayed = useRef(null);
   const report = useRef(onSequenceAction);
   const previousStep = useRef(step);
+  const startInSequenceRef = useRef(startInSequence);
+  const startPadRef = useRef(startPad);
+  startInSequenceRef.current = startInSequence;
+  startPadRef.current = startPad;
   const [seqMode, setSeqMode] = useState(Boolean(startInSequence));
   const seqModeRef = useRef(seqMode);
   const [position, setPosition] = useState({ active: startPad ?? 1, queued: null, step: 0 });
+  // 初始選段沿用開啟時的 startPad；離頁重置時改讀 ref 的最新值。
   const [draft, setDraft] = useState(sequencePatterns);
   const [volume, setVolume] = useState(35);
   const [padVolumes, setPadVolumes] = useState({});
@@ -118,6 +123,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
       setSeqMode(true);
     }
     segmentBars.current.set(player.active, value);
+    if (project?.bars) project.bars.set(player.active, value);
     if (recordings.current.has(player.active)) {
       ensureRecording(player.active, value);
       if (project && !hitsFor(player.active) && project.lastPad === player.active) project.lastPad = null;
@@ -280,7 +286,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
       setExternalDrive(false);
       setPreview(true);
       player.stop();
-      player.select(startPad ?? 1, false);
+      player.select(startPadRef.current ?? 1, false);
       setDraft(sequencePatterns);
       setRecordedHits(0);
       setBars(1);
@@ -288,13 +294,13 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
       setBrowser(false);
       setFolder(null);
       setSelection(0);
-      setPosition({ active: startPad ?? 1, queued: null, step: 0 });
+      setPosition({ active: startPadRef.current ?? 1, queued: null, step: 0 });
     }
     function hide() {
       clearInput();
       stopPlayback();
       setArmed(false);
-      setSeqMode(Boolean(startInSequence));
+      setSeqMode(Boolean(startInSequenceRef.current));
       resetSequenceState();
     }
     window.addEventListener("blur", clearInput);
@@ -431,7 +437,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
         player.select(number, playing);
         if (seqBarsLesson) {
           const pattern = recordings.current.get(number);
-          setBars(pattern ? pattern.length / sequencePatterns[0].length : segmentBars.current.get(number) ?? 1);
+          setBars(segmentBars.current.get(number) ?? (pattern ? pattern.length / sequencePatterns[0].length : 1));
         }
         updateSequencePosition();
         if (sequenceRecording) syncRecordedHits();

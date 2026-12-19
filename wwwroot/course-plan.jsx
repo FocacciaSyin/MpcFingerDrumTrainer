@@ -70,6 +70,7 @@ function SequencePreview({ project, english, step }) {
   const pattern = project.recordings.get(project.lastPad);
   const source = pattern ? `PAD ${project.lastPad}` : english ? "Demo" : "示範";
   const main = pattern ?? demoTake;
+  const mainBars = project.bars?.get(project.lastPad) ?? main.length / mainPattern.length;
 
   function copy() {
     const segments = new Map();
@@ -126,7 +127,7 @@ function SequencePreview({ project, english, step }) {
       audio.current = player;
       setPlaying(true);
       await player.play(pad => ({ id: tutorialPads[(pad - 1) % tutorialPads.length], level: 1 }), () => {}, {
-        bpm: sequenceBpm, bars: main.length / mainPattern.length, click: armed,
+        bpm: sequenceBpm, bars: mainBars, click: armed,
         getFrame: nextFrame,
         onFrame: frame => {
           if (frame.step % 2 === 0) setBeat((frame.step / 2) % 4 + 1);
@@ -166,7 +167,7 @@ function SequencePreview({ project, english, step }) {
   </div>;
 }
 
-function Machine({ lessonId, project, targets, bank, onBankChange, referenceOnly, screen, rhythm, hint = referenceOnly ? "songPracticePanelHint" : "highlightHint" }) {
+function Machine({ lessonId, project, targets, bank, onBankChange, referenceOnly, screen, rhythm, hint = referenceOnly && !rhythm ? "songPracticePanelHint" : "highlightHint" }) {
   const panel = useRef(null);
   const meterSegments = useRef([]);
   const stopDemo = useRef(null);
@@ -257,7 +258,7 @@ function Machine({ lessonId, project, targets, bank, onBankChange, referenceOnly
 }
 
 function Teaches({ language }) {
-  const [project] = useState(() => ({ recordings: new Map(), lastPad: null }));
+  const [project] = useState(() => ({ recordings: new Map(), lastPad: null, bars: new Map() }));
   const [state, setState] = useState(readProgress);
   const [verifiedStep, setVerifiedStep] = useState(null);
   const [practiceRun, setPracticeRun] = useState(0);

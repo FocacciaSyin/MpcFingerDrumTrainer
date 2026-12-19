@@ -588,7 +588,7 @@ body:has(.practice-focus) { overflow: hidden; }
 .learn-step-links { display: flex; flex-wrap: wrap; gap: 0 8px; }
 .learn-panel-actions { align-items: center; margin: 0; }
 .learn-fill { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-.learn-fill button { min-height: 36px; min-width: 36px; padding: 4px 7px; border-radius: 5px; border: 1px solid #81958c; background: #fff; color: #18312d; }
+.learn-fill button { min-height: 44px; min-width: 44px; padding: 4px 7px; border-radius: 5px; border: 1px solid #81958c; background: #fff; color: #18312d; }
 .learn-fill button[aria-pressed=true] { background: #ffd36d; }
 .learn-fill button:disabled { opacity: .6; }
 .learn-progress { margin-top: var(--space-3); color: #a0d5ca; font-size: var(--text-meta); line-height: var(--line-meta); }

@@ -471,6 +471,37 @@ test("SEQ 02 空段、K1、待錄、分輪疊錄、停止與回聽", async ({ pa
   await panel.locator("#seq").click();
   await panel.locator("#pad-9").click();
   await expect(screen).toContainText("2 Hits");
+
+  // 縮短小節數後重選段落仍維持所選長度，已錄音符不遺失。
+  await knob.focus();
+  await knob.press("ArrowUp");
+  await expect(screen).toContainText("2 Bars");
+  await knob.press("ArrowDown");
+  await panel.locator("#pad-2").click();
+  await panel.locator("#pad-9").click();
+  await expect(knob).toHaveAttribute("aria-valuenow", "1");
+  await expect(screen).toContainText("1 Bar");
+  await expect(screen).toContainText("2 Hits");
+  await knob.press("ArrowUp");
+  await expect(screen).toContainText("2 Bars");
+  await expect(screen).toContainText("2 Hits");
+});
+
+test("tutorial-03 離頁返回保留該步的段落與 Pad", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("mpc-learn-v1", JSON.stringify({ lesson: "tutorial-03", step: "switchMain" }));
+  });
+  await page.goto("/learn.html");
+  const panel = page.locator(".learn-sim-panel");
+  await expect(panel.locator("#seq")).toHaveAttribute("aria-pressed", "true");
+  await expect(panel.locator("#pad-2")).toHaveAttribute("data-sequence-light", "queued");
+  await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  });
+  await expect(panel.locator("#seq")).toHaveAttribute("aria-pressed", "true");
+  await expect(panel.locator("#pad-2")).toHaveAttribute("data-sequence-light", "queued");
+  await expect(page.locator(".learn-sim-screen")).toContainText("SEQ 02");
 });
 
 test("SEQ 03 沒有作品時可直接試聽示範", async ({ page }, info) => {

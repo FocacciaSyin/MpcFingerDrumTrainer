@@ -146,7 +146,7 @@ async function selectLesson(page, name) {
   await page.locator("#learn-chapters").getByRole("button", {name}).click();
 }
 
-test("原 17 課與節奏課進度並存", async ({page}) => {
+test("原 17 課與節奏課進度並存於 20 課", async ({page}) => {
   await page.setViewportSize({width:412,height:680});
   await page.goto("/learn.html");
   await expect(page.locator("#learn-chapters nav button")).toHaveCount(20);

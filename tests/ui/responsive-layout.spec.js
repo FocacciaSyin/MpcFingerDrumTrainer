@@ -136,7 +136,7 @@ const pages = [
 // 面板外的獨立操作鍵；鼓譜、Pad 與機身面板另有其固定比例。
 const touchTargets = [
   ".learn-link", ".changelog-link", "[data-language-switch] button", ".repo-link",
-  ".studio-open", ".learn-actions button", ".learn-nav button", ".learn-details summary",
+  ".studio-open", ".learn-actions button", ".learn-fill button", ".learn-nav button", ".learn-details summary",
   ".mapping summary", ".week summary", ".week button",
   ".changelog-entry > summary", ".changelog-group h3 a",
 ];
