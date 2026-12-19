@@ -66,6 +66,10 @@ test("官方 01 停播能直接試音，SEQ 基礎同鍵可切換功能", async 
   await page.locator("#pad-1").click();
   await expect(page.locator("#pad-1")).toHaveAttribute("data-sequence-light","queued");
   await expect(page.locator(".learn-sim-screen")).toContainText("SEQ 01");
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+  await expect(page.locator("#sample")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("[data-sequence-light]")).toHaveCount(0);
+  await page.locator("#seq").click();
   await page.locator("#sample").click();
   await page.locator("#pad-1").click();
   await expect.poll(()=>page.evaluate(()=>window.hits)).toBe(3);
@@ -145,14 +149,14 @@ test("共用權限表：允許鍵、禁用鍵與換步紅框", async ({ page }) 
   const hits = () => page.evaluate(() => window.hits);
   const allPads = Array.from({ length: 16 }, (_, index) => `pad-${index + 1}`);
 
-  expect(await simIds()).toEqual(["encoder", "main-volume", "pad-1", "pad-2", "play", "stop"]);
+  expect(await simIds()).toEqual(["encoder", "fader", "main-volume", "pad-1", "pad-2", "play", "stop"]);
   await expect(panel.locator("#seq")).not.toHaveAttribute("role", /.+/);
   await expect(panel.locator("#seq")).not.toHaveAttribute("tabindex", /.+/);
   await panel.locator("#seq").dispatchEvent("click");
   await expect.poll(hits).toBe(0);
 
   await open(page, /設定聲音/);
-  const soundIds = ["main-volume", ...allPads, "sample"].sort();
+  const soundIds = ["main-volume", "fader", ...allPads, "sample"].sort();
   expect(await simIds()).toEqual(soundIds);
   await expect(panel.locator("#sample")).toHaveClass(/is-lit/);
   await expect(panel.locator("#seq")).not.toHaveAttribute("role", /.+/);
@@ -186,12 +190,13 @@ test("共用權限表：允許鍵、禁用鍵與換步紅框", async ({ page }) 
   await expect(panel.locator("#seq")).toHaveAttribute("aria-pressed", "false");
 });
 
-test("未知課程只呈現對照圖，沒有互動面板或鍵盤焦點", async ({ page }) => {
+test("未知課程只呈現對照圖，沒有互動面板或鍵盤焦點", async ({ page }, info) => {
   await page.route(/\/course-plan\.js(?:\?.*)?$/, async (route) => {
     const response = await route.fetch();
     const source = await response.text();
     const extra = {
       id: "unknown-lesson",
+      officialTitle: "Unknown",
       title: "未知課程",
       goal: "只供對照。",
       guideUrl: "https://www.akaipro.com/guides/mpc-sample/tutorial.htm",
@@ -206,6 +211,7 @@ test("未知課程只呈現對照圖，沒有互動面板或鍵盤焦點", async
   await expect(page.locator(".learn-reference-panel")).toBeVisible();
   await expect(page.locator(".learn-sim-panel")).toHaveCount(0);
   await expect(page.locator(".learn-panel-actions")).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath("unknown.png") });
   await expect(page.locator(".learn-stage .mp [role='button'], .learn-stage .mp [role='slider'], .learn-stage .mp [tabindex], .learn-stage .mp [data-sim-control]")).toHaveCount(0);
 });
 
@@ -220,6 +226,21 @@ test("統一輸入、取消、失焦與離頁清除按住狀態", async ({ page 
   await panel.locator("#pad-3").press("Enter");
   await panel.locator("#pad-4").press(" ");
   await expect.poll(hits).toBe(4);
+  const volume = panel.locator("#main-volume");
+  const { x, y, width, height } = await volume.locator("use, circle").first().boundingBox();
+  const finger = { button: 0, pointerId: 12, pointerType: "touch" };
+  await volume.dispatchEvent("pointerdown", { ...finger, clientX: x + width / 2, clientY: y });
+  await panel.locator("#pad-1").click();
+  await volume.dispatchEvent("pointermove", { ...finger, clientX: x + width, clientY: y + height / 2 });
+  await expect(volume).not.toHaveAttribute("aria-valuenow", "35");
+  await volume.dispatchEvent("pointerup", finger);
+
+  const fader = panel.locator("#fader");
+  await fader.focus();
+  await fader.press("ArrowDown");
+  await expect(fader).toHaveAttribute("aria-valuenow", "-3");
+  await fader.press("Home");
+  await expect(fader).toHaveAttribute("aria-valuenow", "-75");
 
   await open(page, /02 BPM/);
   const b1 = page.locator("#b1");
@@ -388,21 +409,30 @@ test("SEQ 02 空段、K1、待錄、分輪疊錄、停止與回聽", async ({ pa
   await expect(knob).toHaveAttribute("aria-valuenow", "2");
   await expect(screen).toContainText("2 Bars");
   await expect.poll(hits).toBe(1);
+  await panel.locator("#pad-2").click();
+  await expect(screen).toContainText("1 Bar");
+  await panel.locator("#play").click();
+  await expect.poll(hits).toBeGreaterThan(1);
+  await panel.locator("#stop").click();
+  await panel.locator("#pad-9").click();
+  await expect(screen).toContainText("2 Bars");
+  const beforeSample = await hits();
   await knob.press("Home");
   await expect(knob).toHaveAttribute("aria-valuenow", "1");
   await expect(screen).toContainText("1 Bar");
 
   await panel.locator("#sample").click();
   await panel.locator("#pad-3").click();
-  await expect.poll(hits).toBe(2);
+  await expect.poll(hits).toBe(beforeSample + 1);
   await panel.locator("#seq").click();
   await expect(screen).toContainText("SEQ 09");
 
   await panel.locator("#seq-record").click();
   await expect(panel.locator("#seq-record")).toHaveAttribute("aria-pressed", "true");
   await expect(screen).toContainText("REC READY");
+  await expect(panel.locator("[data-sample-seq]")).toHaveCount(2);
   await panel.locator("#play").click();
-  await expect.poll(hits).toBeGreaterThan(2);
+  await expect.poll(hits).toBeGreaterThan(beforeSample + 1);
   await expect(screen).toContainText("REC");
   await page.waitForTimeout(150);
   await panel.locator("#pad-1").click();
@@ -415,6 +445,7 @@ test("SEQ 02 空段、K1、待錄、分輪疊錄、停止與回聽", async ({ pa
   await panel.locator("#stop").click();
   await expect(screen).toContainText("STOP");
   await expect(panel.locator("#seq-record")).toHaveAttribute("aria-pressed", "false");
+  await expect(panel.locator("[data-sample-seq]")).toHaveCount(0);
   await expect(screen).toContainText("2 Hits");
   const beforeSelect = await hits();
   await panel.locator("#pad-9").click();
@@ -429,4 +460,50 @@ test("SEQ 02 空段、K1、待錄、分輪疊錄、停止與回聽", async ({ pa
   await expect(screen).toContainText("2 Hits");
   await panel.locator("#stop").click();
   await expect(screen).toContainText("STOP");
+  await open(page, /換個結尾/);
+  const preview = page.getByRole("button", { name: /試聽 A 段 · PAD 9/ });
+  const beforePreview = await hits();
+  await preview.click();
+  await expect.poll(hits).toBeGreaterThan(beforePreview);
+  await page.screenshot({ path: info.outputPath("sequence-handoff.png") });
+  await open(page, /先錄兩下大鼓/);
+  await expect(panel.locator("#play")).toHaveAttribute("aria-pressed", "false");
+  await panel.locator("#seq").click();
+  await panel.locator("#pad-9").click();
+  await expect(screen).toContainText("2 Hits");
+});
+
+test("SEQ 03 沒有作品時可直接試聽示範", async ({ page }, info) => {
+  await open(page, /換個結尾/);
+  await page.getByRole("button", { name: /試聽 A 段 · 示範/ }).click();
+  await expect.poll(() => page.evaluate(() => window.hits)).toBeGreaterThan(0);
+  await page.getByRole("button", { name: /停止 A 段/ }).click();
+  await page.screenshot({ path: info.outputPath("sequence-demo.png") });
+  const controls = page.locator(".learn-fill");
+  const button = name => controls.getByRole("button", { name, exact: true });
+  const next = page.locator(".learn-step-nav .primary");
+  await next.click();
+  await button("複製 A → B").click();
+  await next.click();
+  await button("B").click();
+  await button("待錄 B").click();
+  await button("試聽 B 段").click();
+  await expect(controls.locator(".fill-beat")).toHaveText("第 4 拍");
+  await button("大鼓").click();
+  await expect(button("大鼓 ✓")).toBeVisible();
+  await button("停止 B 段").click();
+  await next.click();
+  await button("A").click();
+  await button("試聽 A 段 · 示範").click();
+  // 等音訊真的開始，否則立刻按 B 只會切段，不會排隊。
+  await expect(button("停止 A 段 · 示範")).toBeVisible();
+  await button("B").click();
+  await expect(button("B 排隊")).toBeVisible();
+  await page.screenshot({ path: info.outputPath("fill-queued.png") });
+  await expect(button("停止 B 段")).toBeVisible();
+  await next.click();
+  await button("A").click();
+  await expect(button("A 排隊")).toBeVisible();
+  await expect(button("停止 A 段 · 示範")).toBeVisible();
+  await button("停止 A 段 · 示範").click();
 });

@@ -14,7 +14,7 @@
 
 ## 3. 整合驗收
 
-- [ ] 3.1 依 `references/development.md` 執行 `npm test`、`npm run build`、新課 UI 案例及既有 sequence、samples 測試。驗證雙語 412 × 680 同屏、實際聲音比較，保留截圖及實機未驗項目。
+- [x] 3.1 依 `references/development.md` 執行 `npm test`、`npm run build`、新課 UI 案例及既有 sequence、samples 測試。驗證雙語 412 × 680 同屏、實際聲音比較，保留截圖及實機未驗項目。單元 4/4、建置、全站 UI 測試（含 rhythm-basics 雙語截圖與 responsive-layout 量測）通過；音訊以排程時間驗證，實機聽感待實機確認。
 - [x] 3.2 依專案流程完成獨立唯讀審查，記錄結論、必要修正與複驗證據。
 
 複查無阻擋：修正離頁停播、Bars 第二步亮框與 LCD 頂列。`npm test`、`npm run build`、節奏課 5 項瀏覽器測試及 K1 修正後的雙語直式複驗通過。已驗證音訊排程、進度凍結、重播歸零與模擬離頁；實機聽感及真實 BFCache 往返未驗。

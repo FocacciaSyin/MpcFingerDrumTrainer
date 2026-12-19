@@ -176,7 +176,7 @@ export const lessonsEn = {
     title: "Bars | Loop too short?", goal: "Bars set loop length. Here each bar has four beats.",
     steps: [
       { press: "Press Play. Compare 1 and 2 bars", expect: "In 4/4, four beats make a bar. Two bars mean counting to four twice at the same speed." },
-      { press: "Choose 4 bars. Listen to beat 16", expect: "Turn off the click. The last snare is missing. Count the rest before the loop repeats." },
+      { press: "Choose 4 bars. Listen to beat 16", expect: "Turn off the click. The last snare is missing. Count the rest before the loop repeats.", detail: "To add a variation only in bar 4, choose 4 Bars: keep bars 1–3 steady and play it when 1 returns the fourth time." },
       { press: "MPC: In SEQ, pick an empty slot and turn K1", expect: "Use 1 bar for four beats or 4 for a different ending in bar four. Web settings stay here." },
     ], check: "Decide whether to slow down or add bars.",
   },
@@ -207,7 +207,7 @@ export const lessonsEn = {
     title: "Change the ending for a fill",
     goal: "Copy the previous lesson’s main beat A to make a fill B. Change one beat to signal a transition.",
     steps: [
-      { press: "Stop, press SEQ and select A", expect: "Find an empty pad for B. Don't tap it yet. Keep A selected." },
+      { press: "Stop, press SEQ and select A", expect: "Listen to your recording or the demo. Find an empty pad for B. Don't tap it yet." },
       { expect: "The empty destination is B. A and B now sound the same, like two copies of one drum chart." },
       { press: "Select B, then SEQ RECORD → PLAY", expect: "Add a kick only on beat 4, then STOP. That extra boom signals a return to the main beat. That's a fill." },
       { press: "In SEQ, play A and tap B on beat 2", expect: "B flashes while queued. Hear beats 3 and 4 of A before B starts on the next 1.", detail: "For a four-bar A, even if you queue B in bar one, it waits until the end of bar four." },

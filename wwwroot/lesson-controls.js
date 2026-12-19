@@ -4,18 +4,18 @@ export const padIds = Array.from({ length: 16 }, (_, index) => `pad-${index + 1}
 const pads = padIds;
 const transport = ["play", "stop"];
 const sample = ["sample"];
-const copy = ["shift", "erase", ...pads];
+const copy = pads.map(id => `shift+erase+${id}`);
 const unique = (...lists) => [...new Set(lists.flat())];
 
 export const lessonControls = {
   // 第一次
-  "mpc-controls": ["main-volume", "encoder", ...transport, "pad-1", "pad-2"],
-  "mpc-sound": unique(sample, "main-volume", pads),
+  "mpc-controls": ["main-volume", "fader", "encoder", ...transport, "pad-1", "pad-2"],
+  "mpc-sound": unique(sample, "main-volume", "fader", pads),
   "mpc-beat": unique(sample, pads),
   // USB MIDI 設定
-  "midi-setup": ["shift", "pad-8", "encoder"],
+  "midi-setup": ["shift+pad-8", "encoder"],
   // 跟著官方入門
-  "tutorial-01": unique(sample, "main-volume", transport, pads),
+  "tutorial-01": unique(sample, "main-volume", "fader", transport, pads),
   "tutorial-02": ["pad-2", "sample-select", "encoder", "minus", "plus", "b1", "b2", "b3", ...transport],
   "tutorial-03": ["seq", "pad-1", "pad-2", "pad-3", "pad-4", ...transport],
   "tutorial-04": ["seq", "pad-9", "seq-record", ...transport, "pad-1", "pad-2"],
@@ -29,12 +29,12 @@ export const lessonControls = {
   "seq-fill": unique(["seq"], copy, ["seq-record"], transport, pads),
   // 實機演練
   i01: unique(transport, sample, ["pad-bank"], pads),
-  i02: unique(["shift", "pad-16", "encoder"], pads),
-  i03: unique(["seq", "k1", "b1", "encoder", "shift", "pad-4"], copy, ["seq-record"], transport, pads),
+  i02: unique(["shift+pad-16", "encoder"], pads),
+  i03: unique(["seq", "k1", "b1+encoder", "shift+pad-4"], copy, ["seq-record"], transport, pads),
   // 切片與成歌
-  i05: unique(["sample", "sample-select", "encoder", "b2", "chop", "k3", "shift", "b1", "seq", "k1", "seq-record"], transport, pads),
+  i05: unique(["sample", "sample-select", "encoder", "b2", "chop", "k3", "shift+b1", "seq", "k1", "seq-record"], transport, pads),
   overdub: unique(copy, ["seq-record"], transport, pads),
-  i06: unique(copy, ["shift", "seq", "encoder", "minus", "plus", "pad-12"], pads, ["b1", "b2", "b3"], transport),
+  i06: unique(copy, ["shift+seq", "encoder", "minus", "plus", "shift+pad-12"], pads, ["b1", "b2", "b3"], transport),
 };
 
 // 已完成畫面依據並接上互動的課程；其餘課程只呈現對照圖。

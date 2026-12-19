@@ -161,7 +161,7 @@ const scale = {
   ],
   learn: [
     [".learn .intro-top h1", 18, 1.4], [".learn-block h3", 18, 1.4], [".learn-block ol", 16, 1.6],
-    [".learn-step-nav button", 15, 1.4], [".learn-midi-hint", 14, 1.5], [".learn-progress", 13, 1.5],
+    [".learn-step-nav button", 15, 1.4], [".learn-progress", 13, 1.5],
   ],
   "learn-tutorial": [
     [".learn-cue h2", 18, 1.4], [".learn-cue .learn-expect", 14, 1.5],

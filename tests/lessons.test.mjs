@@ -4,7 +4,7 @@ import { blocksEn, lessonsEn } from "../wwwroot/course-en.js";
 import { firstStepsLessons, integrationLessons, machineControls, midiSetupLesson, practiceBlocks, seqBasicsLessons, songPracticeLessons, tutorialLessons, tutorialUrl } from "../wwwroot/course-plan.js";
 import { loadSoundBank } from "../wwwroot/audio/sound-bank.js";
 import { metronomeKit, practiceKits, soundLibrary, tutorialFolders, tutorialPads } from "../wwwroot/audio/sound-library.js";
-import { barLengths, createSequencePlayer, quantizedQuarterStep, sequencePatterns, stepBars } from "../wwwroot/learn-sequences.js";
+import { barLengths, beginSequenceCopy, createSequencePlayer, demoTake, quantizedQuarterStep, recordHit, resizePattern, sequenceFrame, sequencePatterns, stepBars } from "../wwwroot/learn-sequences.js";
 import { canUseControl, controlsForLesson, interactiveLessons, lessonControls, lessonHasPanel } from "../wwwroot/lesson-controls.js";
 import { messages } from "../wwwroot/messages.js";
 import { challengeSteps, createChallenge, getBar, judgeHit, lessons, sounds, weeks } from "../wwwroot/lessons.js";
@@ -148,6 +148,48 @@ for (const { lessonId } of practiceBlocks.filter((block) => block.lessonId)) {
 }
 
 const player = createSequencePlayer();
+// 單一目的段：四小節播完才換段，B 的疊錄不回寫 A。
+{
+  const source = Array.from({ length: 4 }, () => demoTake).flat();
+  const segments = new Map([[1, source]]);
+  const copyToB = beginSequenceCopy(1, source);
+  copyToB.toggle(2);
+  copyToB.release("shift", segments);
+  assert.equal(segments.has(2), false);
+  copyToB.release("erase", segments);
+  const fill = segments.get(2);
+  const beat = quantizedQuarterStep(15 * 60 / 80, 80, 4);
+  assert.equal(recordHit(fill, beat, 1), true);
+  assert.equal(recordHit(fill, beat, 1), false);
+  const transport = createSequencePlayer();
+  for (const [from, to] of [[1, 2], [2, 1]]) {
+    for (let step = 0; step < 32; step++) {
+      if (step === 2) transport.select(to, true);
+      const active = transport.frame(step);
+      assert.equal(active, from);
+      const frame = sequenceFrame(segments.get(active), active, step);
+      if (step === 30) assert.deepEqual(frame.pads, from === 1 ? [2] : [2, 1]);
+    }
+  }
+  assert.equal(transport.frame(0), 1);
+  assert.deepEqual(source[30], [2]);
+}
+for (const [first, last] of [["shift", "erase"], ["erase", "shift"]]) {
+  const source = Array.from({ length: 32 }, () => []);
+  source[30].push(2);
+  const segments = new Map([[1, source]]);
+  const copying = beginSequenceCopy(1, source);
+  assert.equal(copying.toggle(1), false);
+  for (const pad of [5, 6, 7]) assert.equal(copying.toggle(pad), true);
+  assert.equal(copying.toggle(6), false);
+  copying.release(first, segments);
+  assert.equal(segments.size, 1);
+  copying.release(last, segments);
+  assert.deepEqual([...segments.keys()], [1, 5, 7]);
+  segments.get(5)[30].push(1);
+  assert.deepEqual(source[30], [2]);
+  assert.deepEqual(segments.get(7)[30], [2]);
+}
 player.select(2, true);
 assert.equal(player.queued, 2);
 for (let step = 1; step < 8; step++) assert.equal(player.frame(step), 1);
@@ -220,13 +262,13 @@ for (const block of practiceBlocks) {
 // 共用按鍵權限表：20 課皆有定義、未知課程只供對照，面板與測試查同一份表。
 const allPads = Array.from({ length: 16 }, (_, index) => `pad-${index + 1}`);
 const transport = ["play", "stop"];
-const copy = ["shift", "erase", ...allPads];
+const copy = [...allPads, ...allPads.map(id => `shift+erase+${id}`)];
 const expectedControls = {
-  "mpc-controls": ["main-volume", "encoder", ...transport, "pad-1", "pad-2"],
-  "mpc-sound": ["sample", "main-volume", ...allPads],
+  "mpc-controls": ["main-volume", "fader", "encoder", ...transport, "pad-1", "pad-2"],
+  "mpc-sound": ["sample", "main-volume", "fader", ...allPads],
   "mpc-beat": ["sample", ...allPads],
-  "midi-setup": ["shift", "pad-8", "encoder"],
-  "tutorial-01": ["sample", "main-volume", ...transport, ...allPads],
+  "midi-setup": ["shift+pad-8", "encoder"],
+  "tutorial-01": ["sample", "main-volume", "fader", ...transport, ...allPads],
   "tutorial-02": ["pad-2", "sample-select", "encoder", "minus", "plus", "b1", "b2", "b3", ...transport],
   "tutorial-03": ["seq", "pad-1", "pad-2", "pad-3", "pad-4", ...transport],
   "tutorial-04": ["seq", "pad-9", "seq-record", ...transport, "pad-1", "pad-2"],
@@ -237,23 +279,27 @@ const expectedControls = {
   "seq-loop": ["sample", "seq", "k1", "seq-record", ...transport, ...allPads],
   "seq-fill": [...copy, "seq", "seq-record", ...transport],
   i01: [...transport, "sample", "pad-bank", ...allPads],
-  i02: ["shift", "pad-16", "encoder", ...allPads],
-  i03: ["seq", "k1", "b1", "encoder", "shift", "pad-4", ...copy, "seq-record", ...transport],
-  i05: ["sample", "sample-select", "encoder", "b2", "chop", "k3", "shift", "b1", "seq", "k1", "seq-record", ...transport, ...allPads],
+  i02: ["shift+pad-16", "encoder", ...allPads],
+  i03: ["seq", "k1", "b1+encoder", "shift+pad-4", ...copy, "seq-record", ...transport],
+  i05: ["sample", "sample-select", "encoder", "b2", "chop", "k3", "shift+b1", "seq", "k1", "seq-record", ...transport, ...allPads],
   overdub: [...copy, "seq-record", ...transport],
-  i06: [...copy, "seq", "encoder", "minus", "plus", "pad-12", "b1", "b2", "b3", ...transport],
+  i06: [...copy, "shift+seq", "encoder", "minus", "plus", "shift+pad-12", "b1", "b2", "b3", ...transport],
 };
 assert.deepEqual(Object.keys(lessonControls).sort(), Object.keys(expectedControls).sort());
 for (const [id, expected] of Object.entries(expectedControls)) {
   const actual = controlsForLesson(id);
   assert.equal(new Set(actual).size, actual.length, `${id} 控制項重複`);
   assert.deepEqual(new Set(actual), new Set(expected), id);
-  assert.ok(actual.every((control) => machineControls.includes(control)), `${id} 未知控制項`);
+  assert.ok(actual.flatMap(action => action.split("+")).every(control => machineControls.includes(control)), `${id} 未知控制項`);
 }
 for (const id of interactiveLessons) assert.ok(Object.hasOwn(expectedControls, id), id);
 assert.equal(controlsForLesson("unknown-lesson"), null);
 assert.equal(lessonHasPanel("unknown-lesson"), false);
 assert.equal(canUseControl("unknown-lesson", "pad-1"), false);
+for (const [lesson, key] of [["midi-setup", "pad-8"], ["i05", "b1"], ["i06", "seq"]]) {
+  assert.equal(canUseControl(lesson, key), false);
+  assert.equal(canUseControl(lesson, `shift+${key}`), true);
+}
 assert.equal(canUseControl("rhythm-beat", "pad-2"), false);
 assert.equal(canUseControl("rhythm-beat", "seq"), false);
 assert.equal(canUseControl("rhythm-bpm", "k1"), false);
@@ -262,6 +308,19 @@ assert.equal(canUseControl("tutorial-04", "pad-9"), true);
 assert.equal(canUseControl("seq-loop", "seq-record"), true);
 assert.equal(canUseControl("seq-loop", "k2"), false);
 assert.deepEqual(barLengths, [1, 2, 4, 8, 16, 32, 64, 128]);
+// 縮短小節數保留已錄音符，加長才補空白格。
+{
+  const twoBars = Array.from({ length: 16 }, (_, index) => index === 10 ? [2] : []);
+  assert.equal(resizePattern(twoBars, 8), twoBars);
+  assert.deepEqual(twoBars[10], [2]);
+  const grown = resizePattern(twoBars, 32);
+  assert.equal(grown.length, 32);
+  assert.deepEqual(grown[10], [2]);
+  assert.notEqual(grown[10], twoBars[10]);
+  const fresh = resizePattern(undefined, 8);
+  assert.equal(fresh.length, 8);
+  assert.ok(fresh.every(hits => Array.isArray(hits) && hits.length === 0));
+}
 assert.equal(stepBars(1, 1), 2);
 assert.equal(stepBars(64, 1), 128);
 assert.equal(stepBars(128, 2), 128);

@@ -39,4 +39,7 @@ test("第 02 章：找小鼓、載入 PAD 2，再敲一下確認音色", async (
   await expect(screen).toHaveAttribute("data-view", "trim");
   await expect(screen).toContainText("A02 Bright Snare");
   await page.screenshot({ path: testInfo.outputPath("samples-pad-2.png") });
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true })));
+  await expect(screen).toContainText("A02 Demo Snare");
+  await expect(page.locator("#learn-machine #b1")).not.toHaveAttribute("role", "button");
 });

@@ -230,7 +230,7 @@ export const rhythmLessons = [
     guideUrl: "https://www.akaipro.com/guides/mpc-sample/recording_sequences.htm",
     steps: [
       { press: "按播放，比較 1 和 2 小節", expect: "4/4 拍每四拍一小節。速度不變，兩小節要數兩次四拍才回到開頭。", targets: ["play"] },
-      { press: "選 4 小節，聽最後一拍", expect: "關掉節拍器。第 4 小節最後少一聲「啪」，空一拍才重播。", targets: ["k1"] },
+      { press: "選 4 小節，聽最後一拍", expect: "關掉節拍器。第 4 小節最後少一聲「啪」，空一拍才重播。", detail: "只想在第 4 小節加變化時，選 4 Bars：前三小節照常敲，等第 4 次回到 1 再敲。", targets: ["k1"] },
       { press: "MPC：在 SEQ 選空段，轉 K1", expect: "練四拍選 1 Bar。想第 4 小節才換結尾就選 4 Bars。網頁不會改動實機。", targets: ["seq","k1"] },
     ], check: "能分辨要放慢速度，還是加長段落。",
   },
@@ -270,7 +270,7 @@ export const seqBasicsLessons = [
     goal: "把上一課的主段 A 複製成過門 B。只改一拍，就能提醒聽眾下一段要來了。",
     guideUrl: "https://www.akaipro.com/guides/mpc-sample/features.htm",
     steps: [
-      { press: "停播，按 SEQ 選上一課錄的 A", expect: "A 是平常反覆播的主段。找另一顆空白 Pad 當 B，先別敲。等一下只改 B 的最後一拍。", targets: ["stop","seq","pads"] },
+      { press: "停播，按 SEQ 選主段 A", expect: "先聽上一課的錄音，沒錄過就聽示範。找另一顆空白 Pad 當 B，先別敲。", targets: ["stop","seq","pads"] },
       { ...copySequence, expect: "這顆空白 Pad 就是 B。現在 A、B 聽起來一樣，像同一張鼓譜印了兩份。" },
       { press: "選 B，按 SEQ RECORD，再按 PLAY", expect: "只在第 4 拍加一下大鼓，再按 STOP。結尾多這一聲「咚」，提醒你要回到主段了，這就是過門。", targets: ["seq-record","play","pads","stop"] },
       { press: "按 SEQ，選 A 播放，數到 2 敲 B", expect: "B 閃爍表示排隊。先聽完 A 的第 3、4 拍，下一個 1 才進 B。", detail: "如果 A 有四小節，在第一小節就選 B，仍要等 A 的第四小節播完。排隊看的是整段的結尾。", targets: ["seq","play","pads"] },
@@ -383,7 +383,7 @@ export const songPracticeLessons = [
 export const machineControls = [
   "power", "main-volume", "play", "stop", "shift", "erase", "encoder",
   "b1", "b2", "b3", "k1", "k2", "k3",  "sample", "seq", "seq-record", "sample-select", "sample-record",
-  "chop", "pad-bank", "pads", "minus", "plus",
+  "chop", "pad-bank", "pads", "minus", "plus", "fader",
   ...Array.from({ length: 16 }, (_, index) => `pad-${index + 1}`),
 ];
 

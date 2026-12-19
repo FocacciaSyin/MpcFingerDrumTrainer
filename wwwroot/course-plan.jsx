@@ -7,7 +7,11 @@ import { RhythmDemo } from "./rhythm-demo.jsx";
 import { blocksEn, lessonsEn } from "./course-en.js";
 import { getLanguage, initLanguage, onLanguageChange, refreshCopy, t } from "./i18n.js";
 import { playMeterDemo } from "./learn-meter.js";
-import { TutorialMachine, lessonHasPanel } from "./learn-simulator.jsx";
+import { createSimulatorAudio } from "./learn-simulator-audio.js";
+import { beginSequenceCopy, createSequencePlayer, demoTake, mainPattern, recordHit, sequenceBpm, sequenceFrame } from "./learn-sequences.js";
+import { tutorialPads } from "./audio/sound-library.js";
+import { TutorialMachine } from "./learn-simulator.jsx";
+import { controlsForLesson, lessonHasPanel } from "./lesson-controls.js";
 import topPanel from "../docs/media/diagrams/mpc-sample-top.svg?raw";
 import rearPanel from "../docs/media/diagrams/mpc-sample-rear.svg?raw";
 import "./style.css";
@@ -52,7 +56,117 @@ function readProgress() {
   return { step: 0, steps: {}, done: [], bank: "A" };
 }
 
-function Machine({ lessonId, targets, bank, onBankChange, referenceOnly, screen, rhythm, hint = referenceOnly ? "songPracticePanelHint" : "highlightHint" }) {
+function SequencePreview({ project, english, step }) {
+  const audio = useRef(null);
+  const [player] = useState(createSequencePlayer);
+  const [active, setActive] = useState(1);
+  const [queued, setQueued] = useState(null);
+  const [fill, setFill] = useState(null);
+  const [armed, setArmed] = useState(false);
+  const [added, setAdded] = useState(false);
+  const [beat, setBeat] = useState(null);
+  const [playing, setPlaying] = useState(false);
+  const [error, setError] = useState(false);
+  const pattern = project.recordings.get(project.lastPad);
+  const source = pattern ? `PAD ${project.lastPad}` : english ? "Demo" : "示範";
+  const main = pattern ?? demoTake;
+
+  function copy() {
+    const segments = new Map();
+    const gesture = beginSequenceCopy(1, main);
+    gesture.toggle(2);
+    gesture.release("erase", segments);
+    gesture.release("shift", segments);
+    setFill(segments.get(2));
+  }
+
+  function select(number) {
+    player.select(number, playing);
+    setQueued(player.queued);
+    setActive(player.active);
+  }
+
+  function kick() {
+    const engine = audio.current;
+    const index = engine?.recordStep();
+    if (!armed || !Number.isInteger(index)) return;
+    if (recordHit(fill, index, 1)) setAdded(true);
+    engine.hit({ id: tutorialPads[0], level: 1 }).catch(() => {
+      if (audio.current === engine) setError(true);
+    });
+  }
+
+  function stop() {
+    audio.current?.close();
+    audio.current = null;
+    player.stop();
+    setBeat(null);
+    setQueued(null);
+    setArmed(false);
+    setPlaying(false);
+    setAdded(false);
+    setError(false);
+  }
+
+  useEffect(() => {
+    window.addEventListener("pagehide", stop);
+    return () => {
+      window.removeEventListener("pagehide", stop);
+      audio.current?.close();
+      audio.current = null;
+    };
+  }, []);
+
+  async function play() {
+    if (audio.current) return;
+    setError(false);
+    let player;
+    try {
+      player = createSimulatorAudio(0.35, armed);
+      audio.current = player;
+      setPlaying(true);
+      await player.play(pad => ({ id: tutorialPads[(pad - 1) % tutorialPads.length], level: 1 }), () => {}, {
+        bpm: sequenceBpm, bars: main.length / mainPattern.length, click: armed,
+        getFrame: nextFrame,
+        onFrame: frame => {
+          if (frame.step % 2 === 0) setBeat((frame.step / 2) % 4 + 1);
+          if (frame.step === 0) {
+            setActive(frame.active);
+            setQueued(null);
+          }
+        },
+      });
+    } catch {
+      if (player && audio.current !== player) return;
+      stop();
+      setError(true);
+    }
+  }
+
+  function nextFrame(index) {
+    const current = player.frame(index);
+    return sequenceFrame(current === 1 ? main : fill, current, index);
+  }
+
+  const label = active === 1 ? "A" : "B";
+  return <div className="learn-fill" aria-label={english ? "Web practice" : "網頁練習"}>
+    <button type="button" onClick={playing ? stop : play}>
+      {english ? (playing ? "Stop" : "Play") : (playing ? "停止" : "試聽")} {label}{!english && " 段"}{active === 1 && ` · ${source}`}
+    </button>
+    {!fill && step > 0 && <button type="button" disabled={playing} onClick={copy}>{english ? "Copy A → B" : "複製 A → B"}</button>}
+    {fill && <>
+      {!armed && [1, 2].map(number => <button type="button" key={number} aria-pressed={active === number}
+        onClick={() => select(number)}>{number === 1 ? "A" : "B"}{queued === number && (english ? " queued" : " 排隊")}</button>)}
+      {active === 2 && !playing && <button type="button" aria-pressed={armed} onClick={() => setArmed(!armed)}>
+        {armed ? (english ? "Cancel" : "取消待錄") : (english ? "Arm B" : "待錄 B")}</button>}
+      {armed && playing && <button type="button" onClick={kick}>{english ? "Kick" : "大鼓"}{added && " ✓"}</button>}
+      {armed && beat && <span className="fill-beat">{english ? `Beat ${beat}` : `第 ${beat} 拍`}</span>}
+    </>}
+    {error && <span role="status">{t("simulationAudioError")}</span>}
+  </div>;
+}
+
+function Machine({ lessonId, project, targets, bank, onBankChange, referenceOnly, screen, rhythm, hint = referenceOnly ? "songPracticePanelHint" : "highlightHint" }) {
   const panel = useRef(null);
   const meterSegments = useRef([]);
   const stopDemo = useRef(null);
@@ -118,7 +232,7 @@ function Machine({ lessonId, targets, bank, onBankChange, referenceOnly, screen,
 
   return (
     <>
-      {!referenceOnly && hasPanel && <div className="learn-actions learn-panel-actions">
+      {!referenceOnly && controlsForLesson(lessonId) && <div className="learn-actions learn-panel-actions">
         <label>
           {t("panelBank")}{" "}
           <select value={bank} onChange={(event) => onBankChange(event.target.value)}>
@@ -129,7 +243,7 @@ function Machine({ lessonId, targets, bank, onBankChange, referenceOnly, screen,
       </div>}
       {error && <p role="status">{t("meterError")}</p>}
       <figure ref={panel} className="mp">
-        {hasPanel ? <TutorialMachine embedded lessonId={lessonId} targets={targets}
+        {hasPanel ? <TutorialMachine embedded lessonId={lessonId} targets={targets} project={project}
           topMarkup={topMarkup} rhythm={rhythm} startInSequence={["seq-fill","i06","rhythm-bpm","rhythm-bars"].includes(lessonId)} />
         : <div className="learn-reference-panel">
           <div dangerouslySetInnerHTML={topMarkup} />
@@ -143,6 +257,7 @@ function Machine({ lessonId, targets, bank, onBankChange, referenceOnly, screen,
 }
 
 function Teaches({ language }) {
+  const [project] = useState(() => ({ recordings: new Map(), lastPad: null }));
   const [state, setState] = useState(readProgress);
   const [verifiedStep, setVerifiedStep] = useState(null);
   const [practiceRun, setPracticeRun] = useState(0);
@@ -156,9 +271,9 @@ function Teaches({ language }) {
   const lesson = lessons[lessonIndex];
   const nextLesson = lessons[lessonIndex + 1] ?? (lessons === firstStepsLessons ? midiSetupLesson : null);
   const midiSetup = lesson === midiSetupLesson;
-  const tutorial = Boolean(lesson.officialTitle);
+  const tutorial = lessonHasPanel(lesson.id) && Boolean(lesson.officialTitle);
   const rulerLessons = midiSetup || tutorial ? beginnerChapters : lessons;
-  const rhythm = lessons === rhythmLessons;
+  const rhythm = lessonHasPanel(lesson.id) && lessons === rhythmLessons;
   const basics = rhythm || lessons === firstStepsLessons || lessons === seqBasicsLessons;
   const selfPractice = group?.label === "songPractice" || basics;
   const sequenceLesson = lesson.id === sequenceLessonId;
@@ -315,7 +430,7 @@ function Teaches({ language }) {
             : rhythm ? <RhythmDemo key={lesson.id} lesson={lesson.id} step={step} english={english}>
                 {demo => <Machine referenceOnly lessonId={lesson.id} targets={current.targets} bank={state.bank} rhythm={demo} />}
               </RhythmDemo>
-            : <Machine key={lesson.id} lessonId={lesson.id} referenceOnly={selfPractice || midiSetup}
+            : <Machine key={lesson.id} lessonId={lesson.id} project={lesson.id === "seq-loop" ? project : undefined} referenceOnly={selfPractice || midiSetup}
                 hint={midiSetup ? "highlightHint" : undefined}
                 screen={midiSetup && <>
                   <b>MIDI CONFIG</b>
@@ -347,6 +462,7 @@ function Teaches({ language }) {
                 <p className="learn-midi-hint">{t("midiEnableBoth")}</p>
               </> : <>
                 <div className="learn-outcome">{outcome}</div>
+                {lesson.id === "seq-fill" && <SequencePreview project={project} english={english} step={step} />}
                 <div className="learn-overview">{lessonCheck}</div>
                 <div className="learn-step-lights" aria-hidden="true">
                   {lesson.steps.map((_, index) => <span key={index} data-state={index === step ? "current" : index < step ? "past" : undefined} />)}
