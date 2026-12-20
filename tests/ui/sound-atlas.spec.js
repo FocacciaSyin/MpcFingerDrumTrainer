@@ -34,7 +34,15 @@ async function openPractice(page, { saved, language } = {}) {
   await expect(page.locator("#pads button").first()).toBeVisible();
 }
 
+async function openSettings(page) {
+  await page.locator("#practice-settings").click();
+  const dialog = page.locator("#practice-settings-dialog");
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
 async function openFromSoundRow(page) {
+  await openSettings(page);
   const entry = page.locator("#practice-atlas");
   await expect(entry).toHaveText("音色圖鑑");
   await entry.click();
@@ -141,17 +149,10 @@ test("音效列開啟：11 項雙語目錄、縮圖、逐項放大與試聽", as
   expect(errors).toEqual([]);
 });
 
-test("說明入口開啟圖鑑，關閉後回到說明內的入口", async ({ page }) => {
+test("設定面板開啟圖鑑，關閉後回到面板內的入口", async ({ page }) => {
   await openPractice(page);
-  await page.getByRole("button", { name: "全螢幕練習", exact: true }).click();
-  const guide = page.locator("#practice-guide");
-  await expect(guide).toHaveText("說明");
-  await expect(guide).toBeVisible();
-  await guide.click();
-  const guideDialog = page.locator("#practice-guide-dialog");
-  await expect(guideDialog).toBeVisible();
-
-  const entry = page.locator("#practice-guide-atlas");
+  const settingsDialog = await openSettings(page);
+  const entry = page.locator("#practice-atlas");
   await expect(entry).toHaveText("音色圖鑑");
   await entry.click();
   const dialog = page.getByRole("dialog", { name: "音色圖鑑" });
@@ -162,11 +163,12 @@ test("說明入口開啟圖鑑，關閉後回到說明內的入口", async ({ pa
   await expect(dialog).toBeHidden();
   await expect(entry).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(guideDialog).toBeHidden();
+  await expect(settingsDialog).toBeHidden();
 });
 
 test("從列表底部放大沙鈴：鍵盤開關、捲動與焦點復原、兩次 Escape", async ({ page }) => {
   await openPractice(page);
+  await openSettings(page);
   const entry = page.locator("#practice-atlas");
   await entry.focus();
   await page.keyboard.press("Enter");
@@ -262,6 +264,7 @@ test("播放中開啟圖鑑：停止跟打、返回不重播，選課速度音�
   const lights = page.locator("#challenge-progress .light.on");
   await expect(lights).toHaveCount(2);
 
+  const settingsDialog = await openSettings(page);
   await page.locator("#tempo").fill("75");
   await page.locator("#tempo").blur();
   await page.locator("#volume").evaluate((element) => {
@@ -273,11 +276,13 @@ test("播放中開啟圖鑑：停止跟打、返回不重播，選課速度音�
   await page.locator("#mapping-fields").evaluate((element) => { element.closest("details").open = true; });
   await page.locator("#mapping-fields select").first().selectOption("5");
   const savedBefore = await page.evaluate((key) => localStorage.getItem(key), storageKey);
+  await settingsDialog.locator("form button").click();
 
   await page.locator("#play").click();
   await expect(page.locator("#stop")).toBeEnabled();
   const contexts = await page.evaluate(() => window.__atlas.contexts);
 
+  await openSettings(page);
   const entry = page.locator("#practice-atlas");
   await entry.click();
   const dialog = page.getByRole("dialog", { name: "音色圖鑑" });
@@ -324,6 +329,7 @@ test("播放中開啟圖鑑：停止跟打、返回不重播，選課速度音�
 
 test("英文介面：音效列入口、雙語名稱與英文用途", async ({ page }) => {
   await openPractice(page, { language: "en" });
+  await page.locator("#practice-settings").click();
   const entry = page.locator("#practice-atlas");
   await expect(entry).toHaveText("Sound atlas");
   await entry.click();

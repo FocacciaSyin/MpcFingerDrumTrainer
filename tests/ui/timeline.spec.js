@@ -2,7 +2,8 @@ import { test, expect } from "@playwright/test";
 
 async function load(page, events, last = 1, first = 1, speed = 100) {
   await page.goto("/");
-  await page.getByRole("button", { name: /自由打擊|Free play/ }).click();
+  await page.locator("#practice-settings").click();
+  await page.getByRole("dialog", { name: /練習設定|Practice settings/ }).getByRole("button", { name: /自由打擊|Free play/ }).click();
   const studio = page.locator(".studio");
   await studio.locator("input[type=file]").setInputFiles({
     name: "beat.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({

@@ -37,7 +37,8 @@ async function connect(page) {
 }
 
 async function openStudio(page) {
-  await page.getByRole("button", { name: /自由打擊/ }).click();
+  await page.locator("#practice-settings").click();
+  await page.getByRole("dialog", { name: "練習設定" }).getByRole("button", { name: /自由打擊/ }).click();
   const studio = page.getByRole("dialog");
   await expect(studio.getByRole("button", { name: /錄製/ })).toBeEnabled();
   return studio;
@@ -135,7 +136,8 @@ test("無聲錄製、MIDI 連線狀態與螢幕 Pad", async ({ page }, info) => 
   await studio.getByRole("button", { name: /停止/ }).click();
   await studio.getByRole("button", { name: "返回" }).click();
 
-  await page.locator("#midi-controls summary").click();
+  await page.locator("#practice-midi-chip").click();
+  await expect(page.locator("#practice-connection-dialog")).toBeVisible();
   await page.locator("#midi-input").selectOption("Keyboard");
   await page.locator("#midi-learn").click();
   await page.evaluate(() => window.midiTest.send([0x92, 50, 80], 1));
@@ -258,8 +260,9 @@ test("跨組錄製下載，兩種檔案在新工作階段都能跟打", async ({
     await download.saveAs(path);
     const other = await browser.newPage({ viewport: {width: 412, height: 680}, hasTouch: true });
     await other.goto(page.url());
+    await other.locator("#practice-settings").click();
     await other.getByRole("button", { name: "English" }).click();
-    await other.getByRole("button", { name: /Free play/ }).click();
+    await other.getByRole("dialog").getByRole("button", { name: /Free play/ }).click();
     const dialog = other.getByRole("dialog");
     await expect(dialog.getByRole("button", { name: "Import" })).toBeEnabled();
     const input = dialog.locator('input[type="file"]');

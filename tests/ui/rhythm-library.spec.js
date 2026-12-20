@@ -6,7 +6,8 @@ const library = studio => studio.locator(".rhythm-library");
 
 async function openStudio(page) {
   await page.goto("/");
-  await page.getByRole("button", { name: /自由打擊/ }).click();
+  await page.locator("#practice-settings").click();
+  await page.getByRole("dialog", { name: "練習設定" }).getByRole("button", { name: /自由打擊/ }).click();
   const studio = page.getByRole("dialog");
   await expect(studio.getByRole("button", { name: /錄製/ })).toBeEnabled();
   await expect(studio.locator(".rhythm-library")).toHaveCount(1);
@@ -251,7 +252,8 @@ test("刪除目前副本期間禁止重錄與匯入，完成後保護未保存�
   await expect(record).toBeDisabled();
   await expect(importFile).toBeDisabled();
   await studio.getByRole("button", { name: "返回" }).click();
-  await page.getByRole("button", { name: /自由打擊/ }).click();
+  await page.locator("#practice-settings").click();
+  await page.getByRole("dialog", { name: "練習設定" }).getByRole("button", { name: /自由打擊/ }).click();
   await expect(record).toBeDisabled();
   await expect(importFile).toBeDisabled();
   await page.evaluate(() => window.finishDelete());
@@ -376,7 +378,8 @@ test("匯入中鎖住列表，離開後遲到的檔案不覆蓋新錄製", async
   await page.waitForFunction(() => Boolean(window.finishRead));
   await expect(load).toBeDisabled();
   await studio.getByRole("button", { name: "返回" }).click();
-  await page.getByRole("button", { name: /自由打擊/ }).click();
+  await page.locator("#practice-settings").click();
+  await page.getByRole("dialog", { name: "練習設定" }).getByRole("button", { name: /自由打擊/ }).click();
   await recordHits(studio, [{ bank: "A", pad: 1 }]);
   await page.evaluate(() => window.finishRead());
   await expect(studio.getByRole("status")).toContainText("1 Hits");
@@ -641,7 +644,8 @@ test("慢速載入遇到取消重錄或關閉工作區都不會覆寫", async ({
   await acceptReplace(page, () => shelf.locator(".rhythm-item").first().getByRole("button", { name: "載入" }).click());
   await studio.getByRole("button", { name: "返回" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.getByRole("button", { name: /自由打擊/ }).click();
+  await page.locator("#practice-settings").click();
+  await page.getByRole("dialog", { name: "練習設定" }).getByRole("button", { name: /自由打擊/ }).click();
   const again = page.getByRole("dialog");
   await expect(again.locator(".studio-screen")).toContainText("2 Hits");
   await expect(again.locator(".studio-screen")).toContainText("載入已過期", { timeout: 8000 });

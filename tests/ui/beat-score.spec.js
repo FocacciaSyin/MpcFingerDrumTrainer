@@ -17,7 +17,8 @@ const project = {
 
 test("自訂跟打以半小節八格顯示跨 Bank 與未量化連打", async ({ page }, info) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /自由打擊/ }).click();
+  await page.locator("#practice-settings").click();
+  await page.getByRole("dialog", { name: "練習設定" }).getByRole("button", { name: /自由打擊/ }).click();
   const studio = page.getByRole("dialog");
   await studio.locator('input[type="file"]').setInputFiles({
     name: "score.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(project)),
@@ -64,7 +65,8 @@ test("自訂跟打以半小節八格顯示跨 Bank 與未量化連打", async ({
 
 test("第一擊前的前置休止保留在預覽與跟打開頭", async ({ page }, info) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /自由打擊/ }).click();
+  await page.locator("#practice-settings").click();
+  await page.getByRole("dialog", { name: "練習設定" }).getByRole("button", { name: /自由打擊/ }).click();
   const studio = page.getByRole("dialog");
   const project = {
     version: 1,
@@ -93,7 +95,8 @@ test("第一擊前的前置休止保留在預覽與跟打開頭", async ({ page 
 
 test("全休止的所選範圍顯示休止並提示改選", async ({ page }, info) => {
   await page.goto("/");
-  await page.getByRole("button", { name: /自由打擊/ }).click();
+  await page.locator("#practice-settings").click();
+  await page.getByRole("dialog", { name: "練習設定" }).getByRole("button", { name: /自由打擊/ }).click();
   const studio = page.getByRole("dialog");
   const project = {
     version: 1,

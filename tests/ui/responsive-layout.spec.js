@@ -9,37 +9,12 @@ const outDir = process.env.LAYOUT_DIR || "obj/layout-after";
 const languageTag = { zh: "zh-TW", en: "en" };
 
 const pages = [
-  // 練習進出：專注畫面另存一張，離開後確認回到一般頁且 Pad 仍在。
-  { name: "practice", path: "/", ready: "#pads button", fullPage: true, shots: [{
-    suffix: "focus",
-    action: async (page, shot) => {
-      const toggle = page.locator("#practice-fullscreen");
-      // 專注入口只在手機與觸控尺寸出現；桌面沒有這個按鈕。
-      if (!await toggle.isVisible()) return;
-      await toggle.click();
-      await expect(page.locator(".machine.practice-focus")).toHaveCount(1);
-      await expect(page.locator("#pads .pad").first()).toBeVisible();
-      expect((await measure(page)).help, "專注模式過關條件").toEqual([]);
-      await shot("focus");
-      // 專注模式的過關條件收在說明對話框，也要 44 高且置中。
-      const guide = page.locator("#practice-guide");
-      if (await guide.isVisible()) {
-        await guide.click();
-        await expect(page.locator("#practice-guide-dialog")).toBeVisible();
-        expect((await measure(page)).help, "專注說明過關條件").toEqual([]);
-        await shot("focus-guide");
-        // 用對話框的關閉鍵收起來；按 Escape 會同時結束專注模式。
-        await page.locator("#practice-guide-dialog .practice-settings-header button").click();
-        await expect(page.locator("#practice-guide-dialog")).not.toBeVisible();
-      }
-      await toggle.click();
-      await expect(page.locator(".machine.practice-focus")).toHaveCount(0);
-      await expect(page.locator("#pads .pad").first()).toBeVisible();
-    },
-  }] },
+  // 練習首屏：單一視窗顯示完整 Pad 與控制。
+  { name: "practice", path: "/", ready: "#pads button" },
   // 自由打擊留一份含演奏的畫面，練習設定與檔案操作才會出現。以 JSON 匯入，避免依賴音訊時鐘。
   { name: "free-play", path: "/", ready: "#pads button", open: async (page) => {
-    await page.getByRole("button", { name: /自由打擊|Free play/ }).click();
+    await page.locator("#practice-settings").click();
+    await page.getByRole("dialog", { name: /練習設定|Practice settings/ }).getByRole("button", { name: /自由打擊|Free play/ }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByRole("button", { name: /錄製|Record/ })).toBeEnabled();
     const take = {
@@ -54,7 +29,8 @@ const pages = [
   } },
   // 真錄製：先匯入再從捲動底部重錄，確認 REC、擊數與所有必要控制同屏。
   { name: "free-play-record", path: "/", ready: "#pads button", open: async (page) => {
-    await page.getByRole("button", { name: /自由打擊|Free play/ }).click();
+    await page.locator("#practice-settings").click();
+    await page.getByRole("dialog", { name: /練習設定|Practice settings/ }).getByRole("button", { name: /自由打擊|Free play/ }).click();
     const studio = page.getByRole("dialog");
     await expect(studio.getByRole("button", { name: /錄製|Record/ })).toBeEnabled();
     const take = {
@@ -145,9 +121,9 @@ const touchTargets = [
 // 面板印字（LCD、Pad、鼓譜、Bank 名稱）與專注模式不在這組檢查內。
 const scale = {
   practice: [
-    ["main h1", 24, 1.3], [".exercise h2", 18, 1.4], [".intro > p", 16, 1.6],
-    [".week button", 15, 1.4], [".mapping p", 14, 1.5], [".intro .eyebrow", 13, 1.5],
-    ["#play", null, null, 48], [".week summary", null, null, 44],
+    [".practice-title h1", 15, 1.2], ["#play", null, null, 48],
+    [".practice-top-actions button", null, null, 44], [".practice-bar-tabs button", null, null, 44],
+    ["#practice-range-open", null, null, 44],
   ],
   "free-play": [
     [".studio h2", 18, 1.4], [".studio-actions button", 15, 1.4], [".studio p", 14, 1.5],
@@ -179,8 +155,7 @@ const scale = {
 
 // 一般正文；行高需達字級 1.5 倍。機身印字與鼓譜數字另計。
 const bodyCopy = [
-  ".intro > p", ".exercise p:not(.eyebrow)", "#hit-feedback",
-  ".learn-goal", ".learn-expect", ".learn-details p", ".learn-block ol",
+  ".intro > p", ".learn-goal", ".learn-expect", ".learn-details p", ".learn-block ol",
   ".changelog-group > ul", ".changelog-details",
 ];
 

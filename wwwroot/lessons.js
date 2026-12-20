@@ -104,11 +104,11 @@ export function createChallenge(lesson, initialPassedRounds = 0) {
   };
 }
 
-export function judgeHit(lesson, padMap, pad, elapsed, stepDuration) {
+export function judgeHit(lesson, padMap, pad, elapsed, stepDuration, barIndex) {
   const position = Math.round(elapsed / stepDuration);
   if (position < 0) return null;
 
-  const bar = getBar(lesson, Math.floor(position / 8));
+  const bar = getBar(lesson, barIndex ?? Math.floor(position / 8));
   const expected = padMap.filter((_, index) => bar[index].includes(position % 8));
   const offsetMs = Math.round((elapsed - position * stepDuration) * 1000);
   if (!expected.length) return { result: "rest", expected };

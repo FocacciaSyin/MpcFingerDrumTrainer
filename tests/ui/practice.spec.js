@@ -2,8 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("兩小節跟打：同拍命中與錯打、停止保留、重播清空", async ({ page }, testInfo) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "全螢幕練習", exact: true }).click();
-  const play = page.getByRole("button", { name: "▶ PLAY", exact: true });
+  const play = page.getByRole("button", { name: /▶ PLAY/ });
   const stop = page.getByRole("button", { name: "■ STOP", exact: true });
   await play.click();
 
@@ -35,10 +34,9 @@ test("兩小節跟打：同拍命中與錯打、停止保留、重播清空", as
 
 test("兩小節都達標就亮燈，重新開頁後保留", async ({ page }, testInfo) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "全螢幕練習", exact: true }).click();
   const lights = page.locator("#challenge-progress .light.on");
   await expect(lights).toHaveCount(0);
-  await page.getByRole("button", { name: "▶ PLAY", exact: true }).click();
+  await page.getByRole("button", { name: /▶ PLAY/ }).click();
 
   await page.waitForFunction(() => {
     const feedback = document.querySelector("#hit-feedback");
@@ -70,30 +68,35 @@ test("跟打課可獨立換鼓組：Pad 和示範同步，切回恢復原音色"
   });
   await page.goto("/");
 
+  const choose = async (index) => {
+    await page.locator("#practice-course").click();
+    const week = page.locator("#weeks .week").nth(Math.floor(index / 3));
+    if (!(await week.evaluate((element) => element.open))) await week.locator("summary").click();
+    await page.locator("#weeks button").nth(index).click();
+  };
   const snare = page.getByRole("button", { name: "Pad 2，小鼓", exact: true });
-  const next = page.getByRole("button", { name: "下一課", exact: true });
-  const previous = page.getByRole("button", { name: "上一課", exact: true });
   const score = page.locator("#notation");
-  const originalScore = await score.innerText();
+  const originalScore = await score.textContent();
   const rates = () => page.evaluate(() => window.playedRates);
   await snare.press("Enter");
   await expect.poll(rates).toEqual([1]);
 
-  await next.click();
-  await next.click();
+  await choose(2);
   await expect(page.getByRole("heading", { name: "加速交替敲大鼓和小鼓" })).toBeVisible();
-  await expect.poll(() => score.innerText()).toBe(originalScore);
+  await expect.poll(() => score.textContent()).toBe(originalScore);
   await snare.press("Enter");
   await expect.poll(rates).toEqual([1, 1.5]);
 
+  await page.locator("#practice-settings").click();
   await page.getByRole("checkbox", { name: "示範鼓聲" }).check();
-  await page.getByRole("button", { name: "▶ PLAY 開始跟打", exact: true }).click();
+  await page.locator("#practice-settings-dialog form button").click();
+  await page.getByRole("button", { name: /▶ PLAY/ }).click();
   await expect.poll(async () => (await rates()).filter((rate) => rate === 1.5).length, { timeout: 8000 }).toBeGreaterThan(1);
   await page.screenshot({ path: testInfo.outputPath("practice-kit.png") });
 
-  await previous.click();
+  await choose(1);
   await expect(page.getByRole("button", { name: "■ STOP", exact: true })).toBeDisabled();
-  await previous.click();
+  await choose(0);
   await page.evaluate(() => { window.playedRates.length = 0; });
   await snare.press("Enter");
   await expect.poll(rates).toEqual([1]);

@@ -28,7 +28,8 @@ async function prepare(page, { failAudio = false } = {}) {
 }
 
 async function openStudio(page) {
-  await page.getByRole("button", { name: /自由打擊/ }).click();
+  await page.locator("#practice-settings").click();
+  await page.getByRole("dialog", { name: "練習設定" }).getByRole("button", { name: /自由打擊/ }).click();
   const studio = page.getByRole("dialog");
   await expect(studio.getByRole("button", { name: /錄製/ })).toBeEnabled();
   return studio;
