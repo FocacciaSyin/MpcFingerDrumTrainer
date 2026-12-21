@@ -76,6 +76,9 @@ test("次要功能收在覆蓋式面板，開關不讓主畫面捲動", async ({
     await expect(page.locator(dialog)).toBeVisible();
     const size = await noPageScroll(page);
     expect(size.scrollHeight).toBeLessThanOrEqual(size.innerHeight);
+    // 所有覆蓋面板下方都要留白，不貼齊視窗底部。
+    const sheetBottom = await page.locator(dialog).evaluate((element) => element.getBoundingClientRect().bottom);
+    expect(sheetBottom).toBeLessThanOrEqual(680 - 16 + 0.5);
     await page.keyboard.press("Escape");
     await expect(page.locator(dialog)).toBeHidden();
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -167,6 +170,94 @@ test("375×667 與 1024×768 也不需捲動", async ({ page }) => {
     expect(size.scrollWidth).toBeLessThanOrEqual(size.innerWidth);
     await expect(page.locator("#play")).toBeVisible();
   }
+});
+
+test("短高度寬版 1210×686：播放列並排、Pad 摘要與提示不裁切", async ({ page }, info) => {
+  await page.setViewportSize({ width: 1210, height: 686 });
+  await page.addInitScript(() => localStorage.setItem("mpc-finger-drums-v1",
+    JSON.stringify({ lesson: 7, pads: [1, 2, 7], completed: [0, 1], challengeRounds: [5, 5] })));
+  await page.goto("/");
+  await expect(page.locator("#lesson-title")).toContainText("2&");
+  const layout = await page.evaluate(() => {
+    const box = (selector) => {
+      const element = document.querySelector(selector);
+      const rect = element.getBoundingClientRect();
+      return { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, scrollHeight: element.scrollHeight, clientHeight: element.clientHeight };
+    };
+    return {
+      root: { height: document.documentElement.scrollHeight, width: document.documentElement.scrollWidth },
+      inner: { height: innerHeight, width: innerWidth },
+      machine: box(".practice-machine"),
+      info: box("#practice-info-card"),
+      lastRow: box("#practice-pad-summary .padrow:last-child"),
+      tip: box("#practice-info-card .tip"),
+      stop: box("#stop"),
+      play: box("#play"),
+      transportDisplay: getComputedStyle(document.querySelector(".practice-transport")).display,
+    };
+  });
+  expect(layout.root.height).toBeLessThanOrEqual(layout.inner.height);
+  expect(layout.root.width).toBeLessThanOrEqual(layout.inner.width);
+  expect(layout.transportDisplay).toBe("flex");
+  expect(Math.abs(layout.stop.top - layout.play.top)).toBeLessThan(1);
+  expect(layout.info.bottom).toBeLessThanOrEqual(layout.machine.bottom + 1);
+  expect(layout.lastRow.bottom).toBeLessThanOrEqual(layout.info.bottom + 1);
+  expect(layout.tip.bottom).toBeLessThanOrEqual(layout.info.bottom + 1);
+  expect(layout.info.scrollHeight).toBeLessThanOrEqual(layout.info.clientHeight + 1);
+  await page.screenshot({ path: info.outputPath("practice-short-wide.png") });
+});
+
+test("選課面板：淺色面板、只顯示完整下一課按鈕，開啟時帶到目前課程", async ({ page }, info) => {
+  await page.addInitScript(() => localStorage.setItem("mpc-finger-drums-v1",
+    JSON.stringify({ lesson: 7, pads: [1, 2, 7], completed: [0, 1], challengeRounds: [5, 5] })));
+  await page.goto("/");
+  await page.locator("#practice-course").click();
+  const dialog = page.locator("#practice-course-dialog");
+  await expect(dialog).toBeVisible();
+  const styles = await page.evaluate(() => {
+    const sheet = document.querySelector("#practice-course-dialog");
+    const current = sheet.querySelector("#weeks button[aria-current='true']");
+    const body = sheet.querySelector(".practice-sheet-body").getBoundingClientRect();
+    const rect = current.getBoundingClientRect();
+    return {
+      background: getComputedStyle(sheet).backgroundColor,
+      color: getComputedStyle(sheet).color,
+      nextShort: getComputedStyle(sheet.querySelector("#challenge-next .next-short")).display,
+      currentVisible: rect.top >= body.top - 1 && rect.bottom <= body.bottom + 1,
+    };
+  });
+  expect(styles.background).toBe("rgb(251, 250, 244)");
+  expect(styles.color).toBe("rgb(20, 34, 32)");
+  expect(styles.nextShort).toBe("none");
+  await expect.poll(() => page.evaluate(() => {
+    const body = document.querySelector("#practice-course-dialog .practice-sheet-body").getBoundingClientRect();
+    const rect = document.querySelector("#weeks button[aria-current='true']").getBoundingClientRect();
+    return rect.top >= body.top - 1 && rect.bottom <= body.bottom + 1;
+  })).toBe(true);
+  await page.screenshot({ path: info.outputPath("practice-course-redesign.png") });
+});
+
+test("連線失敗時主畫面顯示短狀態且不與相鄰按鈕重疊", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "requestMIDIAccess", {
+      configurable: true,
+      value: async () => ({ inputs: new Map(), onstatechange: null }),
+    });
+  });
+  await page.goto("/");
+  await page.locator("#practice-midi-chip").click();
+  await page.locator("#midi-usb").click();
+  const chip = page.locator("#practice-midi-chip");
+  await expect(chip).toHaveAttribute("data-state", "error");
+  await expect(page.locator("#practice-midi-chip-text")).toHaveText("找不到 MIDI");
+  await expect(chip).toHaveAttribute("title", /找不到 MIDI 輸入。請確認/);
+  const fits = await page.evaluate(() => {
+    const text = document.querySelector("#practice-midi-chip-text");
+    const chipRect = document.querySelector("#practice-midi-chip").getBoundingClientRect();
+    const courseRect = document.querySelector("#practice-course").getBoundingClientRect();
+    return text.scrollWidth <= chipRect.width && chipRect.right <= courseRect.left;
+  });
+  expect(fits).toBe(true);
 });
 
 test("英文介面：小節、範圍與提示使用英文", async ({ page }) => {

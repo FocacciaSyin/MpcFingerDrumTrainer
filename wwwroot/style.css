@@ -1,3 +1,5 @@
+/* 舊版共用樣式放進 legacy 層，避免建置後被排在頁面專用 CSS 後面而蓋掉新版版面。 */
+@layer legacy {
 :root {
   color-scheme: light;
   font-family: "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
@@ -778,4 +780,5 @@ body:has(.practice-focus) { overflow: hidden; }
   /* 裝置名稱較長時讓選單獨占一列，不壓縮成看不見全名的寬度。 */
   .midi-actions label:has(> select) { flex: 1 1 100%; }
   .midi-actions label:has(> select) select { flex: 1 1 auto; min-inline-size: 0; }
+}
 }

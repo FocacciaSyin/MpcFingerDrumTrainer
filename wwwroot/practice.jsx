@@ -90,45 +90,56 @@ function Machine() {
       <div id="hit-feedback" className="sr-only" role="group" data-copy-label="hitFeedback" />
 
       <Sheet id="practice-course-dialog" className="practice-course" titleId="practice-course-title" titleKey="fourWeeks">
-        <p id="practice-guide-tip" className="practice-tip" />
-        <div className="practice-lesson-nav">
-          <button id="previous-lesson" type="button" data-copy-label="previousLesson">‹</button>
-          <button id="next-lesson" type="button" data-copy-label="nextLesson">›</button>
-        </div>
-        <div className="challenge">
-          <h2 data-copy="challenge" />
-          <div id="challenge-progress" className="lights" role="img">
-            {Array.from({ length: challengeTarget }, (_, index) => <span key={index} className="light" />)}
+        <section className="practice-current" aria-labelledby="practice-course-title">
+          <p className="practice-section-label" data-copy="howToPractice" />
+          <p id="practice-guide-tip" className="practice-tip" />
+          <div className="practice-lesson-nav">
+            <button id="previous-lesson" type="button" data-copy-label="previousLesson">
+              <span aria-hidden="true">‹</span> <span data-copy="previousLesson" />
+            </button>
+            <button id="next-lesson" type="button" data-copy-label="nextLesson">
+              <span data-copy="nextLesson" /> <span aria-hidden="true">›</span>
+            </button>
           </div>
-          <p id="challenge-count" className="sr-only" />
-          <details className="challenge-help">
-            <summary data-copy="challengeRules" />
-            <p className="challenge-rule" />
-          </details>
+        </section>
+        <section className="challenge" aria-labelledby="challenge-title">
+          <div className="challenge-top">
+            <h2 id="challenge-title" data-copy="challenge" />
+            <div id="challenge-progress" className="lights" role="img">
+              {Array.from({ length: challengeTarget }, (_, index) => <span key={index} className="light" />)}
+            </div>
+          </div>
+          <p id="challenge-count" className="challenge-count" />
           <p id="challenge-result" role="status" />
           <button id="challenge-next" type="button" hidden>
             <span className="next-full" />
             <span className="next-short" />
           </button>
-        </div>
+          <details className="challenge-help">
+            <summary data-copy="challengeRules" />
+            <p className="challenge-rule" />
+          </details>
+        </section>
         <label className="complete"><input id="complete" type="checkbox" /> <span data-copy="markComplete" /></label>
         <p id="storage-error" className="notice" role="status" />
         <div id="notation" className="practice-notation" />
-        <div className="course-heading">
-          <div><p className="eyebrow" data-copy="fourWeeks" /><h2 id="course-title" data-copy="courseTitle" /></div>
-          <span id="progress-label" />
-        </div>
-        <progress id="progress" data-copy-label="courseProgress" max={lessons.length} value={0} />
-        <nav id="weeks" data-copy-label="fourWeeks">
-          {weeks.map((_, index) => (
-            <details key={index} className="week">
-              <summary />
-              {lessons.slice(index * 3, index * 3 + 3).map(({ title }) => (
-                <button key={title[0]} type="button"><span /><span className="lesson-done" /></button>
-              ))}
-            </details>
-          ))}
-        </nav>
+        <section className="practice-course-path" aria-labelledby="course-title">
+          <div className="course-heading">
+            <h2 id="course-title" data-copy="courseTitle" />
+            <span id="progress-label" />
+          </div>
+          <progress id="progress" data-copy-label="courseProgress" max={lessons.length} value={0} />
+          <nav id="weeks" data-copy-label="fourWeeks">
+            {weeks.map((_, index) => (
+              <details key={index} className="week">
+                <summary />
+                {lessons.slice(index * 3, index * 3 + 3).map(({ title }) => (
+                  <button key={title[0]} type="button"><span /><span className="lesson-done" /></button>
+                ))}
+              </details>
+            ))}
+          </nav>
+        </section>
       </Sheet>
 
       <Sheet id="practice-settings-dialog" className="practice-settings" titleId="practice-settings-title" titleKey="practiceSettingsTitle">
@@ -320,6 +331,7 @@ export function mountPractice() {
     const current = document.getElementById("weeks").querySelector('[aria-current="true"]');
     current?.closest(".week").setAttribute("open", "");
     courseDialog.showModal();
+    requestAnimationFrame(() => current?.scrollIntoView({ block: "center" }));
   });
   document.getElementById("practice-midi-chip").addEventListener("click", () => connectionDialog.showModal());
   document.getElementById("practice-range-open").addEventListener("click", () => rangeDialog.showModal());

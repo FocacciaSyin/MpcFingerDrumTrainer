@@ -796,9 +796,15 @@ midi.subscribe?.((state) => {
   const text = byId("practice-midi-chip-text");
   if (!chip || !text) return;
   const key = state.status;
-  setCopy(text, key, state.values);
+  // 主畫面只放短狀態；完整處理方式留在連線面板，title 保留全文。
+  const shortKeys = {
+    midiNoInput: "midiNoInputShort", midiOpenFailed: "midiOpenFailedShort",
+    midiUnavailable: "midiUnavailableShort", midiPermission: "midiPermissionShort",
+  };
+  setCopy(text, shortKeys[key] ?? key, state.values);
+  setCopy(chip, key, state.values, "copyTitle");
   const connected = ["midiConnected", "midiAutoConnected"].includes(key);
-  const error = ["midiNoInput", "midiOpenFailed", "midiUnavailable", "midiPermission"].includes(key);
+  const error = Boolean(shortKeys[key]);
   chip.dataset.state = connected ? "connected" : error ? "error" : "idle";
 });
 // 自由打擊只借用既有音訊輸出，不載入內建課音色。
