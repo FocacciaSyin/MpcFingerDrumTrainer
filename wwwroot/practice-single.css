@@ -47,7 +47,17 @@ body:has(.practice-page) { height: 100dvh; overflow: hidden; background: #e9e6da
   background: #e8e4d7; color: #3b4744; font-size: 11px; font-weight: 800; white-space: nowrap;
 }
 #practice-range-open[data-limited="true"] { background: #142220; border-color: #142220; color: #fff; }
-.practice-barhint { margin: 2px 0 1px; min-height: 15px; font-size: 11px; line-height: 1.35; color: #5d6c68; padding: 0 4px; flex: none; }
+.practice-barhint-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; padding: 2px 4px; flex: none; }
+.practice-barhint { margin: 0; min-width: 0; flex: 1; font-size: 11px; line-height: 1.35; color: #5d6c68; }
+.practice-challenge-mini { display: flex; align-items: center; gap: 4px; flex: none; }
+.practice-challenge-mini .lights { display: flex; gap: 4px; margin: 0; }
+.practice-challenge-mini .light { width: 11px; height: 11px; border-width: 1px; }
+#practice-challenge-help {
+  position: relative; display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
+  border: 1px solid #cfc9bb; border-radius: 50%; background: #f6f2e7; color: #586964; font: 800 12px/1 var(--mono);
+}
+#practice-challenge-help::after { content: ""; position: absolute; inset: -8px; }
+#practice-challenge-help:is(:hover, :active) { background: #e8e4d7; color: #142220; }
 
 .practice-grid {
   flex: none; display: grid; grid-template-columns: 52px repeat(16, minmax(0, 1fr)); gap: 2px;
@@ -142,6 +152,8 @@ body:has(.practice-page) { height: 100dvh; overflow: hidden; background: #e9e6da
 .practice-sheet .mapping p { color: #5d6c68; }
 .practice-course { width: min(480px, calc(100vw - 32px)); }
 .practice-course .practice-sheet-body { padding: 14px 16px 20px; gap: 12px; }
+.practice-challenge-note { width: min(360px, calc(100vw - 32px)); }
+.practice-challenge-note .challenge-rule { margin: 0 2px; font-size: 13px; line-height: 1.6; color: #34423f; }
 .practice-course #notation { display: none; }
 .practice-current {
   display: flex; flex-direction: column; gap: 8px; padding: 12px 14px;
@@ -267,7 +279,9 @@ body:has(.practice-page) { height: 100dvh; overflow: hidden; background: #e9e6da
   .practice-bar-tabs .bar-name { font-size: 13px; }
   .practice-bar-tabs .bar-tag { font-size: 10px; }
   #practice-range-open { min-height: 48px; padding: 0 12px; font-size: 12px; }
-  .practice-barhint { grid-area: hint; margin-top: -6px; font-size: 11px; }
+  .practice-barhint-row { grid-area: hint; margin-top: -6px; min-height: 28px; padding: 0 2px; }
+  .practice-barhint { font-size: 11px; }
+  .practice-challenge-mini .light { width: 12px; height: 12px; }
   .practice-grid { grid-area: grid; grid-template-columns: 64px repeat(16, minmax(0, 1fr)); gap: 3px; padding: 10px 12px 12px; border-radius: 11px; }
   .practice-grid .col-label { font-size: 11px; }
   .practice-grid .col-label.beat { font-size: 14px; }

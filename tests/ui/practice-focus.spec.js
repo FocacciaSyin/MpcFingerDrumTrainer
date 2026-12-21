@@ -71,6 +71,7 @@ test("次要功能收在覆蓋式面板，開關不讓主畫面捲動", async ({
     ["#practice-course", "#practice-course-dialog"],
     ["#practice-settings", "#practice-settings-dialog"],
     ["#practice-range-open", "#practice-range-dialog"],
+    ["#practice-challenge-help", "#practice-challenge-dialog"],
   ]) {
     await page.locator(button).click();
     await expect(page.locator(dialog)).toBeVisible();
@@ -258,6 +259,54 @@ test("連線失敗時主畫面顯示短狀態且不與相鄰按鈕重疊", async
     return text.scrollWidth <= chipRect.width && chipRect.right <= courseRect.left;
   });
   expect(fits).toBe(true);
+});
+
+test("播放游標走完整個小節 16 格十六分音符", async ({ page }, info) => {
+  await page.addInitScript(() => localStorage.setItem("mpc-finger-drums-v1",
+    JSON.stringify({ lesson: 7, pads: [1, 2, 7], completed: [], challengeRounds: [] })));
+  await page.goto("/");
+  await expect(page.locator("#lesson-title")).toContainText("2&");
+  await page.locator("#play").click();
+  const samples = await page.evaluate(async () => {
+    const seen = new Set();
+    const grouped = [];
+    const end = performance.now() + 9000;
+    while (performance.now() < end) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const now = [...document.querySelectorAll("#practice-grid .grid-step.now")].map((cell) => Number(cell.dataset.step));
+      if (!now.length) continue;
+      now.forEach((step) => seen.add(step));
+      grouped.push([...new Set(now)].sort((a, b) => a - b).join(","));
+    }
+    return { seen: [...seen].sort((a, b) => a - b), grouped };
+  });
+  expect(samples.seen).toEqual(Array.from({ length: 16 }, (_, index) => index));
+  // 每個八分音符步亮相鄰兩格，不應只亮單格或停在半小節。
+  expect(samples.grouped.every((group) => /^\d+,\d+$/.test(group))).toBe(true);
+  await page.locator("#stop").click();
+  await page.screenshot({ path: info.outputPath("practice-playhead-grid.png") });
+});
+
+test("主畫面顯示過關燈號與驚嘆號說明", async ({ page }, info) => {
+  await page.addInitScript(() => localStorage.setItem("mpc-finger-drums-v1",
+    JSON.stringify({ lesson: 7, pads: [1, 2, 7], completed: [], challengeRounds: [2, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0] })));
+  await page.goto("/");
+  const mini = page.locator("#practice-challenge-lights");
+  await expect(mini.locator(".light")).toHaveCount(3);
+  await expect(mini.locator(".light.on")).toHaveCount(2);
+  await expect(mini).toHaveAttribute("aria-label", /2 \/ 3/);
+  await expect(page.locator("#practice-challenge-help")).toHaveText("!");
+  const box = await page.locator("#practice-challenge-mini").boundingBox();
+  expect(box.x + box.width).toBeLessThanOrEqual(412);
+  expect(box.y + box.height).toBeLessThanOrEqual(680);
+  await page.locator("#practice-challenge-help").click();
+  const dialog = page.locator("#practice-challenge-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("過關條件");
+  await expect(dialog).toContainText("累積達標：2 / 3 輪");
+  await expect(dialog).toContainText("每輪 2 小節，每小節準確率都達 90%");
+  await page.screenshot({ path: info.outputPath("practice-challenge-help.png") });
+  await page.keyboard.press("Escape");
 });
 
 test("英文介面：小節、範圍與提示使用英文", async ({ page }) => {

@@ -86,13 +86,17 @@ function save() {
 function renderChallenge() {
   const passed = completed.has(current);
   const reached = passed ? challengeTarget : challengeRounds[current];
-  for (const [index, light] of [...challengeProgress.children].entries()) {
-    light.classList.toggle("on", index < reached);
-  }
   const label = passed ? "challengeComplete" : "challengeRounds";
   const counts = { reached, target: challengeTarget };
-  setCopy(challengeProgress, label, counts, "copyLabel");
+  for (const lights of [challengeProgress, byId("practice-challenge-lights")]) {
+    if (!lights) continue;
+    for (const [index, light] of [...lights.children].entries()) {
+      light.classList.toggle("on", index < reached);
+    }
+    setCopy(lights, label, counts, "copyLabel");
+  }
   setCopy(challengeCount, label, counts);
+  setCopy(byId("practice-challenge-summary"), label, counts);
 }
 
 function renderProgress(accuracy) {
@@ -200,10 +204,10 @@ function renderStepGrid(lesson, barIndex) {
 function markStepGrid(step, barIndex) {
   const grid = byId("practice-grid");
   if (!grid) return;
-  grid.querySelectorAll(".grid-step").forEach((cell) =>
-    cell.classList.toggle("now", step >= 0 && Number(cell.dataset.step) === step));
-  grid.querySelectorAll(".col-label").forEach((cell) =>
-    cell.classList.toggle("now", step >= 0 && Number(cell.dataset.step) === step));
+  // 課程拍點以八分音符（8 步）記錄，鼓譜每步畫成兩格十六分音符；游標要亮整對。
+  for (const cell of grid.querySelectorAll(".grid-step, .col-label")) {
+    cell.classList.toggle("now", step >= 0 && Math.floor(Number(cell.dataset.step) / 2) === step);
+  }
 }
 
 function updateNowCard(lesson, barIndex, step) {

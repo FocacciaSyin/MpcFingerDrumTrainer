@@ -55,7 +55,16 @@ function Machine() {
         <nav id="practice-bar-tabs" className="practice-bar-tabs" role="tablist" aria-label="小節" />
         <button id="practice-range-open" type="button" aria-haspopup="dialog" aria-controls="practice-range-dialog" data-copy="practiceRange" />
       </div>
-      <p id="practice-barhint" className="practice-barhint" />
+      <div className="practice-barhint-row">
+        <p id="practice-barhint" className="practice-barhint" />
+        <div id="practice-challenge-mini" className="practice-challenge-mini">
+          <div id="practice-challenge-lights" className="lights" role="img">
+            {Array.from({ length: challengeTarget }, (_, index) => <span key={index} className="light" />)}
+          </div>
+          <button id="practice-challenge-help" type="button" aria-haspopup="dialog" aria-controls="practice-challenge-dialog"
+            data-copy-label="challengeRules" data-copy-title="challengeRules">!</button>
+        </div>
+      </div>
 
       <div id="practice-grid" className="practice-grid" role="group" aria-label="本小節鼓譜" />
 
@@ -140,6 +149,11 @@ function Machine() {
             ))}
           </nav>
         </section>
+      </Sheet>
+
+      <Sheet id="practice-challenge-dialog" className="practice-challenge-note" titleId="practice-challenge-title" titleKey="challengeRules">
+        <p id="practice-challenge-summary" className="challenge-count" role="status" />
+        <p className="challenge-rule" />
       </Sheet>
 
       <Sheet id="practice-settings-dialog" className="practice-settings" titleId="practice-settings-title" titleKey="practiceSettingsTitle">
@@ -335,6 +349,8 @@ export function mountPractice() {
   });
   document.getElementById("practice-midi-chip").addEventListener("click", () => connectionDialog.showModal());
   document.getElementById("practice-range-open").addEventListener("click", () => rangeDialog.showModal());
+  const challengeDialog = document.getElementById("practice-challenge-dialog");
+  document.getElementById("practice-challenge-help").addEventListener("click", () => challengeDialog.showModal());
 
   return {
     renderPads(padMap, onPreview) {
