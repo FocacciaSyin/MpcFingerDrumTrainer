@@ -22,7 +22,7 @@ const swipe = (dx, dy) => {
     send("pointerup", 140 + dx, 150 + dy);
 };
 const expectLesson = (number) => {
-    if (document.querySelector("#lesson-number").textContent !== `LESSON ${number}`) {
+    if (!document.querySelector("#lesson-number").textContent.includes(number)) {
         throw new Error(`應停在第 ${number} 課`);
     }
 };
@@ -40,18 +40,17 @@ swipe(90, 0);
 expectLesson("01");
 for (let i = 0; i < 12; i++) swipe(-90, 0);
 expectLesson("12");
-if (!document.querySelector("#next-lesson").disabled || !document.querySelector("#weeks details:last-child").open) {
-    throw new Error("末課箭頭或課程清單狀態錯誤");
+if (!document.querySelector("#weeks details:last-child").open) {
+    throw new Error("末課清單狀態錯誤");
 }
 true;
 '@
     Browser eval $test
     Browser reload
-    Browser wait --fn 'document.querySelector("#lesson-number").textContent === "LESSON 12"' --timeout 3000
-    Browser find role button click --name "上一課"
-    Browser wait --fn 'document.querySelector("#lesson-number").textContent === "LESSON 11"' --timeout 3000
-    Browser find role button click --name "下一課"
-    Browser wait --fn 'document.querySelector("#lesson-number").textContent === "LESSON 12"' --timeout 3000
+    Browser wait --fn 'document.querySelector("#lesson-number").textContent.includes("12")' --timeout 3000
+    Browser click '#practice-course'
+    Browser click '#weeks details:last-child button:nth-of-type(2)'
+    Browser wait --fn 'document.querySelector("#lesson-number").textContent.includes("11")' --timeout 3000
     Browser open ([Uri]::new([Uri]$Url, "learn.html").AbsoluteUri)
     Browser find role button click --name "04 錄一段自己的節奏"
     $recordingBack = @'

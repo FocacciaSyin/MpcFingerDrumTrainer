@@ -1,5 +1,5 @@
 import { challengeAccuracy, challengeBars, challengeTarget, createChallenge, padNumbers, getBar, judgeHit, lessonTargets, sixteenths as BAR_COUNTS } from "./lessons.js";
-import { course, lofi } from "./practice-course.js";
+import { basicCourse, course, hasLofi, lofi, lofiCourse } from "./practice-course.js";
 import { lofiProgress } from "./lessons/lofi.js";
 import { ppqn, toMs, scheduleAudio } from "./rhythm.js";
 import { mountStudio } from "./studio.jsx";
@@ -18,15 +18,18 @@ const division = steps / 4;
 const view = mountPractice();
 const byId = (id) => document.getElementById(id);
 const diagnostics = setupDiagnostics(byId("pads"), byId("export-diagnostics"), byId("diagnostics-storage-note"));
-const storageKey = lofi ? "mpc-finger-drums-lofi-v1" : "mpc-finger-drums-v1";
+const storageKey = course.storageKey;
 const storageError = byId("storage-error");
-let saved = {};
-try {
-  saved = JSON.parse(localStorage.getItem(storageKey)) ?? {};
-} catch {
-  setCopy(storageError, "storageRead");
+function readProgress(catalog) {
+  try {
+    return JSON.parse(localStorage.getItem(catalog.storageKey)) ?? {};
+  } catch {
+    setCopy(storageError, "storageRead");
+    return {};
+  }
 }
 
+const saved = readProgress(course);
 const progress = lofi ? lofiProgress(saved) : null;
 let current = lofi ? Math.max(0, lessons.findIndex(item => item.id === progress.lesson))
   : Number.isInteger(saved.lesson) && lessons[saved.lesson] ? saved.lesson : 0;
@@ -37,14 +40,21 @@ let rangeEnd = lastBar;
 let gridLesson = null;
 let gridBar = -1;
 const rangeDraft = { start: 0, end: lastBar };
-const completed = new Set(!lofi && Array.isArray(saved.completed) ? saved.completed : []);
+function completedLessons(catalog, data, byId) {
+  const done = new Set();
+  catalog.lessons.forEach(({ id }, index) => {
+    const entry = byId?.[id];
+    const passed = byId ? entry?.completed === true : Array.isArray(data.completed) && data.completed.includes(index);
+    const rounds = byId ? entry?.rounds : data.challengeRounds?.[index];
+    if (passed || (Number.isInteger(rounds) && rounds >= challengeTarget)) done.add(index);
+  });
+  return done;
+}
+const completed = completedLessons(course, saved, progress?.byId);
 const challengeRounds = lessons.map(({ id }, index) => {
-  if (progress?.byId[id]?.completed === true) completed.add(index);
   const rounds = lofi ? progress.byId[id]?.rounds : saved.challengeRounds?.[index];
   if (completed.has(index) || !Number.isInteger(rounds) || rounds <= 0) return 0;
-  if (rounds < challengeTarget) return rounds;
-  completed.add(index);
-  return 0;
+  return rounds;
 });
 const smallTouchScreen = navigator.maxTouchPoints > 0 && matchMedia("(max-width: 960px)").matches;
 const mobilePads = [1, 2, 7];
@@ -62,13 +72,9 @@ const tempo = byId("tempo");
 const play = byId("play");
 const stop = byId("stop");
 const hitFeedback = byId("hit-feedback");
-const previousLesson = byId("previous-lesson");
-const nextLesson = byId("next-lesson");
 const courseDialog = byId("practice-course-dialog");
-const challengeNext = byId("challenge-next");
 const challengeResult = byId("challenge-result");
-const challengeProgress = byId("challenge-progress");
-const challengeCount = byId("challenge-count");
+let browsing = course;
 const lessonDisplay = byId("lesson-display");
 const volume = byId("volume");
 const metronome = byId("click");
@@ -106,23 +112,18 @@ function renderChallenge() {
   const reached = passed ? challengeTarget : challengeRounds[current];
   const label = passed ? "challengeComplete" : "challengeRounds";
   const counts = { reached, target: challengeTarget };
-  for (const lights of [challengeProgress, byId("practice-challenge-lights")]) {
-    if (!lights) continue;
-    for (const [index, light] of [...lights.children].entries()) {
-      light.classList.toggle("on", index < reached);
-    }
-    setCopy(lights, label, counts, "copyLabel");
+  const lights = byId("practice-challenge-lights");
+  for (const [index, light] of [...lights.children].entries()) {
+    light.classList.toggle("on", index < reached);
   }
-  setCopy(challengeCount, label, counts);
+  setCopy(lights, label, counts, "copyLabel");
   setCopy(byId("practice-challenge-summary"), label, counts);
 }
 
 function renderProgress(accuracy) {
   const total = lessons.filter((_, index) => completed.has(index)).length;
   const passed = completed.has(current);
-  byId("progress").value = total;
   const tally = { total, count: lessons.length };
-  setCopy(byId("progress-label"), "lessonTally", tally);
   byId("complete").checked = passed;
   renderChallenge();
   const summary = passed ? (total === lessons.length ? "allPassed" : "challengePassed") : "empty";
@@ -130,19 +131,7 @@ function renderProgress(accuracy) {
   else setCopy(challengeResult, "challengeWithAccuracy", () => ({
     summary: t(summary, tally), accuracy: t("finalAccuracy", { accuracy }),
   }));
-  const next = lessons[current + 1];
-  challengeNext.hidden = !passed || total === lessons.length || !next;
-  if (next) {
-    const values = () => ({ title: t(next.title) });
-    // 專注模式顯示短標籤，完整課名留在無障礙名稱。
-    setCopy(challengeNext.querySelector(".next-full"), "challengeNext", values);
-    setCopy(challengeNext.querySelector(".next-short"), "challengeNextShort");
-    setCopy(challengeNext, "challengeNext", values, "copyLabel");
-  }
-  for (const [index, button] of [...byId("weeks").querySelectorAll("button")].entries()) {
-    button.setAttribute("aria-current", String(index === current));
-    setCopy(button.lastElementChild, completed.has(index) ? "complete" : "empty");
-  }
+  if (!courseDialog.open || browsing === course) renderCatalog(course);
 }
 
 function renderPads() {
@@ -341,8 +330,14 @@ function selectLesson(index) {
     gridLanes = lanes.slice(0, padMap.length);
     syncPadMapping();
     renderPads();
-    setCopy(byId("lofi-fingers"), "lofiFingers", () => ({
-      layout: lesson.fingers.map((finger, i) => `${padTwo(lesson.defaultPads[i])} ${t(finger)}`).join(" · "),
+    byId("lofi-fingers").replaceChildren(...lesson.fingers.map((finger, i) => {
+      const row = document.createElement("div");
+      const sound = document.createElement("strong");
+      const hand = document.createElement("span");
+      sound.textContent = `${padTwo(lesson.defaultPads[i])}  ${sounds[i].label}`;
+      setCopy(hand, finger);
+      row.append(sound, hand);
+      return row;
     }));
   }
   for (const rule of document.querySelectorAll(".challenge-rule")) {
@@ -354,9 +349,8 @@ function selectLesson(index) {
   gridLesson = null;
   gridBar = -1;
   setCopy(byId("audio-error"), "empty");
-  previousLesson.disabled = index === 0;
-  nextLesson.disabled = index === lessons.length - 1;
-  byId("weeks").querySelectorAll("button")[index].closest(".week").open = true;
+  setCopy(byId("info-name"), lesson.title);
+  setCopy(byId("info-meta"), "lessonMeta", { number: padTwo(index + 1), bpm: lesson.bpm, bars: lastBar + 1 });
   setCopy(byId("lesson-number"), "lessonNumber", { number: String(index + 1).padStart(2, "0") });
   setCopy(byId("lesson-title"), lesson.title);
   setCopy(hitFeedback, "hitWaiting");
@@ -371,12 +365,57 @@ function selectLesson(index) {
   renderProgress();
 }
 
-byId("weeks").querySelectorAll("button").forEach((button, index) => {
-  button.addEventListener("click", () => {
-    switchLesson(index);
-    if (courseDialog.open) courseDialog.close();
-  });
+function renderCatalog(catalog) {
+  browsing = catalog;
+  const isLofi = catalog === lofiCourse;
+  const selected = isLofi ? "tab-lofi" : "tab-basic";
+  if (hasLofi) {
+    for (const tab of courseDialog.querySelectorAll('[role="tab"]')) {
+      tab.setAttribute("aria-selected", String(tab.id === selected));
+      tab.tabIndex = tab.id === selected ? 0 : -1;
+    }
+    byId("course-list").setAttribute("aria-labelledby", selected);
+  }
+  const data = catalog === course ? saved : readProgress(catalog);
+  const done = catalog === course ? completed : completedLessons(catalog, data, isLofi ? lofiProgress(data).byId : null);
+  view.renderCourse({ catalog, done, active: catalog === course ? current : -1, choose(index) {
+    if (catalog === course) {
+      switchLesson(index);
+      courseDialog.close();
+      return;
+    }
+    const url = new URL(location.href);
+    if (isLofi) url.searchParams.set("course", "lofi");
+    else url.searchParams.delete("course");
+    url.searchParams.set("pick", catalog.lessons[index].id ?? index);
+    location.assign(url);
+  } });
+}
+
+function showCatalog(catalog) {
+  renderCatalog(catalog);
+  const list = byId("weeks");
+  list.scrollTop = 0;
+  for (const week of list.querySelectorAll("details")) {
+    week.open = !!week.querySelector('[aria-current="true"]');
+  }
+  list.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+}
+byId("practice-course").addEventListener("click", () => {
+  courseDialog.showModal();
+  showCatalog(course);
 });
+if (hasLofi) {
+  byId("tab-basic").addEventListener("click", () => showCatalog(basicCourse));
+  byId("tab-lofi").addEventListener("click", () => showCatalog(lofiCourse));
+  courseDialog.querySelector(".course-tabs").addEventListener("keydown", event => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const basic = event.key === "Home" || (event.key !== "End" && browsing === lofiCourse);
+    showCatalog(basic ? basicCourse : lofiCourse);
+    byId(basic ? "tab-basic" : "tab-lofi").focus();
+  });
+}
 
 function switchLesson(index) {
   if (index === current || !lessons[index]) return;
@@ -384,17 +423,9 @@ function switchLesson(index) {
   save();
 }
 
-previousLesson.addEventListener("click", () => switchLesson(current - 1));
-nextLesson.addEventListener("click", () => switchLesson(current + 1));
-challengeNext.addEventListener("click", () => {
-  switchLesson(current + 1);
-  courseDialog.close();
-  lessonDisplay.focus({ preventScroll: true });
-});
-
 let swipeStart;
 lessonDisplay.addEventListener("pointerdown", (event) => {
-  if (event.pointerType === "touch") swipeStart = event.isPrimary && !event.target.closest("button") ? event : undefined;
+  if (event.pointerType === "touch") swipeStart = event.isPrimary && !event.target.closest(".practice-top-actions") ? event : undefined;
 });
 lessonDisplay.addEventListener("pointercancel", () => { swipeStart = undefined; });
 lessonDisplay.addEventListener("pointerup", (event) => {
@@ -821,6 +852,14 @@ byId("range-apply").addEventListener("click", () => {
 
 if (!lofi) renderPads();
 selectLesson(current);
+// 跨系列選課只在首次載入套用，重新整理仍從原有進度恢復。
+const entryUrl = new URL(location.href);
+if (entryUrl.searchParams.has("pick")) {
+  const pick = entryUrl.searchParams.get("pick");
+  switchLesson(lessons.findIndex((item, index) => String(item.id ?? index) === pick));
+  entryUrl.searchParams.delete("pick");
+  history.replaceState(history.state, "", entryUrl);
+}
 view.setStopHandler(stopRun);
 // 圖鑑試聽沿用既有 audio、master；開不起音訊時把拒絕傳回圖鑑，讓它清掉試聽狀態。
 view.setPreviewAudio(async (action) => {
@@ -828,6 +867,7 @@ view.setPreviewAudio(async (action) => {
   action(audio, master);
 });
 onLanguageChange(() => {
+  renderCatalog(browsing);
   renderScore(run ? run.visibleStep : -1);
   if (!run) renderPracticeUI();
   renderRangeDialog();

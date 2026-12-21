@@ -13,8 +13,21 @@ body:has(.practice-page) { height: 100dvh; overflow: hidden; background: #e9e6da
 .practice-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; flex: none; }
 .practice-title { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .practice-title .eyebrow { margin: 0 0 2px 2px; font-size: 10px; line-height: 1.2; color: #8b6b3f; letter-spacing: .05em; }
-.practice-title h1 { margin: 0; font-size: 15px; line-height: 1.2; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.practice-title h1 { margin: 0; font-size: 15px; line-height: 1.2; font-weight: 800; }
 .practice-top-actions { display: flex; align-items: center; gap: 5px; flex: none; }
+.practice-top-actions .repo-link { border-color: #cfc9bb; border-radius: 8px; background: transparent; color: #34423f; }
+#lesson-info { display: flex; align-items: center; gap: 5px; max-width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; position: relative; }
+#lesson-info::before { content: ""; position: absolute; inset: -20px 0 -5px; }
+#lesson-info > [aria-hidden] { color: #45645b; font-size: 15px; }
+#lesson-title { white-space: normal; text-align: left; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .practice-header .practice-top-actions button { min-width: 44px; padding-inline: 5px; }
+  .practice-title h1 { font-size: 14px; }
+}
+#info-name { font-size: 18px; }
+#info-meta { color: #52625e; }
+#lofi-fingers > div { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid #e3dfd3; }
+#lofi-fingers strong { white-space: pre; font-family: var(--mono); }
 .practice-top-actions #practice-course, .practice-top-actions #practice-settings {
   display: inline-flex; align-items: center; justify-content: center; letter-spacing: normal;
 }
@@ -156,10 +169,20 @@ body:has(.practice-page) { height: 100dvh; overflow: hidden; background: #e9e6da
 .practice-sheet .mapping { margin: 0; border-top: 1px solid #e9e5d9; }
 .practice-sheet .mapping p { color: #5d6c68; }
 .practice-course { width: min(480px, calc(100vw - 32px)); }
-.practice-course .practice-sheet-body { padding: 14px 16px 20px; gap: 12px; }
+.practice-course .practice-sheet-body { padding: 10px 14px 16px; gap: 10px; }
+.course-tabs { display: flex; flex: none; padding: 3px; border-radius: 10px; background: #ebe8dd; }
+.course-tabs button { flex: 1; min-height: 44px; border: none; border-radius: 8px; font-weight: 700; color: #43534d; background: transparent; }
+.course-tabs button[aria-selected="true"] { background: #284c40; color: #fff; }
+#course-list { min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+#course-list .course-heading { flex: none; }
+#course-list progress { flex: 1; min-width: 0; }
+#course-list #weeks { overflow: auto; overscroll-behavior: contain; }
+#course-list .week { flex: none; }
+#course-list .flat { border: 0; padding: 0; background: transparent; }
+#course-list small { margin-left: auto; font-size: 11px; color: #52625e; white-space: nowrap; }
+#storage-error:empty { display: none; }
 .practice-challenge-note { width: min(360px, calc(100vw - 32px)); }
 .practice-challenge-note .challenge-rule { margin: 0 2px; font-size: 13px; line-height: 1.6; color: #34423f; }
-.practice-course #notation { display: none; }
 .practice-current {
   display: flex; flex-direction: column; gap: 8px; padding: 12px 14px;
   border: 1px solid #d8d2c3; border-radius: 12px; background: #f6f2e7;
@@ -168,43 +191,21 @@ body:has(.practice-page) { height: 100dvh; overflow: hidden; background: #e9e6da
   margin: 0 2px; font-size: 11px; line-height: 1.4; font-weight: 800; letter-spacing: .08em; color: #6a7975;
 }
 .practice-current .practice-tip { padding: 0; border-radius: 0; background: none; color: #283633; font-size: 14px; line-height: 1.6; }
-.practice-lesson-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.practice-lesson-nav button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; padding: 0 8px;
-  border: 1px solid #cfc8b8; border-radius: 8px; background: #fbf9f2; color: #263633; font-size: 13px; font-weight: 700;
-}
-.practice-lesson-nav button:not(:disabled):hover { background: #efebe0; border-color: #a9a592; }
-.practice-lesson-nav button:disabled { opacity: .45; }
-.practice-sheet .challenge {
-  display: flex; flex-direction: column; margin: 0; padding: 12px 14px; gap: 6px;
-  border: 1px solid #e0dbcd; border-radius: 12px; background: #fbfaf4;
-}
-.practice-sheet .challenge-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.practice-sheet .challenge h2 { margin: 0; font-size: 14px; line-height: 1.4; color: #1d2c29; }
-.practice-sheet .challenge .lights { gap: 5px; margin: 0; }
-.practice-sheet .challenge .light { width: 15px; height: 15px; }
 .practice-sheet .challenge-count { margin: 0 2px; font-size: 12px; line-height: 1.5; color: #5d6c68; }
 .practice-sheet #challenge-result { margin: 0; font-size: 12px; line-height: 1.5; font-weight: 700; color: #2c5a43; }
 .practice-sheet #challenge-result:empty { display: none; }
-.practice-sheet .challenge:has(#challenge-result:not(:empty)) #challenge-count { display: none; }
-.practice-sheet #challenge-next:not([hidden]) { display: block; width: 100%; min-height: 44px; margin: 2px 0 0; padding: 8px 12px; border: 0; border-radius: 8px; background: #35644b; color: #fff; font-size: 13px; font-weight: 700; text-align: center; }
-.practice-sheet .challenge-help { margin-top: 2px; color: #5d6c68; }
-.practice-sheet .challenge-help summary { min-height: 44px; padding-inline: 2px; font-size: 12px; font-weight: 700; color: #465652; }
-.practice-sheet .challenge-help p { margin: 0 2px; font-size: 12px; line-height: 1.6; }
 .practice-sheet .complete {
   display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 9px 12px;
   border: 1px solid #e4dfd3; border-radius: 10px; background: #f7f4ea; color: #3b4946; font-size: 12px; font-weight: 600; line-height: 1.5;
 }
 .practice-sheet .complete input { flex: none; margin: 0; }
-.practice-course-path { display: flex; flex-direction: column; gap: 8px; }
 .practice-sheet .course-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.practice-sheet .course-heading h2 { margin: 0 2px; font-size: 15px; line-height: 1.4; color: #1d2c29; }
 .practice-sheet #progress-label { padding: 3px 8px; border-radius: 999px; background: #efebe0; color: #52625e; font-size: 11px; line-height: 1.4; font-weight: 700; white-space: nowrap; }
 .practice-sheet progress { appearance: none; display: block; width: 100%; height: 6px; margin: 0; border: 0; border-radius: 999px; overflow: hidden; background: #e6e1d3; accent-color: #35644b; }
 .practice-sheet progress::-webkit-progress-bar { background: #e6e1d3; border-radius: 999px; }
 .practice-sheet progress::-webkit-progress-value { background: #35644b; border-radius: 999px; }
 .practice-sheet progress::-moz-progress-bar { background: #35644b; border-radius: 999px; }
-.practice-sheet #weeks { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; counter-reset: lesson; }
+.practice-sheet #weeks { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
 .practice-sheet .week {
   margin: 0; padding: 0 8px; border: 1px solid #e4dfd1; border-radius: 10px; background: #f6f3e9;
 }
@@ -222,26 +223,21 @@ body:has(.practice-page) { height: 100dvh; overflow: hidden; background: #e9e6da
 .practice-sheet .week[open] summary::after { transform: rotate(225deg); }
 .practice-sheet .week button {
   display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 6px;
-  width: 100%; min-height: 44px; margin: 0; padding: 6px 8px; counter-increment: lesson;
+  width: 100%; min-height: 44px; margin: 0; padding: 6px 8px;
   border: 1px solid transparent; border-radius: 8px; background: transparent; color: #2c3b38; text-align: left; font-size: 13px; line-height: 1.4;
 }
 .practice-sheet .week button + button { margin-top: 2px; }
-.practice-sheet .week button::before {
-  content: counter(lesson, decimal-leading-zero); font: 700 11px/1.4 var(--mono); color: #7b8a85;
-}
+.practice-sheet .lesson-index { font: 700 12px/1.4 var(--mono); color: #52625e; }
 .practice-sheet .week button:hover { background: #ebe6d8; }
 .practice-sheet .week button[aria-current="true"] { background: #f5e6e1; border-color: #d9a59d; color: #7f271f; font-weight: 800; }
-.practice-sheet .week button[aria-current="true"]::before { color: #9b3a2e; }
 .practice-sheet .lesson-done:empty { display: none; }
 .practice-sheet .lesson-done:not(:empty) {
   padding: 2px 7px; border-radius: 999px; background: #e0efe5; color: #2c5a43; font-size: 11px; line-height: 1.4; font-weight: 700; white-space: nowrap;
 }
 .practice-sheet .week button[aria-current="true"] .lesson-done:not(:empty) { background: #fbfaf4; color: #7f271f; }
-.practice-sheet .next-short { display: none; }
 .practice-sheet .practice-settings-controls { display: flex; flex-direction: column; gap: 8px; }
 .practice-settings-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .practice-sheet .modes .practice-preset { min-height: 44px; }
-.practice-sheet .practice-notation { display: none; }
 .practice-sheet .midi-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .practice-sheet #mapping-fields { display: flex; flex-wrap: wrap; gap: 8px 14px; }
 .practice-preset, #range-apply {
@@ -355,10 +351,6 @@ body:has(.practice-page) { height: 100dvh; overflow: hidden; background: #e9e6da
 
 @media (prefers-reduced-motion: reduce) { .practice-page * { transition: none !important; } }
 
-.practice-course .course-switch {
-  display: flex; align-items: center; min-height: 44px; padding: 0 12px;
-  background: #e3e9e4; color: #254842; border-radius: 8px; font-weight: 700;
-}
 .lofi .practice-bar-tabs { min-width: 0; overflow-x: auto; grid-template-columns: repeat(var(--bar-count), minmax(54px, 1fr)); }
 #lofi-fingers { margin: 0; font-size: 13px; line-height: 1.6; color: #405854; }
 .lofi #mapping-fields label[hidden] { display: none; }

@@ -15,8 +15,7 @@ test("Ghost Jam 五軌：兩小節、同敲、最後一格與回到原課", asyn
   });
   await page.goto("/");
   await page.locator("#practice-course").click();
-  await page.locator(".course-switch").click();
-  await page.locator("#practice-course").click();
+  await page.locator("#tab-lofi").click();
   await page.locator("#weeks button").filter({ hasText: "Ghost Jam" }).click();
   await expect(page.locator("#lesson-title")).toHaveText("Ghost Jam");
   await expect(page.locator("#practice-bar-tabs button")).toHaveCount(2);
@@ -39,11 +38,14 @@ test("Ghost Jam 五軌：兩小節、同敲、最後一格與回到原課", asyn
   await page.setViewportSize({ width: 1210, height: 686 });
   await page.screenshot({ path: info.outputPath("lofi-desktop.png") });
   expect(await page.locator("#practice-info-card").evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
-  await page.locator("#practice-course").click();
-  await expect(page.locator("#lofi-fingers")).toContainText("08 右中指");
-  await page.locator(".course-switch").scrollIntoViewIfNeeded();
+  await page.locator("#lesson-info").click();
+  await expect(page.locator("#lofi-fingers > div").filter({ hasText: "08" })).toContainText("右中指");
   await page.screenshot({ path: info.outputPath("lofi-course.png") });
-  await page.locator(".course-switch").click();
+  await closeDialog(page.locator("#lesson-info-dialog"));
+  await page.locator("#practice-course").click();
+  await page.locator("#tab-basic").click();
+  await page.locator("#weeks summary").first().click();
+  await page.locator("#weeks button").nth(1).click();
   await expect(page.locator("#practice-grid .grid-step")).toHaveCount(48);
   await expect(page.locator("#practice-challenge-lights .on")).toHaveCount(2);
 });
@@ -133,13 +135,15 @@ async function checkLofiBars(page, info, title, pattern, pads, bars) {
     }
     await page.screenshot({ path: info.outputPath(`bar-${bar + 1}.png`) });
   }
-  await page.locator("#practice-course").click();
   if (title === "Straight and Swung") {
+    await page.locator("#lesson-info").click();
     const tip = page.locator("#practice-guide-tip");
     await expect(tip).toContainText("OPEN 是開放腳踏鈸");
     await tip.scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath("open-tip.png") });
+    await closeDialog(page.locator("#lesson-info-dialog"));
   }
+  await page.locator("#practice-course").click();
   await page.locator("#weeks button").filter({ hasText: "Ghost Jam" }).click();
   await expect(page.locator("#pads button")).toHaveCount(5);
   await expect(page.locator("#practice-challenge-lights .on")).toHaveCount(0);
@@ -410,34 +414,68 @@ test("短高度寬版 1210×686：播放列並排、Pad 摘要與提示不裁切
   await page.screenshot({ path: info.outputPath("practice-short-wide.png") });
 });
 
-test("選課面板：淺色面板、只顯示完整下一課按鈕，開啟時帶到目前課程", async ({ page }, info) => {
+test("選課面板：分頁瀏覽不換課，跨系列選課保留進度，GitHub 只在首頁", async ({ page }, info) => {
   await page.addInitScript(() => localStorage.setItem("mpc-finger-drums-v1",
     JSON.stringify({ lesson: 7, pads: [1, 2, 7], completed: [0, 1], challengeRounds: [5, 5] })));
   await page.goto("/");
+  await expect(page.locator(".repo-link")).toHaveAttribute("href", "https://github.com/FocacciaSyin/MpcFingerDrumTrainer");
+  await expect(page.locator(".repo-link")).toHaveAttribute("target", "_blank");
+  await page.screenshot({ path: info.outputPath("root.png") });
   await page.locator("#practice-course").click();
   const dialog = page.locator("#practice-course-dialog");
-  await expect(dialog).toBeVisible();
-  const styles = await page.evaluate(() => {
-    const sheet = document.querySelector("#practice-course-dialog");
-    const current = sheet.querySelector("#weeks button[aria-current='true']");
-    const body = sheet.querySelector(".practice-sheet-body").getBoundingClientRect();
-    const rect = current.getBoundingClientRect();
-    return {
-      background: getComputedStyle(sheet).backgroundColor,
-      color: getComputedStyle(sheet).color,
-      nextShort: getComputedStyle(sheet.querySelector("#challenge-next .next-short")).display,
-      currentVisible: rect.top >= body.top - 1 && rect.bottom <= body.bottom + 1,
-    };
-  });
-  expect(styles.background).toBe("rgb(251, 250, 244)");
-  expect(styles.color).toBe("rgb(20, 34, 32)");
-  expect(styles.nextShort).toBe("none");
+  await expect(dialog.locator("#complete, .challenge, #practice-guide-tip")).toHaveCount(0);
+  await expect(dialog.locator("details[open]")).toHaveCount(1);
+  await expect(dialog.locator("#progress-label")).toContainText("2 / 12");
   await expect.poll(() => page.evaluate(() => {
     const body = document.querySelector("#practice-course-dialog .practice-sheet-body").getBoundingClientRect();
     const rect = document.querySelector("#weeks button[aria-current='true']").getBoundingClientRect();
     return rect.top >= body.top - 1 && rect.bottom <= body.bottom + 1;
   })).toBe(true);
   await page.screenshot({ path: info.outputPath("practice-course-redesign.png") });
+  await page.locator("#tab-basic").press("ArrowRight");
+  await expect(page.locator("#weeks button")).toHaveCount(10);
+  await page.screenshot({ path: info.outputPath("lofi-list.png") });
+  await closeDialog(dialog);
+  await expect(page.locator("#lesson-number")).toContainText("08");
+  await page.locator("#practice-course").click();
+  await expect(page.locator("#tab-basic")).toHaveAttribute("aria-selected", "true");
+  await page.locator("#tab-lofi").click();
+  await page.locator("#weeks button").filter({ hasText: "Quarter Pocket" }).click();
+  await expect(page.locator("#lesson-title")).toHaveText("Quarter Pocket");
+  await expect(page.locator(".repo-link")).toHaveCount(0);
+  await page.locator("#lesson-info").click();
+  await page.screenshot({ path: info.outputPath("info.png") });
+  await closeDialog(page.locator("#lesson-info-dialog"));
+  const settings = await openSettings(page);
+  await settings.locator("#complete").check();
+  await closeDialog(settings);
+  await page.reload();
+  await expect(page.locator("#lesson-title")).toHaveText("Quarter Pocket");
+  await page.locator("#practice-course").click();
+  await expect(page.locator("#progress-label")).toContainText("1 / 10");
+  await expect(page.locator("#weeks [aria-current=true]")).toBeInViewport();
+  await page.locator("#tab-basic").click();
+  await expect(page.locator("#progress-label")).toContainText("2 / 12");
+  await page.setViewportSize({ width: 1210, height: 686 });
+  await page.locator("#weeks summary").first().click();
+  await page.screenshot({ path: info.outputPath("desktop.png") });
+});
+
+test("逐堂選取四週及 Lofi 全部課程", async ({ page }) => {
+  for (const [url, count] of [["/", 12], ["/?course=lofi", 10]]) {
+    await page.goto(url);
+    for (let index = 0; index < count; index++) {
+      await page.locator("#practice-course").click();
+      const lesson = page.locator("#weeks button").nth(index);
+      if (url === "/" && !await lesson.isVisible()) {
+        await page.locator("#weeks summary").nth(Math.floor(index / 3)).click();
+      }
+      const title = await lesson.locator("span").nth(1).innerText();
+      await lesson.click();
+      await expect(page.locator("#lesson-title")).toHaveText(title);
+      await expect(page.locator("#practice-course-dialog")).toBeHidden();
+    }
+  }
 });
 
 test("連線失敗時主畫面顯示短狀態且不與相鄰按鈕重疊", async ({ page }) => {

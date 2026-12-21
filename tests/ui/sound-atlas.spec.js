@@ -261,7 +261,7 @@ test("播放中開啟圖鑑：停止跟打、返回不重播，選課速度音�
   };
   await openPractice(page, { saved });
   const title = await page.locator("#lesson-title").innerText();
-  const lights = page.locator("#challenge-progress .light.on");
+  const lights = page.locator("#practice-challenge-lights .light.on");
   await expect(lights).toHaveCount(2);
 
   const settingsDialog = await openSettings(page);

@@ -217,7 +217,7 @@ test("保存同名副本、重開後載入跟打、取消或確認刪除，返�
 
   await page.reload();
   await expect(page.locator("#weeks button").nth(10)).toHaveAttribute("aria-current", "true");
-  await expect(page.locator("#challenge-progress .on")).toHaveCount(2);
+  await expect(page.locator("#practice-challenge-lights .on")).toHaveCount(2);
   await page.screenshot({ path: info.outputPath("lesson-11-kept.png"), fullPage: true });
   const last = await openStudio(page);
   await library(last).getByRole("button", { name: "我的節奏庫" }).click();
@@ -508,7 +508,7 @@ test("模擬 MIDI 錄製→保存→重開載入→循環下載→第 11 課重�
 
   await page.reload();
   await expect(page.locator("#weeks button").nth(10)).toHaveAttribute("aria-current", "true");
-  await expect(page.locator("#challenge-progress .on")).toHaveCount(2);
+  await expect(page.locator("#practice-challenge-lights .on")).toHaveCount(2);
   const last = await openStudio(page);
   await library(last).getByRole("button", { name: "我的節奏庫" }).click();
   await expect(library(last).locator(".rhythm-item")).toHaveCount(1);

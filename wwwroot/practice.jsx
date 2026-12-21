@@ -8,7 +8,7 @@ import { SoundAtlas } from "./sound-atlas.jsx";
 import "./style.css";
 import "./practice-single.css";
 
-const { counts, lessons, sounds, weeks } = course;
+const { counts, sounds } = course;
 
 // trainer.js 負責跟打判定與音訊排程，這裡只提供畫面與控制項掛載點。
 let stopPlayback = () => {};
@@ -29,6 +29,38 @@ function Sheet({ id, className = "", titleId, titleKey, children }) {
   );
 }
 
+function CourseList({ catalog, active, done, choose }) {
+  const { lessons, weeks } = catalog;
+  function row(lesson, index) {
+    return (
+      <button key={lesson.id ?? index} type="button" aria-current={index === active} onClick={() => choose(index)}>
+        <span className="lesson-index">{String(index + 1).padStart(2, "0")}</span>
+        <span>{t(lesson.title)}</span>
+        {done.has(index) ? <span className="lesson-done" aria-label={t("complete")}>✓</span>
+          : <small>{weeks ? `${lesson.bpm} BPM` : t("barCount", { bars: lesson.bars.length })}</small>}
+      </button>
+    );
+  }
+  return <>
+    <div className="course-heading">
+      <span id="progress-label">{t("lessonTally", { total: done.size, count: lessons.length })}</span>
+      <progress id="progress" aria-label={t("courseProgress")} max={lessons.length} value={done.size} />
+    </div>
+    <nav id="weeks" aria-label={t(weeks ? "fourWeeks" : "lofiTitle")}>
+      {weeks ? weeks.map((title, index) => {
+        const start = index * 3;
+        const group = lessons.slice(start, start + 3);
+        return <details key={index} className="week" open={Math.floor(active / 3) === index}>
+          <summary>{t("week", { number: index + 1, title: t(title) })}
+            <small>{group.filter((_, i) => done.has(start + i)).length}/{group.length}</small>
+          </summary>
+          {group.map((lesson, i) => row(lesson, start + i))}
+        </details>;
+      }) : <div className="week flat">{lessons.map(row)}</div>}
+    </nav>
+  </>;
+}
+
 function Machine() {
   const [atlas, setAtlas] = useState(false);
   function openAtlas() {
@@ -41,7 +73,9 @@ function Machine() {
       <header className="practice-header" id="lesson-display">
         <div className="practice-title">
           <p className="eyebrow"><span id="lesson-number" /> <span>· 4/4</span></p>
-          <h1 id="lesson-title" aria-live="polite" />
+          <h1 aria-live="polite"><button id="lesson-info" type="button" aria-haspopup="dialog" aria-controls="lesson-info-dialog" data-copy-title="lessonInfo">
+            <span id="lesson-title" /><span aria-hidden="true">ⓘ</span><span className="sr-only" data-copy="lessonInfo" />
+          </button></h1>
           <p id="playhead" className="sr-only" />
         </div>
         <div className="practice-top-actions">
@@ -51,6 +85,12 @@ function Machine() {
           </button>
           <button id="practice-course" type="button" aria-haspopup="dialog" aria-controls="practice-course-dialog" data-copy="chooseLesson" />
           <button id="practice-settings" type="button" aria-haspopup="dialog" aria-controls="practice-settings-dialog" data-copy="practiceSettings" />
+          {!lofi && <a className="repo-link" href="https://github.com/FocacciaSyin/MpcFingerDrumTrainer" target="_blank" rel="noopener noreferrer"
+            data-copy-label="repository" data-copy-title="repository">
+            <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656" />
+            </svg>
+          </a>}
         </div>
       </header>
 
@@ -104,63 +144,28 @@ function Machine() {
       <span id="practice-guide-fill" hidden />
       <div id="hit-feedback" className="sr-only" role="group" data-copy-label="hitFeedback" />
 
-      <Sheet id="practice-course-dialog" className="practice-course" titleId="practice-course-title" titleKey={lofi ? "lofiTitle" : "fourWeeks"}>
-        {hasLofi && <a className="course-switch" href={lofi ? "./" : "?course=lofi"} data-copy={lofi ? "fourWeeks" : "lofiLink"} />}
-        <section className="practice-current" aria-labelledby="practice-course-title">
+      <Sheet id="practice-course-dialog" className="practice-course" titleId="practice-course-title" titleKey="coursePicker">
+        {hasLofi && <div className="course-tabs" role="tablist" aria-labelledby="practice-course-title">
+          <button id="tab-basic" type="button" role="tab" aria-controls="course-list" data-copy="fourWeeks" />
+          <button id="tab-lofi" type="button" role="tab" aria-controls="course-list" data-copy="lofiTitle" />
+        </div>}
+        <div id="course-list" role={hasLofi ? "tabpanel" : undefined} />
+        <p id="storage-error" className="notice" role="status" />
+      </Sheet>
+      <Sheet id="lesson-info-dialog" className="lesson-info" titleId="lesson-info-title" titleKey="lessonInfo">
+        <strong id="info-name" />
+        <p id="info-meta" />
+        <section className="practice-current">
           <p className="practice-section-label" data-copy="howToPractice" />
           <p id="practice-guide-tip" className="practice-tip" />
-          {lofi && <p id="lofi-fingers" />}
-          <div className="practice-lesson-nav">
-            <button id="previous-lesson" type="button" data-copy-label="previousLesson">
-              <span aria-hidden="true">‹</span> <span data-copy="previousLesson" />
-            </button>
-            <button id="next-lesson" type="button" data-copy-label="nextLesson">
-              <span data-copy="nextLesson" /> <span aria-hidden="true">›</span>
-            </button>
-          </div>
         </section>
-        <section className="challenge" aria-labelledby="challenge-title">
-          <div className="challenge-top">
-            <h2 id="challenge-title" data-copy="challenge" />
-            <div id="challenge-progress" className="lights" role="img">
-              {Array.from({ length: challengeTarget }, (_, index) => <span key={index} className="light" />)}
-            </div>
-          </div>
-          <p id="challenge-count" className="challenge-count" />
-          <p id="challenge-result" role="status" />
-          <button id="challenge-next" type="button" hidden>
-            <span className="next-full" />
-            <span className="next-short" />
-          </button>
-          <details className="challenge-help">
-            <summary data-copy="challengeRules" />
-            <p className="challenge-rule" />
-          </details>
-        </section>
-        <label className="complete"><input id="complete" type="checkbox" /> <span data-copy="markComplete" /></label>
-        <p id="storage-error" className="notice" role="status" />
-        <div id="notation" className="practice-notation" />
-        <section className="practice-course-path" aria-labelledby="course-title">
-          <div className="course-heading">
-            <h2 id="course-title" data-copy="courseTitle" />
-            <span id="progress-label" />
-          </div>
-          <progress id="progress" data-copy-label="courseProgress" max={lessons.length} value={0} />
-          <nav id="weeks" data-copy-label={lofi ? "lofiTitle" : "fourWeeks"}>
-            {weeks.map((_, index) => (
-              <details key={index} className="week">
-                <summary />
-                {(lofi ? lessons : lessons.slice(index * 3, index * 3 + 3)).map(({ id, title }) => (
-                  <button key={id ?? title[0]} type="button"><span /><span className="lesson-done" /></button>
-                ))}
-              </details>
-            ))}
-          </nav>
-        </section>
+        {lofi && <><strong data-copy="lofiFingers" /><div id="lofi-fingers" /></>}
       </Sheet>
+      <div id="notation" hidden />
 
       <Sheet id="practice-challenge-dialog" className="practice-challenge-note" titleId="practice-challenge-title" titleKey="challengeRules">
         <p id="practice-challenge-summary" className="challenge-count" role="status" />
+        <p id="challenge-result" role="status" />
         <p className="challenge-rule" />
       </Sheet>
 
@@ -203,6 +208,7 @@ function Machine() {
             </div>
             <button id="apply-mobile-pads" className="practice-preset" type="button" />
           </details>
+          <label className="complete"><input id="complete" type="checkbox" /> <span data-copy="markComplete" /></label>
           <details className="mapping">
             <summary data-copy="diagnostics" />
             <p data-copy="diagnosticsHelp" />
@@ -324,17 +330,10 @@ export function mountPractice() {
   const root = createRoot(document.getElementById("root"));
   flushSync(() => root.render(<PracticePage />));
   initLanguage();
-  const courseWeeks = document.querySelectorAll("#weeks .week");
-  courseWeeks.forEach((week, index) => {
-    setCopy(week.querySelector("summary"), lofi ? "lofiTitle" : "week", () => ({ number: index + 1, title: t(weeks[index]) }));
-    week.querySelectorAll("button > span:first-child").forEach((title, lessonIndex) => {
-      setCopy(title, lessons[index * 3 + lessonIndex].title);
-    });
-  });
+  const listRoot = createRoot(document.getElementById("course-list"));
 
   const pads = document.getElementById("pads");
   const settings = document.getElementById("practice-settings-dialog");
-  const courseDialog = document.getElementById("practice-course-dialog");
   const connectionDialog = document.getElementById("practice-connection-dialog");
   const rangeDialog = document.getElementById("practice-range-dialog");
   const padsRoot = createRoot(pads);
@@ -346,19 +345,16 @@ export function mountPractice() {
   settings.addEventListener("click", (event) => {
     if (event.target.closest(".studio-open")) settings.close();
   });
-  document.getElementById("practice-course").addEventListener("click", () => {
-    const current = document.getElementById("weeks").querySelector('[aria-current="true"]');
-    current?.closest(".week").setAttribute("open", "");
-    courseDialog.showModal();
-    if (lofi && lessons.length === 1) courseDialog.querySelector(".practice-sheet-body").scrollTop = 0;
-    else requestAnimationFrame(() => current?.scrollIntoView({ block: "center" }));
-  });
+  document.getElementById("lesson-info").addEventListener("click", () => document.getElementById("lesson-info-dialog").showModal());
   document.getElementById("practice-midi-chip").addEventListener("click", () => connectionDialog.showModal());
   document.getElementById("practice-range-open").addEventListener("click", () => rangeDialog.showModal());
   const challengeDialog = document.getElementById("practice-challenge-dialog");
   document.getElementById("practice-challenge-help").addEventListener("click", () => challengeDialog.showModal());
 
   return {
+    renderCourse(props) {
+      flushSync(() => listRoot.render(<CourseList {...props} />));
+    },
     renderPads(padMap, onPreview) {
       flushSync(() => padsRoot.render(<Pads padMap={padMap} onPreview={onPreview} />));
       for (const [index, number] of padMap.entries()) {

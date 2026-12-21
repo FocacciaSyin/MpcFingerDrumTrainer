@@ -298,7 +298,7 @@ test("跨組錄製下載，兩種檔案在新工作階段都能跟打", async ({
   await button(/跟打/).click();
   await button("返回").click();
   await page.reload();
-  await expect(page.locator("#challenge-progress .on")).toHaveCount(2);
+  await expect(page.locator("#practice-challenge-lights .on")).toHaveCount(2);
   await expect(page.locator("#pads .kick")).toHaveAttribute("data-pad","3");
   await expect(page.locator("#notation table")).toHaveCount(2);
   await expect(page.locator("#weeks button")).toHaveCount(12);

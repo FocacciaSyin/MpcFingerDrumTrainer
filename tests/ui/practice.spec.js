@@ -34,7 +34,7 @@ test("兩小節跟打：同拍命中與錯打、停止保留、重播清空", as
 
 test("兩小節都達標就亮燈，重新開頁後保留", async ({ page }, testInfo) => {
   await page.goto("/");
-  const lights = page.locator("#challenge-progress .light.on");
+  const lights = page.locator("#practice-challenge-lights .light.on");
   await expect(lights).toHaveCount(0);
   await page.getByRole("button", { name: /▶ PLAY/ }).click();
 
