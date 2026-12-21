@@ -1,5 +1,6 @@
-import { challengeAccuracy, challengeTarget, createChallenge, padNumbers, getBar, judgeHit, lessonTargets, sixteenths as BAR_COUNTS } from "./lessons.js";
+import { challengeAccuracy, challengeBars, challengeTarget, createChallenge, padNumbers, getBar, judgeHit, lessonTargets, sixteenths as BAR_COUNTS } from "./lessons.js";
 import { course, lofi } from "./practice-course.js";
+import { lofiProgress } from "./lessons/lofi.js";
 import { ppqn, toMs, scheduleAudio } from "./rhythm.js";
 import { mountStudio } from "./studio.jsx";
 import { BarFeedback, barsPerPage } from "./practice-bar-feedback.js";
@@ -14,7 +15,6 @@ import { onLanguageChange, setCopy, t } from "./i18n.js";
 const { sounds, lessons, counts } = course;
 const steps = counts.length;
 const division = steps / 4;
-const lastBar = (lessons[0].bars?.length ?? 4) - 1;
 const view = mountPractice();
 const byId = (id) => document.getElementById(id);
 const diagnostics = setupDiagnostics(byId("pads"), byId("export-diagnostics"), byId("diagnostics-storage-note"));
@@ -27,30 +27,35 @@ try {
   setCopy(storageError, "storageRead");
 }
 
-let current = Number.isInteger(saved.lesson) && lessons[saved.lesson] ? saved.lesson : 0;
+const progress = lofi ? lofiProgress(saved) : null;
+let current = lofi ? Math.max(0, lessons.findIndex(item => item.id === progress.lesson))
+  : Number.isInteger(saved.lesson) && lessons[saved.lesson] ? saved.lesson : 0;
+let lastBar = (lessons[current].bars?.length ?? 4) - 1;
 let selectedBar = 0;
 let rangeStart = 0;
 let rangeEnd = lastBar;
 let gridLesson = null;
 let gridBar = -1;
 const rangeDraft = { start: 0, end: lastBar };
-const completed = new Set(Array.isArray(saved.completed) ? saved.completed : []);
-const challengeRounds = lessons.map((_, index) => {
-  const rounds = saved.challengeRounds?.[index];
+const completed = new Set(!lofi && Array.isArray(saved.completed) ? saved.completed : []);
+const challengeRounds = lessons.map(({ id }, index) => {
+  if (progress?.byId[id]?.completed === true) completed.add(index);
+  const rounds = lofi ? progress.byId[id]?.rounds : saved.challengeRounds?.[index];
   if (completed.has(index) || !Number.isInteger(rounds) || rounds <= 0) return 0;
   if (rounds < challengeTarget) return rounds;
   completed.add(index);
   return 0;
 });
-const mobilePads = lessons[current].defaultPads ?? [1, 2, 7];
-// 舊版會連預設值一起儲存，只替換完全符合舊預設的配置。
-const oldGhostLayout = lofi && JSON.stringify(saved.pads) === "[1,2,7,5,6]" && !saved.layoutVersion;
 const smallTouchScreen = navigator.maxTouchPoints > 0 && matchMedia("(max-width: 960px)").matches;
-let padMap = lofi || smallTouchScreen ? [...mobilePads] : [1, 2, 5];
-if (!oldGhostLayout && Array.isArray(saved.pads) && saved.pads.length === sounds.length &&
-    new Set(saved.pads).size === sounds.length && saved.pads.every((number) => padNumbers.includes(number))) {
-  padMap = saved.pads;
+const mobilePads = [1, 2, 7];
+function lessonPads(lesson) {
+  const pads = lofi ? progress.byId[lesson.id]?.pads : saved.pads;
+  const count = lesson.defaultPads?.length ?? sounds.length;
+  if (Array.isArray(pads) && pads.length === count && new Set(pads).size === count &&
+      pads.every(number => padNumbers.includes(number))) return [...pads];
+  return [...(lesson.defaultPads ?? (smallTouchScreen ? mobilePads : [1, 2, 5]))];
 }
+let padMap = lessonPads(lessons[current]);
 
 const stepStrip = byId("steps");
 const tempo = byId("tempo");
@@ -81,9 +86,14 @@ let runId = 0;
 
 function save() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify({
+    if (lofi) {
+      progress.lesson = lessons[current].id;
+      progress.byId[progress.lesson] = {
+        completed: completed.has(current), rounds: challengeRounds[current], pads: [...padMap],
+      };
+    }
+    localStorage.setItem(storageKey, JSON.stringify(progress ?? {
       lesson: current, completed: [...completed], pads: padMap, challengeRounds,
-      layoutVersion: lofi ? 2 : undefined,
     }));
     setCopy(storageError, "empty");
   } catch {
@@ -148,8 +158,9 @@ function renderPads() {
 }
 
 const STEP_NAMES = counts.map((value, i) => i % division ? `${Math.floor(i / division) + 1}${value}` : value);
-const GRID_LANES = sounds.map((sound, index) => ({ ...sound, index }));
-if (!lofi) GRID_LANES.reverse();
+const lanes = sounds.map((sound, index) => ({ ...sound, index }));
+if (!lofi) lanes.reverse();
+let gridLanes = lanes.slice(0, padMap.length);
 const padTwo = (number) => String(number).padStart(2, "0");
 
 function barTagLabel(lesson, index) {
@@ -165,7 +176,8 @@ function barHintText(lesson, index) {
   const prefix = rangeStart === rangeEnd
     ? t("practiceBarSinglePrefix", { bar: index + 1 })
     : (rangeStart !== 0 || rangeEnd !== lastBar ? t("practiceBarRangePrefix", { start: rangeStart + 1, end: rangeEnd + 1 }) : "");
-  if (lofi) return rangeStart === rangeEnd ? t("lofiSolo", { bar: index + 1 }) : t("lofiLoop");
+  if (lofi) return rangeStart === 0 && rangeEnd === lastBar
+    ? t("lofiLoop", { bars: lastBar + 1 }) : t("lofiPartial");
   const hasFill = Boolean(lesson.fill) && JSON.stringify(lesson.fill) !== JSON.stringify(lesson.beat);
   const base = !hasFill ? t("practiceBarHintSame")
     : index === 3 ? t("practiceBarHintFillBar4") : t("practiceBarHintFillOther");
@@ -175,11 +187,11 @@ function padBeatLabel(lesson, barIndex, padNumber, compact = false) {
   const soundIndex = padMap.indexOf(padNumber);
   let soundId;
   if (soundIndex >= 0) soundId = sounds[soundIndex].id;
-  const lane = GRID_LANES.find((item) => item.id === soundId);
+  const lane = gridLanes.find((item) => item.id === soundId);
   if (!lane) return "";
   const positions = [...getBar(lesson, barIndex)[lane.index]].map(Number);
   if (!positions.length) return "";
-  if (positions.length === 8) return "1&～4&";
+  if (positions.length === steps) return lofi ? "1～4a" : "1&～4&";
   if (compact && positions.length >= 5) return `${STEP_NAMES[positions[0]]}～${STEP_NAMES[positions[positions.length - 1]]}`;
   return positions.map((pos) => STEP_NAMES[pos]).join("・");
 }
@@ -191,7 +203,7 @@ function renderStepGrid(lesson, barIndex) {
   const header = `<span class="lane-label" aria-hidden="true"></span>` +
     BAR_COUNTS.map((label, col) =>
       `<span class="col-label${col % 4 === 0 ? " beat" : ""}" data-step="${col}">${label}</span>`).join("");
-  const rows = GRID_LANES.map(({ id, index, label }) => {
+  const rows = gridLanes.map(({ id, index, label }) => {
     const pad = padMap[index];
     const cells = BAR_COUNTS.map((_, col) => {
       const step = col * steps / BAR_COUNTS.length;
@@ -218,7 +230,7 @@ function markStepGrid(step, barIndex) {
 
 function updateNowCard(lesson, barIndex, step) {
   const bar = getBar(lesson, barIndex);
-  const hits = GRID_LANES.filter(({ index }) => step >= 0 && bar[index].includes(step));
+  const hits = gridLanes.filter(({ index }) => step >= 0 && bar[index].includes(step));
   const target = byId("practice-now-target");
   const beat = byId("practice-now-beat");
   if (target) {
@@ -232,7 +244,7 @@ function updateNowCard(lesson, barIndex, step) {
 function updatePadSummary(lesson, barIndex) {
   const list = byId("practice-pad-summary");
   if (!list) return;
-  list.innerHTML = GRID_LANES.map(({ id, index, label }) => {
+  list.innerHTML = gridLanes.map(({ id, index, label }) => {
     const pad = padMap[index];
     const where = padBeatLabel(lesson, barIndex, pad);
     return where
@@ -244,11 +256,16 @@ function updatePadSummary(lesson, barIndex) {
 function renderPracticeBarArea(lesson, activeBar) {
   const tabs = byId("practice-bar-tabs");
   if (!tabs) return;
+  if (lofi) tabs.style.setProperty("--bar-count", lastBar + 1);
   tabs.innerHTML = Array.from({ length: lastBar + 1 }, (_, index) =>
     `<button type="button" role="tab" data-bar="${index}" aria-selected="${index === activeBar}" data-outside="${index < rangeStart || index > rangeEnd}">` +
     `<span class="bar-name">${t("practiceBarLabel", { bar: index + 1 })}</span>` +
     `<span class="bar-tag">${barTagLabel(lesson, index)}</span></button>`).join("");
   tabs.setAttribute("aria-label", t("practiceBars"));
+  if (lofi && lastBar >= 4) {
+    const active = tabs.children[activeBar];
+    tabs.scrollLeft = active.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - active.clientWidth) / 2;
+  }
   byId("practice-barhint").textContent = barHintText(lesson, activeBar);
   const rangeButton = byId("practice-range-open");
   rangeButton.textContent = rangeText();
@@ -259,7 +276,10 @@ function renderRangeDialog() {
   const list = byId("practice-range-list");
   if (!list) return;
   const bar = selectedBar;
-  const options = [
+  const options = lofi ? [
+    ...(lastBar ? [{ start: bar, end: bar, label: t("practiceRangeSingle", { bar: bar + 1 }) }] : []),
+    { start: 0, end: lastBar, label: t("lofiLoop", { bars: lastBar + 1 }) },
+  ] : [
     { start: bar, end: bar, label: t("practiceRangeSingle", { bar: bar + 1 }) },
     { start: 0, end: 1, label: t("practiceRange1to2") },
     { start: 0, end: 2, label: t("practiceRange1to3") },
@@ -312,16 +332,31 @@ function mapRunStep(state, position) {
 function selectLesson(index) {
   stopRun();
   current = index;
+  const lesson = lessons[index];
+  lastBar = (lesson.bars?.length ?? 4) - 1;
+  rangeDraft.start = 0;
+  rangeDraft.end = lastBar;
+  if (lofi) {
+    padMap = lessonPads(lesson);
+    gridLanes = lanes.slice(0, padMap.length);
+    syncPadMapping();
+    renderPads();
+    setCopy(byId("lofi-fingers"), "lofiFingers", () => ({
+      layout: lesson.fingers.map((finger, i) => `${padTwo(lesson.defaultPads[i])} ${t(finger)}`).join(" · "),
+    }));
+  }
+  for (const rule of document.querySelectorAll(".challenge-rule")) {
+    setCopy(rule, "challengeRule", { bars: lesson.bars?.length ?? challengeBars, target: challengeTarget, accuracy: challengeAccuracy });
+  }
   selectedBar = 0;
   rangeStart = 0;
   rangeEnd = lastBar;
   gridLesson = null;
   gridBar = -1;
-  const lesson = lessons[index];
   setCopy(byId("audio-error"), "empty");
   previousLesson.disabled = index === 0;
   nextLesson.disabled = index === lessons.length - 1;
-  byId("weeks").children[Math.floor(index / 3)].open = true;
+  byId("weeks").querySelectorAll("button")[index].closest(".week").open = true;
   setCopy(byId("lesson-number"), "lessonNumber", { number: String(index + 1).padStart(2, "0") });
   setCopy(byId("lesson-title"), lesson.title);
   setCopy(hitFeedback, "hitWaiting");
@@ -376,7 +411,10 @@ const selects = [...byId("mapping-fields").querySelectorAll("select")];
 const applyMobilePads = byId("apply-mobile-pads");
 
 function syncPadMapping() {
-  selects.forEach((select, index) => { select.value = padMap[index]; });
+  selects.forEach((select, index) => {
+    select.parentElement.hidden = index >= padMap.length;
+    select.value = padMap[index] ?? "";
+  });
   setCopy(applyMobilePads, lofi ? "lofiReset" : mobilePads.every((pad, index) => padMap[index] === pad)
     ? "mobilePadsApplied" : "applyMobilePads");
 }
@@ -408,7 +446,7 @@ selects.forEach((select, index) => {
   });
 });
 applyMobilePads.addEventListener("click", () => {
-  padMap = [...mobilePads];
+  padMap = [...(lessons[current].defaultPads ?? mobilePads)];
   updatePadMapping();
 });
 
@@ -457,7 +495,7 @@ async function openAudio() {
 async function withAudio(lesson, action) {
   try {
     await openAudio();
-    const kit = practiceKits[lesson.kit ?? "default"];
+    const kit = lesson.voices ?? practiceKits[lesson.kit ?? "default"];
     if (!soundBanks.has(kit)) {
       diagnostics.record("audio-sound-bank-start", { sampleRate: audio.sampleRate });
       const started = performance.now();
@@ -516,7 +554,7 @@ function renderScore(position) {
     }
   }
   const score = lessonScore(lesson, barIndex, padMap, position < 0 ? undefined : step);
-  const bar = barIndex % 4 + 1;
+  const bar = (lofi ? barIndex : barIndex % 4) + 1;
   const key = position < 0 ? "practiceBar" : position < steps ? "practiceCountIn"
     : score.fill ? "practiceFill" : score.preview ? "practicePreview" : "practiceBar";
   view.renderScore(score, t(key, { bar }));
@@ -554,7 +592,7 @@ function showStep(state, position) {
     table.classList.toggle("measure-current", !countIn && index === (lofi ? measure : Number(bar === state.lesson.fill)));
   }
   setCopy(byId("playhead"), position < 0 ? "ready" : countIn ? "countIn" : "playingBar", {
-    bar: measure % barsPerPage + 1, count: lofi ? STEP_NAMES[step] : `${Math.floor(step / 2) + 1}${step % 2 ? " &" : ""}`,
+    bar: (lofi ? measure : measure % barsPerPage) + 1, count: lofi ? STEP_NAMES[step] : `${Math.floor(step / 2) + 1}${step % 2 ? " &" : ""}`,
   });
 }
 
@@ -570,7 +608,8 @@ function startRun(focusStop, kit, bank) {
     id: ++runId,
     lesson: lessons[current], output, clickOutput, start: audio.currentTime + 0.06,
     duration: toMs(ppqn / division, tempo.valueAsNumber) / 1000, next: 0, visibleStep: -1, cuePosition: -1,
-    challenge: createChallenge(lessons[current], challengeRounds[current]),
+    challenge: !lofi || (rangeStart === 0 && rangeEnd === lastBar)
+      ? createChallenge(lessons[current], challengeRounds[current]) : null,
     feedback: new BarFeedback(hitFeedback, lessons[current], rangeStart, rangeEnd),
     rangeStart, rangeEnd, rangeBars: rangeEnd - rangeStart + 1,
   };
@@ -628,7 +667,7 @@ function startRun(focusStop, kit, bank) {
       showPadCues(state, cuePosition);
     }
     if (position !== state.visibleStep) {
-      const result = !completed.has(current) && (!lofi || state.rangeBars === 2) && state.challenge.finish(position - steps);
+      const result = !completed.has(current) && state.challenge?.finish(position - steps);
       if (result) {
         diagnostics.record("round", { runId: state.id, position, ...result }, true);
         if (result.passedRounds === challengeTarget) {
@@ -667,8 +706,8 @@ function showHitFeedback(pad, timeStamp, source) {
   });
   if (!hit || (elapsed < 0 && hit.result !== "correct")) return;
   const position = Math.round(elapsed / run.duration);
-  if (!completed.has(current) && (!lofi || run.rangeBars === 2) && hit.result !== "early" && hit.result !== "late") {
-    run.challenge.record(position, pad, hit.result === "correct");
+  if (!completed.has(current) && hit.result !== "early" && hit.result !== "late") {
+    run.challenge?.record(position, pad, hit.result === "correct");
   }
   if (hit.result === "rest") return;
   run.feedback.recordHit(position, pad, hit);
@@ -780,7 +819,7 @@ byId("range-apply").addEventListener("click", () => {
   rangeDialog.close();
 });
 
-renderPads();
+if (!lofi) renderPads();
 selectLesson(current);
 view.setStopHandler(stopRun);
 // 圖鑑試聽沿用既有 audio、master；開不起音訊時把拒絕傳回圖鑑，讓它清掉試聽狀態。

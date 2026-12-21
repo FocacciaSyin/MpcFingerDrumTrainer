@@ -48,8 +48,9 @@ export class BarFeedback {
     grid.className = "bars";
     let activeFeedback;
     for (let barIndex = firstBar; barIndex < firstBar + barsPerPage; barIndex++) {
-      const rowNumber = barIndex - firstBar + 1;
-      const pattern = getBar(this.lesson, this.start + barIndex % this.length);
+      const actual = this.start + barIndex % this.length;
+      const rowNumber = this.lesson.bars ? actual + 1 : barIndex - firstBar + 1;
+      const pattern = getBar(this.lesson, actual);
       const bar = this.bars.get(barIndex);
       const row = document.createElement("div");
       row.className = "bar";

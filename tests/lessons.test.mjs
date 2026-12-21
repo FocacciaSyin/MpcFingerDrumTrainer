@@ -7,7 +7,30 @@ import { metronomeKit, practiceKits, soundLibrary, tutorialFolders, tutorialPads
 import { barLengths, beginSequenceCopy, createSequencePlayer, demoTake, quantizedQuarterStep, recordHit, resizePattern, sequenceFrame, sequencePatterns, stepBars } from "../wwwroot/learn-sequences.js";
 import { canUseControl, controlsForLesson, interactiveLessons, lessonControls, lessonHasPanel } from "../wwwroot/lesson-controls.js";
 import { messages } from "../wwwroot/messages.js";
-import { challengeSteps, createChallenge, getBar, judgeHit, lessons, sounds, weeks, ghostJam, lessonTargets } from "../wwwroot/lessons.js";
+import { challengeSteps, createChallenge, getBar, judgeHit, lessons, sounds, weeks, lessonTargets } from "../wwwroot/lessons.js";
+import { lofiLessons, lofiProgress } from "../wwwroot/lessons/lofi.js";
+import { readdirSync } from "node:fs";
+
+const folder = new URL("../wwwroot/lessons/lofi/", import.meta.url);
+const files = {};
+for (const file of readdirSync(folder).filter(name => name.endsWith(".js"))) {
+  files[file] = (await import(new URL(file, folder))).default;
+}
+const ghost = lofiLessons(files).find(lesson => lesson.id === "ghost-jam");
+
+const extra = { ...ghost, id: "other", bars: [...ghost.bars, ghost.bars[0]] };
+const [other, ghostJam] = lofiLessons({ "02": ghost, "01": extra });
+assert.equal(other.id, "other");
+assert.throws(() => lofiLessons({ a: ghost, b: ghost }), /id/);
+assert.throws(() => lofiLessons({ a: { ...ghost, bars: [[[16], [], [], [], []]] } }), /小節/);
+const migrated = lofiProgress({ lesson: 0, challengeRounds: [2], pads: [1, 2, 7, 9, 6] });
+assert.equal(migrated.byId[ghostJam.id].rounds, 2);
+assert.equal(migrated.byId[other.id], undefined);
+assert.equal(migrated.lesson, ghostJam.id);
+assert.deepEqual(lofiProgress(migrated), migrated);
+const longer = createChallenge(other);
+assert.equal(longer.finish(47), undefined);
+assert.equal(longer.finish(48).accuracy, 0);
 
 const lofiPads = ghostJam.defaultPads;
 assert.deepEqual(lofiPads, [1, 2, 3, 8, 4]);

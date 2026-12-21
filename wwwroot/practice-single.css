@@ -358,7 +358,9 @@ body:has(.practice-page) { height: 100dvh; overflow: hidden; background: #e9e6da
   display: flex; align-items: center; min-height: 44px; padding: 0 12px;
   background: #e3e9e4; color: #254842; border-radius: 8px; font-weight: 700;
 }
-.lofi .practice-bar-tabs { grid-template-columns: repeat(2, 1fr); }
+.lofi .practice-bar-tabs { min-width: 0; overflow-x: auto; grid-template-columns: repeat(var(--bar-count), minmax(54px, 1fr)); }
+#lofi-fingers { margin: 0; font-size: 13px; line-height: 1.6; color: #405854; }
+.lofi #mapping-fields label[hidden] { display: none; }
 .lofi :is(.kick, [data-sound="kick"]) { --tone: #c47a76; }
 .lofi :is(.snare, [data-sound="snare"]) { --tone: #83a88a; }
 .lofi :is(.hat, [data-sound="hat"]) { --tone: #a398c5; }

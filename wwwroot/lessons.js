@@ -55,18 +55,6 @@ export const lessons = [
 
 export const lofiSounds = [...sounds, { id: "openHat", label: "OPEN" }, { id: "perc", label: "PERC" }];
 export const sixteenths = ["1", "e", "&", "a", "2", "e", "&", "a", "3", "e", "&", "a", "4", "e", "&", "a"];
-export const ghostJam = {
-  title: ["Ghost Jam", "Ghost Jam"], bpm: 80, kit: "lofi",
-  defaultPads: [1, 2, 3, 8, 4],
-  tip: ["每拍數 1 e & a。第 2 小節的 2a 同敲大鼓和打擊聲，4a 敲開放 Hi-hat。成對練完兩小節才計分。",
-    "Count 1 e & a. In bar 2, play kick and percussion together on 2a, then open hi-hat on 4a. Play both bars to score."],
-  sounds: lofiSounds, counts: sixteenths,
-  // 原譜分成兩小節，各列以 0–15 記錄 K、S、H、O、P。
-  bars: [
-    [[0], [8], [0, 4, 8, 12], [], [3, 7, 11, 15]],
-    [[7], [8], [0, 4, 8, 12], [15], [3, 7, 11]],
-  ],
-};
 
 export function getBar(lesson, barIndex) {
   if (lesson.bars) return lesson.bars[barIndex % lesson.bars.length];
@@ -87,7 +75,8 @@ export const challengeAccuracy = 90;
 
 export function createChallenge(lesson, initialPassedRounds = 0) {
   const steps = (lesson.counts ?? counts).length;
-  const roundSteps = challengeBars * steps;
+  const roundBars = lesson.bars?.length ?? challengeBars;
+  const roundSteps = roundBars * steps;
   const bars = new Map();
   let nextRound = 0;
   let passedRounds = initialPassedRounds;
@@ -95,7 +84,7 @@ export function createChallenge(lesson, initialPassedRounds = 0) {
   return {
     record(position, pad, correct) {
       const barIndex = Math.floor(position / steps);
-      if (barIndex < nextRound * challengeBars) return;
+      if (barIndex < nextRound * roundBars) return;
       const bar = bars.get(barIndex) ?? { hits: new Set(), extras: 0 };
       const key = `${position}:${pad}`;
       if (correct && !bar.hits.has(key)) bar.hits.add(key);
@@ -106,12 +95,13 @@ export function createChallenge(lesson, initialPassedRounds = 0) {
       if (position < (nextRound + 1) * roundSteps || passedRounds >= challengeTarget) return;
       let accuracy;
       while (position >= (nextRound + 1) * roundSteps && passedRounds < challengeTarget) {
-        const firstBar = nextRound * challengeBars;
+        const firstBar = nextRound * roundBars;
         accuracy = 100;
-        for (let barIndex = firstBar; barIndex < firstBar + challengeBars; barIndex++) {
+        for (let barIndex = firstBar; barIndex < firstBar + roundBars; barIndex++) {
           const bar = bars.get(barIndex);
           const expected = getBar(lesson, barIndex).reduce((count, hits) => count + hits.length, 0);
-          const barAccuracy = Math.floor(100 * (bar?.hits.size ?? 0) / (expected + (bar?.extras ?? 0)));
+          const total = expected + (bar?.extras ?? 0);
+          const barAccuracy = total ? Math.floor(100 * (bar?.hits.size ?? 0) / total) : 100;
           accuracy = Math.min(accuracy, barAccuracy);
           bars.delete(barIndex);
         }

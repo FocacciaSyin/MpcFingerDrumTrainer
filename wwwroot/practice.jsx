@@ -1,13 +1,14 @@
 import React, { useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { challengeAccuracy, challengeBars, challengeTarget, padNumbers } from "./lessons.js";
-import { course, lofi } from "./practice-course.js";
-const { counts, lessons, sounds, weeks } = course;
+import { challengeTarget, padNumbers } from "./lessons.js";
+import { course, hasLofi, lofi } from "./practice-course.js";
 import { initLanguage, refreshCopy, setCopy, t } from "./i18n.js";
 import { SoundAtlas } from "./sound-atlas.jsx";
 import "./style.css";
 import "./practice-single.css";
+
+const { counts, lessons, sounds, weeks } = course;
 
 // trainer.js 負責跟打判定與音訊排程，這裡只提供畫面與控制項掛載點。
 let stopPlayback = () => {};
@@ -104,10 +105,11 @@ function Machine() {
       <div id="hit-feedback" className="sr-only" role="group" data-copy-label="hitFeedback" />
 
       <Sheet id="practice-course-dialog" className="practice-course" titleId="practice-course-title" titleKey={lofi ? "lofiTitle" : "fourWeeks"}>
-        <a className="course-switch" href={lofi ? "./" : "?course=lofi"} data-copy={lofi ? "fourWeeks" : "lofiLink"} />
+        {hasLofi && <a className="course-switch" href={lofi ? "./" : "?course=lofi"} data-copy={lofi ? "fourWeeks" : "lofiLink"} />}
         <section className="practice-current" aria-labelledby="practice-course-title">
           <p className="practice-section-label" data-copy="howToPractice" />
           <p id="practice-guide-tip" className="practice-tip" />
+          {lofi && <p id="lofi-fingers" />}
           <div className="practice-lesson-nav">
             <button id="previous-lesson" type="button" data-copy-label="previousLesson">
               <span aria-hidden="true">‹</span> <span data-copy="previousLesson" />
@@ -148,8 +150,8 @@ function Machine() {
             {weeks.map((_, index) => (
               <details key={index} className="week">
                 <summary />
-                {lessons.slice(index * 3, index * 3 + 3).map(({ title }) => (
-                  <button key={title[0]} type="button"><span /><span className="lesson-done" /></button>
+                {(lofi ? lessons : lessons.slice(index * 3, index * 3 + 3)).map(({ id, title }) => (
+                  <button key={id ?? title[0]} type="button"><span /><span className="lesson-done" /></button>
                 ))}
               </details>
             ))}
@@ -236,10 +238,10 @@ function Machine() {
       </Sheet>
 
       <Sheet id="practice-range-dialog" className="practice-range" titleId="practice-range-title" titleKey="practiceRangeTitle">
-        <p className="practice-tip" data-copy="practiceRangeTip" />
+        <p className="practice-tip" data-copy={lofi ? "lofiRangeTip" : "practiceRangeTip"} />
         <div className="practice-range-list" id="practice-range-list" />
         <div className="practice-range-custom">
-          <h3 data-copy="practiceRangeCustomTitle" />
+          <h3 data-copy={lofi ? "practiceRange" : "practiceRangeCustomTitle"} />
           <div className="practice-range-row">
             <strong data-copy="practiceRangeStart" />
             <span className="tempo-controls">
@@ -304,7 +306,7 @@ function Notation({ bar, title }) {
         {counts.map((count, index) => <th key={index} scope="col">{count}</th>)}
       </tr></thead>
       <tbody>
-        {sounds.map(({ id, label }, index) => (
+        {sounds.slice(0, bar.length).map(({ id, label }, index) => (
           <tr key={id}>
             <th scope="row">{label}</th>
             {counts.map((_, step) => {
@@ -322,9 +324,6 @@ export function mountPractice() {
   const root = createRoot(document.getElementById("root"));
   flushSync(() => root.render(<PracticePage />));
   initLanguage();
-  for (const rule of document.querySelectorAll(".challenge-rule")) {
-    setCopy(rule, "challengeRule", { bars: challengeBars, target: challengeTarget, accuracy: challengeAccuracy });
-  }
   const courseWeeks = document.querySelectorAll("#weeks .week");
   courseWeeks.forEach((week, index) => {
     setCopy(week.querySelector("summary"), lofi ? "lofiTitle" : "week", () => ({ number: index + 1, title: t(weeks[index]) }));
@@ -351,7 +350,8 @@ export function mountPractice() {
     const current = document.getElementById("weeks").querySelector('[aria-current="true"]');
     current?.closest(".week").setAttribute("open", "");
     courseDialog.showModal();
-    requestAnimationFrame(() => current?.scrollIntoView({ block: "center" }));
+    if (lofi && lessons.length === 1) courseDialog.querySelector(".practice-sheet-body").scrollTop = 0;
+    else requestAnimationFrame(() => current?.scrollIntoView({ block: "center" }));
   });
   document.getElementById("practice-midi-chip").addEventListener("click", () => connectionDialog.showModal());
   document.getElementById("practice-range-open").addEventListener("click", () => rangeDialog.showModal());
