@@ -48,33 +48,78 @@ test("Ghost Jam 五軌：兩小節、同敲、最後一格與回到原課", asyn
   await expect(page.locator("#practice-challenge-lights .on")).toHaveCount(2);
 });
 
-test("Affection Groove 四軌基本與變化", async ({ page }, info) => {
+for (const [title, pattern, pads = [1, 2, 3, 4], bars = 4] of [
+  ["Affection Groove", [
+    [1, 4, 8, 11, 17, 27, 33, 36, 40, 43, 49, 56, 57, 59],
+    [5, 13, 21, 29, 37, 45, 53, 61],
+    Array.from({ length: 32 }, (_, i) => 2 * i + 1).filter(n => n !== 31 && n !== 63),
+    [31, 63],
+  ]],
+  ["Straight and Swung", [
+    [1, 17, 33, 49],
+    [9, 25, 41, 57],
+    [1, 4, 6, 12, 14, 17, 20, 22, 28, 30, 33, 36, 38, 44, 46, 49, 52, 54, 60],
+    [62],
+  ]],
+  ["Jazz Hat", [
+    [1, 4, 8, 11, 17, 20, 24, 27, 33, 36, 40, 43, 49, 52, 56, 59],
+    [5, 10, 13, 21, 26, 29, 37, 42, 45, 53, 58, 61],
+    Array.from({ length: 32 }, (_, i) => 2 * i + 1).filter(n => n % 16 !== 15),
+    [15, 31, 47],
+    [63],
+  ], [1, 2, 3, 4, 8]],
+  ["Modulating 6/8", [
+    [1, 17, 22, 33, 49, 52, 55],
+    [9, 25, 41, 57],
+    [1, 4, 6, 9, 12, 14, 20, 25, 28, 30, 33, 36, 38, 41, 44, 46, 49, 52, 55, 57, 60, 62],
+    [],
+  ]],
+  ["Slow Jam", [
+    [1, 9, 12, 17, 25, 26, 28],
+    [5, 13, 21, 29],
+    Array.from({ length: 31 }, (_, i) => i + 1),
+    [32],
+  ], [1, 2, 3, 4], 2],
+]) {
+  test(`${title} ${bars === 4 ? "四" : "兩"}小節基本與變化`, async ({ page }, info) => {
+    await checkLofiBars(page, info, title, pattern, pads, bars);
+  });
+}
+
+async function checkLofiBars(page, info, title, pattern, pads, bars) {
   await page.goto("/?course=lofi");
   await page.locator("#practice-course").click();
-  await page.locator("#weeks button").filter({ hasText: "Affection Groove" }).click();
-  await expect(page.locator("#pads button")).toHaveCount(4);
-  await expect(page.locator("#practice-grid .grid-step")).toHaveCount(64);
+  await page.locator("#weeks button").filter({ hasText: title }).click();
+  await expect(page.locator("#pads button")).toHaveCount(pads.length);
+  await expect(page.locator("#practice-grid .grid-step")).toHaveCount(16 * pads.length);
   const settings = await openSettings(page);
   await page.locator("#demo").check();
   await closeDialog(settings);
-  const sequence = await playLoop(page, 64);
-  for (const [pad, steps] of [
-    [1, [1, 4, 8, 11, 17, 27, 33, 36, 40, 43, 49, 56, 57, 59]],
-    [2, [5, 13, 21, 29, 37, 45, 53, 61]],
-    [3, Array.from({ length: 32 }, (_, i) => 2 * i + 1).filter(n => n !== 31 && n !== 63)],
-    [4, [31, 63]],
-  ]) {
-    expect(sequence.slice(0, 64).filter(f => f.pads.includes(pad)).map(f => f.index + 1)).toEqual(steps);
+  await expect(page.locator("#practice-bar-tabs button")).toHaveCount(bars);
+  const sequence = await playLoop(page, bars * 16);
+  for (const [index, steps] of pattern.entries()) {
+    const pad = pads[index];
+    expect(sequence.slice(0, -1).filter(f => f.pads.includes(pad)).map(f => f.index + 1)).toEqual(steps);
   }
-  for (const bar of [1, 3]) {
+  for (const bar of bars === 2 ? [0, 1] : [1, 3]) {
     await page.locator(`#practice-bar-tabs [data-bar="${bar}"]`).click();
+    if (title === "Modulating 6/8") {
+      const accents = page.locator("#practice-grid .col-label.accent");
+      expect(await accents.evaluateAll(labels => labels.map(el => Number(el.dataset.step) + 1))).toEqual(bar === 3 ? [1, 4, 7] : []);
+    }
     await page.screenshot({ path: info.outputPath(`bar-${bar + 1}.png`) });
   }
   await page.locator("#practice-course").click();
+  if (title === "Straight and Swung") {
+    const tip = page.locator("#practice-guide-tip");
+    await expect(tip).toContainText("OPEN 是開放腳踏鈸");
+    await tip.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath("open-tip.png") });
+  }
   await page.locator("#weeks button").filter({ hasText: "Ghost Jam" }).click();
   await expect(page.locator("#pads button")).toHaveCount(5);
   await expect(page.locator("#practice-challenge-lights .on")).toHaveCount(0);
-});
+}
 
 async function playLoop(page, length) {
   await play(page).click();

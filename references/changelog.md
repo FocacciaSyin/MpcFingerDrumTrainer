@@ -2,6 +2,14 @@
 
 ### 尚未發布
 
+- 練習頁｜Lofi 第 06 課 Slow Jam：兩小節連續敲十六分音符 Hi-hat，第 2 小節加入大鼓連擊，最後一格換 OPEN。
+
+- 練習頁｜Lofi 第 05 課 Modulating 6/8：第 2 小節練大鼓與 Hi-hat 交替，第 4 小節以綠底標示第 1、4、7 格的同敲重音。
+
+- 練習頁｜Lofi 第 04 課 Jazz Hat：前 3 小節在 4& 敲 PERC，第 4 小節換成 OPEN 收尾。
+
+- 練習頁｜Lofi 第 03 課 Straight and Swung：練習 Hi-hat 切分節奏，第 4 小節的 4e 改敲 OPEN。
+
 - 練習頁｜Lofi 第 02 課 Affection Groove：四軌對應 Pad 01～04，前兩小節練基本節奏，後兩小節加入大鼓連擊。
 
 - 練習頁｜Lofi 節奏：新增 Ghost Jam 五軌跟打，兩小節共 32 格，游標逐格移動並自動換小節。

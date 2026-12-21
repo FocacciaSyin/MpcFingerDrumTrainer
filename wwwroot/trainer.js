@@ -202,7 +202,7 @@ function renderStepGrid(lesson, barIndex) {
   const bar = getBar(lesson, barIndex);
   const header = `<span class="lane-label" aria-hidden="true"></span>` +
     BAR_COUNTS.map((label, col) =>
-      `<span class="col-label${col % 4 === 0 ? " beat" : ""}" data-step="${col}">${label}</span>`).join("");
+      `<span class="col-label${col % 4 === 0 ? " beat" : ""}${lesson.accents?.[barIndex]?.includes(col) ? " accent" : ""}" data-step="${col}">${label}</span>`).join("");
   const rows = gridLanes.map(({ id, index, label }) => {
     const pad = padMap[index];
     const cells = BAR_COUNTS.map((_, col) => {
