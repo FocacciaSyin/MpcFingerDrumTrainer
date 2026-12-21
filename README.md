@@ -4,23 +4,22 @@
 
 直接敲網頁上的 Pad 練節奏，或跟著機身圖學操作 **Akai MPC Sample**。手邊有 MPC，也可以接上 USB-C 跟打。
 
-**[開始手指鼓練習](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/)** · **[開啟 MPC 實機教學](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/learn)**
+**[四週課程](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/)** · **[Lofi 節奏](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/?course=lofi)** · **[MPC 實機教學](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/learn)**
 
 ## 選課、按 PLAY、跟著亮燈敲
 
-從四週 12 課中選一課，按 **PLAY**，等四拍預備結束，再敲亮起的 Pad。每輪兩小節，兩小節準確率都達 90% 就亮一燈。累積三燈即過關，不必連續達標。手動勾選也算過關；取消勾選會清空本課燈數。
+點 **選課**，在「四週課程」和「Lofi 節奏」之間切換。瀏覽分頁不會換課，點課名才會切換。按 **PLAY**，等四拍預備結束，跟著亮燈敲 Pad。同一欄有兩個鼓點時，兩顆 Pad 要一起敲。
 
-數「1 & 2 & 3 & 4 &」，每個 `&` 是前一拍的後半拍。第 5 課右手每格敲 Hi-hat，左手在 1、3 敲大鼓，2、4 敲小鼓。第 11、12 課只在第 4 小節打過門：最後一個 `&` 停敲 Hi-hat，改敲小鼓。
+| 系列 | 怎麼練 | 一輪怎麼算 |
+| --- | --- | --- |
+| 四週課程 · 12 堂 | 從大鼓、小鼓開始，逐週加入 Hi-hat、大鼓移位和過門。每拍分兩格，數 `1 & 2 & 3 & 4 &`。 | 每兩小節一輪 |
+| Lofi 節奏 · 10 堂 | 從 Ghost Jam 到 Quarter Pocket，用四指跟打四軌或五軌鼓譜。每拍分四格，數 `1 e & a 2 e & a …`。 | 完整跟打兩小節或四小節才算一輪，分段練習不計分 |
 
-![練習站畫面：4×4 Pad、課程選擇和跟打判定](docs/media/screenshots/mpc-trainer.png)
+<img src="docs/media/screenshots/course-picker.png" width="320" alt="四週課程與 Lofi 雙分頁，展開第 3 週查看課程與速度"> <img src="docs/media/screenshots/lofi-ghost-jam.png" width="320" alt="Ghost Jam：五軌鼓譜、16 顆 Pad 和播放列在同一畫面">
 
-手機可開啟**全螢幕練習**。鼓譜固定在上方，依小節顯示八格：拍點、右手、左手；**黃框**是過門小節新增的音，**刪除線**是這個小節取消的音。四拍預備用第 1 小節的譜；第 11、12 課在第 3 小節先預告過門，第 4 小節標出變化。挑戰燈與上一輪摘要就在鼓譜上方。
-
-音效列可開關節拍聲與示範鼓聲，也能開啟**音色圖鑑**。圖鑑開啟前會先停止跟打，關閉後回到原本的按鈕；試聽只走同一組音訊輸出，不列入判定。
-
-判定摘要列顯示上一輪是否達標；從「說明」可看本課提示、鼓譜讀法和完整兩小節判定，從「設定」調音量，停播後可調 BPM。
-
-<img src="docs/media/screenshots/mpc-two-measures.png" width="360" alt="手機全螢幕跟打：上方是雙手鼓譜，網頁 Pad 2 亮起">
+- **課名旁的 ⓘ**：查看本課提示與 Lofi 預設指法。想單練難打的地方，點「範圍」選小節。
+- **過關燈旁的 !**：查看達標次數與規則。一輪內每小節準確率都達 90% 就亮一燈，累積三燈過關，不必連續。兩個系列各自保存進度。
+- **設定**：停播後調整 BPM，也可開關節拍聲與示範鼓聲、試聽音色或調整 Pad 配置。手動勾選可直接過關，取消勾選會清空本課燈數。
 
 ## 跟著紅框學操作
 
@@ -32,7 +31,7 @@
 
 1. 用 USB-C 資料線把 MPC 接到電腦，用 Chrome 或 Edge 開啟練習站。
 2. 在實機教學選 **第 00 章**，從「按住 **SHIFT**，再敲 **PAD 8**」開始，照畫面逐步設定。
-3. 回練習站展開「MIDI 實機連動」，按「連接 USB MIDI」並允許存取。敲實機 Pad，確認網頁上的對應 Pad 會亮。想看收到的訊息，按「開啟 MIDI 監看」。
+3. 回練習站點右上方的「尚未連線」，按「連接 USB MIDI」並允許存取。敲實機 Pad，確認網頁上的對應 Pad 會亮。想看收到的訊息，按「開啟 MIDI 監看」。
 
 <img src="docs/media/screenshots/mpc-midi-setup.png" width="360" alt="實機教學第 00 章：第一步框出 SHIFT 和 Pad 8，螢幕示意顯示 MIDI Port 與兩項輸出設定">
 

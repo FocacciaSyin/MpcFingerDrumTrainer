@@ -4,25 +4,24 @@
 
 Play the on-screen pads to practice a beat, or follow the panel diagram to learn the **Akai MPC Sample**. If you have an MPC, connect it over USB-C and play along.
 
-**[Start practicing](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/)** · **[Open the MPC hands-on guide](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/learn)**
+**[Four-week course](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/)** · **[Lofi grooves](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/?course=lofi)** · **[MPC hands-on guide](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/learn)**
 
-Select **EN** at the top of the site to switch the interface to English.
+Open **設定** (Settings) and select **EN** to switch to English.
 
 ## Pick a lesson, press PLAY, and follow the lights
 
-Pick one of 12 lessons across four weeks. Press **PLAY**, wait for the four-beat count-in, then hit the lit pads. Score at least 90% in both bars of a round to earn a light. Three lights pass the lesson, even in nonconsecutive rounds. Checking the box also passes the lesson. Unchecking it clears all its lights.
+Open **Lessons** to browse both tabs. Your current lesson stays active until you pick another one. Press **PLAY**, wait for the four-beat count-in, then hit the lit pads. When two notes share a column, hit both pads together.
 
-Count “1 & 2 & 3 & 4 &.” Each `&` falls halfway through the preceding beat. In lesson 5, play every count on the hi-hat with your right hand. Play kick on 1 and 3 and snare on 2 and 4 with your left. In lessons 11 and 12, play the fill only in bar 4: replace the last hi-hat with a snare.
+| Course | What to practice | One round |
+| --- | --- | --- |
+| Four weeks · 12 lessons | Start with kick and snare, then add hi-hat, move the kick and play fills. Count two steps per beat: `1 & 2 & 3 & 4 &`. | Two bars |
+| Lofi grooves · 10 lessons | Play four or five tracks with four fingers, from Ghost Jam to Quarter Pocket. Count four steps per beat: `1 e & a 2 e & a …`. | The full two- or four-bar loop. Partial loops are unscored. |
 
-![Practice page with a 4×4 pad grid, lesson selector, and hit feedback](docs/media/screenshots/mpc-trainer.png)
+<img src="docs/media/screenshots/course-picker.png" width="320" alt="Lesson tabs with week 3 expanded to show titles and tempos"> <img src="docs/media/screenshots/lofi-ghost-jam.png" width="320" alt="Ghost Jam with five tracks, 16 pads and playback controls on one screen">
 
-On your phone, open **Full-screen practice**. The score stays near the top and shows eight counts per bar: count, right hand, left hand. A **yellow outline** marks a note added in the fill bar, and a **strike-through** marks one dropped from it. The four-beat count-in uses bar 1. In lessons 11 and 12, bar 3 announces the fill and bar 4 marks its changes. The challenge lights and last-round summary sit just above the score.
-
-The sound row toggles the click and demo drums and opens the **Sound atlas**. Opening the atlas stops practice first, and closing it returns to the same button. Previews share the same audio output and never count toward scoring.
-
-The summary row reports whether the last round passed. **Guide** shows the lesson tip, how to read the score, and the complete two-bar feedback. **Settings** holds the volume, and tempo can change once playback stops.
-
-<img src="docs/media/screenshots/mpc-two-measures.png" width="360" alt="Full-screen practice on a phone: the two-hand score above lit web pads">
+- **ⓘ beside the title** shows lesson tips and default Lofi fingering. Use **Range** to repeat tricky bars.
+- **! beside the lights** shows your progress and the rules. Score at least 90% in every bar of a round to earn a light. Three lights pass the lesson, even across nonconsecutive rounds. Each course saves progress separately.
+- **Settings** lets you change BPM while stopped, toggle the click and demo drums, preview sounds and assign pads. Check the box to pass manually. Unchecking it clears the lesson’s lights.
 
 ## Follow the highlighted controls
 
@@ -34,7 +33,7 @@ Open the hands-on guide and start with **chapter 01** to play the demo and try t
 
 1. Connect your MPC to your computer with a USB-C data cable and open the trainer in Chrome or Edge.
 2. In the guide, open **chapter 00**. Hold **SHIFT** and tap **PAD 8**, then follow the setup steps.
-3. Back in the trainer, expand **Connect your MPC with MIDI**, select **Connect USB MIDI**, and allow access. Hit a hardware pad and check that its matching web pad lights up. Select **Open MIDI Monitor** to see incoming messages.
+3. Back in the trainer, select **Not connected** at the top, choose **Connect USB MIDI**, and allow access. Hit a hardware pad and check that its matching web pad lights up. Select **Open MIDI Monitor** to see incoming messages.
 
 <img src="docs/media/screenshots/mpc-midi-setup.png" width="360" alt="Chapter 00 highlights SHIFT and Pad 8 and shows the MIDI Port and two output settings">
 
