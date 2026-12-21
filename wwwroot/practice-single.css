@@ -353,3 +353,35 @@ body:has(.practice-page) { height: 100dvh; overflow: hidden; background: #e9e6da
 }
 
 @media (prefers-reduced-motion: reduce) { .practice-page * { transition: none !important; } }
+
+.practice-course .course-switch {
+  display: flex; align-items: center; min-height: 44px; padding: 0 12px;
+  background: #e3e9e4; color: #254842; border-radius: 8px; font-weight: 700;
+}
+.lofi .practice-bar-tabs { grid-template-columns: repeat(2, 1fr); }
+.lofi :is(.kick, [data-sound="kick"]) { --tone: #c47a76; }
+.lofi :is(.snare, [data-sound="snare"]) { --tone: #83a88a; }
+.lofi :is(.hat, [data-sound="hat"]) { --tone: #a398c5; }
+.lofi :is(.openHat, [data-sound="openHat"]) { --tone: #cf986d; }
+.lofi :is(.perc, [data-sound="perc"]) { --tone: #c4ad70; }
+.lofi .practice-grid .grid-step.hit, .lofi .practice-pads button.pad,
+.lofi .practice-info-card .padrow[data-sound] .dot {
+  background: var(--tone); border-color: #14222040; color: #101918;
+}
+.lofi .practice-pads button.pad strong { color: inherit; }
+.lofi .practice-pads button.pad:is(.hit, .flash, :active) {
+  outline: 3px solid #142220; outline-offset: -3px; box-shadow: inset 0 0 0 4px #14222055;
+}
+.lofi .practice-grid .lane-label { gap: 1px; padding-block: 0; }
+.lofi .practice-grid .lane-label .snd { color: #485753; }
+.lofi .practice-info-card .padrow { min-height: 23px; }
+.lofi .practice-info-card { max-height: 100%; overflow: auto; }
+.lofi .practice-now-card strong { font-size: clamp(15px, 1.75vw, 22px); color: #dec998; }
+@media (min-width: 900px) and (max-height: 800px) {
+  .lofi .practice-grid .lane-label { flex-direction: row; align-items: center; gap: 4px; }
+  .lofi .practice-grid .lane-label .padno { font-size: 12px; }
+  .lofi .practice-grid .padno span { display: none; }
+  .lofi .practice-grid .lane-label .snd { font-size: 10px; }
+  .lofi .practice-grid .grid-step { height: 21px; }
+  .lofi .practice-info-card .pad-summary { gap: 3px; }
+}

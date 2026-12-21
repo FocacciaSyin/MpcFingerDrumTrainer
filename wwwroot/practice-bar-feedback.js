@@ -14,27 +14,31 @@ function statusChip(number, state) {
 }
 
 export class BarFeedback {
-  constructor(element, lesson) {
+  constructor(element, lesson, start = 0, end = 3) {
+    this.counts = lesson.counts ?? counts;
+    this.start = start;
+    this.length = end - start + 1;
     this.element = element;
     this.lesson = lesson;
     this.bars = new Map();
   }
 
   recordHit(position, pad, hit) {
-    const barIndex = Math.floor(position / 8);
+    const barIndex = Math.floor(position / this.counts.length);
     if (!this.bars.has(barIndex)) {
-      this.bars.set(barIndex, counts.map(() => ({ correct: new Set(), wrong: new Set(), note: null })));
+      this.bars.set(barIndex, this.counts.map(() => ({ correct: new Set(), wrong: new Set(), note: null })));
     }
-    const entry = this.bars.get(barIndex)[position % 8];
+    const entry = this.bars.get(barIndex)[position % this.counts.length];
     if (hit.result === "correct") entry.correct.add(pad);
     if (hit.result === "wrong-pad") entry.wrong.add(pad);
     entry.note = hit.result === "early" || hit.result === "late" ? hit : null;
   }
 
   render(visibleStep, padMap) {
-    const position = visibleStep - 8;
-    const activeBar = Math.floor(position / 8);
-    const activeStep = position % 8;
+    const steps = this.counts.length;
+    const position = visibleStep - steps;
+    const activeBar = Math.floor(position / steps);
+    const activeStep = position % steps;
     const firstBar = Math.floor(Math.max(0, activeBar) / barsPerPage) * barsPerPage;
     // 依播放位置換兩小節；提早打到下一組的結果先保留，等換頁再顯示。
     for (const barIndex of this.bars.keys()) {
@@ -45,7 +49,7 @@ export class BarFeedback {
     let activeFeedback;
     for (let barIndex = firstBar; barIndex < firstBar + barsPerPage; barIndex++) {
       const rowNumber = barIndex - firstBar + 1;
-      const pattern = getBar(this.lesson, barIndex);
+      const pattern = getBar(this.lesson, this.start + barIndex % this.length);
       const bar = this.bars.get(barIndex);
       const row = document.createElement("div");
       row.className = "bar";
@@ -53,12 +57,12 @@ export class BarFeedback {
       label.className = "bar-label";
       setCopy(label, pattern === this.lesson.fill ? "fillBar" : "bar", { number: rowNumber });
       row.append(label);
-      for (let step = 0; step < 8; step++) {
+      for (let step = 0; step < steps; step++) {
         const cell = document.createElement("div");
         cell.className = "step";
         const head = document.createElement("span");
         head.className = "step-head";
-        head.textContent = counts[step];
+        head.textContent = this.counts[step];
         cell.append(head);
         const expected = padMap.filter((_, index) => pattern[index].includes(step))
           .sort((a, b) => layoutRank(a) - layoutRank(b));

@@ -2,6 +2,8 @@ export const soundLibrary = {
   kick: { name: "Kick", synth: "kick" },
   snare: { name: "Snare", synth: "snare" },
   hat: { name: "Hi-hat", synth: "hat" },
+  openHat: { name: "Open Hi-hat", synth: "openHat" },
+  perc: { name: "Percussion", synth: "perc" },
   click: { name: "Metronome", synth: "low-perc" },
   "accent-click": { name: "Metronome accent", synth: "high-perc" },
 
@@ -24,6 +26,7 @@ export const soundLibrary = {
 const defaultPracticeKit = { kick: "kick", snare: "snare", hat: "hat" };
 export const practiceKits = {
   default: defaultPracticeKit,
+  lofi: { ...defaultPracticeKit, openHat: "openHat", perc: "perc" },
   bright: { ...defaultPracticeKit, snare: "bright-snare" },
 };
 export const metronomeKit = { beat: "click", downbeat: "accent-click" };

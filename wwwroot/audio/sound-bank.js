@@ -5,6 +5,8 @@ const synthSounds = {
   kick: { duration: 0.19, volume: 0.54, frequency: 148, endFrequency: 46 },
   snare: { duration: 0.13, volume: 0.32, highpass: 950 },
   hat: { duration: 0.045, volume: 0.22, highpass: 6200 },
+  openHat: { duration: 0.23, volume: 0.2, highpass: 5200 },
+  perc: { duration: 0.09, volume: 0.24, frequency: 530, endFrequency: 320 },
   "low-perc": { duration: 0.045, volume: 0.09, frequency: 880 },
   "high-perc": { duration: 0.045, volume: 0.15, frequency: 1320 },
 };

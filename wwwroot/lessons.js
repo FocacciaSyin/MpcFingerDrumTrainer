@@ -53,14 +53,31 @@ export const lessons = [
       "Play left-hand kick on 1, 2& and 3 in bars 1–3, then only on 1 and 3 in bar 4. Add left-hand snare on 2 and 4 and right-hand hi-hat on every count. On 4& of bar 4, play only the left-hand snare, then loop back to 1."] },
 ];
 
+export const lofiSounds = [...sounds, { id: "openHat", label: "OPEN" }, { id: "perc", label: "PERC" }];
+export const sixteenths = ["1", "e", "&", "a", "2", "e", "&", "a", "3", "e", "&", "a", "4", "e", "&", "a"];
+export const ghostJam = {
+  title: ["Ghost Jam", "Ghost Jam"], bpm: 80, kit: "lofi",
+  defaultPads: [1, 2, 3, 8, 4],
+  tip: ["每拍數 1 e & a。第 2 小節的 2a 同敲大鼓和打擊聲，4a 敲開放 Hi-hat。成對練完兩小節才計分。",
+    "Count 1 e & a. In bar 2, play kick and percussion together on 2a, then open hi-hat on 4a. Play both bars to score."],
+  sounds: lofiSounds, counts: sixteenths,
+  // 原譜分成兩小節，各列以 0–15 記錄 K、S、H、O、P。
+  bars: [
+    [[0], [8], [0, 4, 8, 12], [], [3, 7, 11, 15]],
+    [[7], [8], [0, 4, 8, 12], [15], [3, 7, 11]],
+  ],
+};
+
 export function getBar(lesson, barIndex) {
+  if (lesson.bars) return lesson.bars[barIndex % lesson.bars.length];
   return lesson.fill && barIndex % 4 === 3 ? lesson.fill : lesson.beat;
 }
 
 export function lessonTargets(lesson, barIndex) {
   const bar = getBar(lesson, barIndex);
-  return counts.flatMap((_, step) => sounds.flatMap(({ id }, lane) =>
-    bar[lane].includes(step) ? [{ tick: step * ppqn / 2, id }] : []));
+  const steps = lesson.counts ?? counts;
+  return steps.flatMap((_, step) => (lesson.sounds ?? sounds).flatMap(({ id }, lane) =>
+    bar[lane].includes(step) ? [{ tick: step * ppqn * 4 / steps.length, id }] : []));
 }
 
 export const challengeBars = 2;
@@ -69,13 +86,15 @@ export const challengeTarget = 3;
 export const challengeAccuracy = 90;
 
 export function createChallenge(lesson, initialPassedRounds = 0) {
+  const steps = (lesson.counts ?? counts).length;
+  const roundSteps = challengeBars * steps;
   const bars = new Map();
   let nextRound = 0;
   let passedRounds = initialPassedRounds;
 
   return {
     record(position, pad, correct) {
-      const barIndex = Math.floor(position / counts.length);
+      const barIndex = Math.floor(position / steps);
       if (barIndex < nextRound * challengeBars) return;
       const bar = bars.get(barIndex) ?? { hits: new Set(), extras: 0 };
       const key = `${position}:${pad}`;
@@ -84,9 +103,9 @@ export function createChallenge(lesson, initialPassedRounds = 0) {
       bars.set(barIndex, bar);
     },
     finish(position) {
-      if (position < (nextRound + 1) * challengeSteps || passedRounds >= challengeTarget) return;
+      if (position < (nextRound + 1) * roundSteps || passedRounds >= challengeTarget) return;
       let accuracy;
-      while (position >= (nextRound + 1) * challengeSteps && passedRounds < challengeTarget) {
+      while (position >= (nextRound + 1) * roundSteps && passedRounds < challengeTarget) {
         const firstBar = nextRound * challengeBars;
         accuracy = 100;
         for (let barIndex = firstBar; barIndex < firstBar + challengeBars; barIndex++) {
@@ -108,8 +127,9 @@ export function judgeHit(lesson, padMap, pad, elapsed, stepDuration, barIndex) {
   const position = Math.round(elapsed / stepDuration);
   if (position < 0) return null;
 
-  const bar = getBar(lesson, barIndex ?? Math.floor(position / 8));
-  const expected = padMap.filter((_, index) => bar[index].includes(position % 8));
+  const steps = (lesson.counts ?? counts).length;
+  const bar = getBar(lesson, barIndex ?? Math.floor(position / steps));
+  const expected = padMap.filter((_, index) => bar[index].includes(position % steps));
   const offsetMs = Math.round((elapsed - position * stepDuration) * 1000);
   if (!expected.length) return { result: "rest", expected };
   if (!expected.includes(pad)) return { result: "wrong-pad", expected };

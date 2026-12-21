@@ -1,4 +1,5 @@
-import { challengeAccuracy, challengeTarget, createChallenge, sounds, padNumbers, lessons, getBar, judgeHit, lessonTargets } from "./lessons.js";
+import { challengeAccuracy, challengeTarget, createChallenge, padNumbers, getBar, judgeHit, lessonTargets, sixteenths as BAR_COUNTS } from "./lessons.js";
+import { course, lofi } from "./practice-course.js";
 import { ppqn, toMs, scheduleAudio } from "./rhythm.js";
 import { mountStudio } from "./studio.jsx";
 import { BarFeedback, barsPerPage } from "./practice-bar-feedback.js";
@@ -10,10 +11,14 @@ import { loadSoundBank } from "./audio/sound-bank.js";
 import { metronomeKit, practiceKits } from "./audio/sound-library.js";
 import { onLanguageChange, setCopy, t } from "./i18n.js";
 
+const { sounds, lessons, counts } = course;
+const steps = counts.length;
+const division = steps / 4;
+const lastBar = (lessons[0].bars?.length ?? 4) - 1;
 const view = mountPractice();
 const byId = (id) => document.getElementById(id);
 const diagnostics = setupDiagnostics(byId("pads"), byId("export-diagnostics"), byId("diagnostics-storage-note"));
-const storageKey = "mpc-finger-drums-v1";
+const storageKey = lofi ? "mpc-finger-drums-lofi-v1" : "mpc-finger-drums-v1";
 const storageError = byId("storage-error");
 let saved = {};
 try {
@@ -25,10 +30,10 @@ try {
 let current = Number.isInteger(saved.lesson) && lessons[saved.lesson] ? saved.lesson : 0;
 let selectedBar = 0;
 let rangeStart = 0;
-let rangeEnd = 3;
+let rangeEnd = lastBar;
 let gridLesson = null;
 let gridBar = -1;
-const rangeDraft = { start: 0, end: 3 };
+const rangeDraft = { start: 0, end: lastBar };
 const completed = new Set(Array.isArray(saved.completed) ? saved.completed : []);
 const challengeRounds = lessons.map((_, index) => {
   const rounds = saved.challengeRounds?.[index];
@@ -37,10 +42,12 @@ const challengeRounds = lessons.map((_, index) => {
   completed.add(index);
   return 0;
 });
-const mobilePads = [1, 2, 7];
+const mobilePads = lessons[current].defaultPads ?? [1, 2, 7];
+// 舊版會連預設值一起儲存，只替換完全符合舊預設的配置。
+const oldGhostLayout = lofi && JSON.stringify(saved.pads) === "[1,2,7,5,6]" && !saved.layoutVersion;
 const smallTouchScreen = navigator.maxTouchPoints > 0 && matchMedia("(max-width: 960px)").matches;
-let padMap = smallTouchScreen ? [...mobilePads] : [1, 2, 5];
-if (Array.isArray(saved.pads) && saved.pads.length === sounds.length &&
+let padMap = lofi || smallTouchScreen ? [...mobilePads] : [1, 2, 5];
+if (!oldGhostLayout && Array.isArray(saved.pads) && saved.pads.length === sounds.length &&
     new Set(saved.pads).size === sounds.length && saved.pads.every((number) => padNumbers.includes(number))) {
   padMap = saved.pads;
 }
@@ -76,6 +83,7 @@ function save() {
   try {
     localStorage.setItem(storageKey, JSON.stringify({
       lesson: current, completed: [...completed], pads: padMap, challengeRounds,
+      layoutVersion: lofi ? 2 : undefined,
     }));
     setCopy(storageError, "empty");
   } catch {
@@ -139,13 +147,9 @@ function renderPads() {
   });
 }
 
-const BAR_COUNTS = ["1", "e", "&", "a", "2", "e", "&", "a", "3", "e", "&", "a", "4", "e", "&", "a"];
-const STEP_NAMES = ["1", "1&", "2", "2&", "3", "3&", "4", "4&"];
-const GRID_LANES = [
-  { id: "hat", index: 2, label: "HI-HAT" },
-  { id: "snare", index: 1, label: "SNARE" },
-  { id: "kick", index: 0, label: "KICK" },
-];
+const STEP_NAMES = counts.map((value, i) => i % division ? `${Math.floor(i / division) + 1}${value}` : value);
+const GRID_LANES = sounds.map((sound, index) => ({ ...sound, index }));
+if (!lofi) GRID_LANES.reverse();
 const padTwo = (number) => String(number).padStart(2, "0");
 
 function barTagLabel(lesson, index) {
@@ -160,7 +164,8 @@ function rangeText(start = rangeStart, end = rangeEnd) {
 function barHintText(lesson, index) {
   const prefix = rangeStart === rangeEnd
     ? t("practiceBarSinglePrefix", { bar: index + 1 })
-    : (rangeStart !== 0 || rangeEnd !== 3 ? t("practiceBarRangePrefix", { start: rangeStart + 1, end: rangeEnd + 1 }) : "");
+    : (rangeStart !== 0 || rangeEnd !== lastBar ? t("practiceBarRangePrefix", { start: rangeStart + 1, end: rangeEnd + 1 }) : "");
+  if (lofi) return rangeStart === rangeEnd ? t("lofiSolo", { bar: index + 1 }) : t("lofiLoop");
   const hasFill = Boolean(lesson.fill) && JSON.stringify(lesson.fill) !== JSON.stringify(lesson.beat);
   const base = !hasFill ? t("practiceBarHintSame")
     : index === 3 ? t("practiceBarHintFillBar4") : t("practiceBarHintFillOther");
@@ -189,11 +194,12 @@ function renderStepGrid(lesson, barIndex) {
   const rows = GRID_LANES.map(({ id, index, label }) => {
     const pad = padMap[index];
     const cells = BAR_COUNTS.map((_, col) => {
-      const hit = col % 2 === 0 && bar[index].includes(String(col / 2));
+      const step = col * steps / BAR_COUNTS.length;
+      const hit = Number.isInteger(step) && bar[index].includes(step);
       return `<span class="grid-step${hit ? " hit" : ""}" data-sound="${id}" data-step="${col}" data-pad="${pad}"></span>`;
     }).join("");
     return `<button type="button" class="lane-label" data-pad-label="${pad}" aria-label="PAD ${pad} ${label}">
-      <span class="padno">PAD ${padTwo(pad)}</span><span class="snd">${label}</span></button>${cells}`;
+      <span class="padno"><span>PAD </span>${padTwo(pad)}</span><span class="snd">${label}</span></button>${cells}`;
   }).join("");
   grid.innerHTML = header + rows;
   setCopy(grid, "practiceGridLabel", undefined, "copyLabel");
@@ -204,15 +210,15 @@ function renderStepGrid(lesson, barIndex) {
 function markStepGrid(step, barIndex) {
   const grid = byId("practice-grid");
   if (!grid) return;
-  // 課程拍點以八分音符（8 步）記錄；16 格鼓譜中只有偶數欄會落拍，游標也停在同一欄。
+  const column = step * BAR_COUNTS.length / steps;
   for (const cell of grid.querySelectorAll(".grid-step, .col-label")) {
-    cell.classList.toggle("now", step >= 0 && Number(cell.dataset.step) === step * 2);
+    cell.classList.toggle("now", step >= 0 && Number(cell.dataset.step) === column);
   }
 }
 
 function updateNowCard(lesson, barIndex, step) {
   const bar = getBar(lesson, barIndex);
-  const hits = GRID_LANES.filter(({ index }) => step >= 0 && bar[index].includes(String(step)));
+  const hits = GRID_LANES.filter(({ index }) => step >= 0 && bar[index].includes(step));
   const target = byId("practice-now-target");
   const beat = byId("practice-now-beat");
   if (target) {
@@ -220,7 +226,7 @@ function updateNowCard(lesson, barIndex, step) {
       ? hits.map(({ label, index }) => `${label} ${padTwo(padMap[index])}`).join("＋")
       : t("practiceRest");
   }
-  if (beat) beat.textContent = t("practiceBeatLabel", { beat: Math.floor(Math.max(step, 0) / 2) + 1 });
+  if (beat) beat.textContent = t("practiceBeatLabel", { beat: Math.floor(Math.max(step, 0) / division) + 1 });
 }
 
 function updatePadSummary(lesson, barIndex) {
@@ -238,7 +244,7 @@ function updatePadSummary(lesson, barIndex) {
 function renderPracticeBarArea(lesson, activeBar) {
   const tabs = byId("practice-bar-tabs");
   if (!tabs) return;
-  tabs.innerHTML = [0, 1, 2, 3].map((index) =>
+  tabs.innerHTML = Array.from({ length: lastBar + 1 }, (_, index) =>
     `<button type="button" role="tab" data-bar="${index}" aria-selected="${index === activeBar}" data-outside="${index < rangeStart || index > rangeEnd}">` +
     `<span class="bar-name">${t("practiceBarLabel", { bar: index + 1 })}</span>` +
     `<span class="bar-tag">${barTagLabel(lesson, index)}</span></button>`).join("");
@@ -246,7 +252,7 @@ function renderPracticeBarArea(lesson, activeBar) {
   byId("practice-barhint").textContent = barHintText(lesson, activeBar);
   const rangeButton = byId("practice-range-open");
   rangeButton.textContent = rangeText();
-  rangeButton.dataset.limited = String(rangeStart !== 0 || rangeEnd !== 3);
+  rangeButton.dataset.limited = String(rangeStart !== 0 || rangeEnd !== lastBar);
 }
 
 function renderRangeDialog() {
@@ -259,7 +265,7 @@ function renderRangeDialog() {
     { start: 0, end: 2, label: t("practiceRange1to3") },
     { start: 0, end: 3, label: t("practiceRange1to4") },
   ];
-  list.innerHTML = options.map(({ start, end, label }) => {
+  list.innerHTML = options.filter(({ end }) => end <= lastBar).map(({ start, end, label }) => {
     const active = start === rangeStart && end === rangeEnd;
     return `<button type="button" data-start="${start}" data-end="${end}" ${active ? 'aria-current="true"' : ""}>` +
       `<span>${label}</span><span>${active ? "✓" : ""}</span></button>`;
@@ -292,14 +298,14 @@ function applyRange(start, end) {
 }
 
 function mapRunStep(state, position) {
-  if (position < 8) return { countIn: true, barIndex: 0, actualBar: state.rangeStart, actualStep: position };
-  const cycle = (position - 8) % (state.rangeBars * 8);
-  const actualBar = state.rangeStart + Math.floor(cycle / 8);
+  if (position < steps) return { countIn: true, barIndex: 0, actualBar: state.rangeStart, actualStep: position };
+  const cycle = (position - steps) % (state.rangeBars * steps);
+  const actualBar = state.rangeStart + Math.floor(cycle / steps);
   return {
     countIn: false,
-    barIndex: Math.floor((position - 8) / 8),
+    barIndex: Math.floor((position - steps) / steps),
     actualBar,
-    actualStep: cycle % 8,
+    actualStep: cycle % steps,
   };
 }
 
@@ -308,7 +314,7 @@ function selectLesson(index) {
   current = index;
   selectedBar = 0;
   rangeStart = 0;
-  rangeEnd = 3;
+  rangeEnd = lastBar;
   gridLesson = null;
   gridBar = -1;
   const lesson = lessons[index];
@@ -371,7 +377,7 @@ const applyMobilePads = byId("apply-mobile-pads");
 
 function syncPadMapping() {
   selects.forEach((select, index) => { select.value = padMap[index]; });
-  setCopy(applyMobilePads, mobilePads.every((pad, index) => padMap[index] === pad)
+  setCopy(applyMobilePads, lofi ? "lofiReset" : mobilePads.every((pad, index) => padMap[index] === pad)
     ? "mobilePadsApplied" : "applyMobilePads");
 }
 
@@ -483,9 +489,9 @@ function playSound(bank, soundId, time, output, source, position) {
 }
 
 function showPadCues(state, position) {
-  const mapped = position >= 8 ? mapRunStep(state, position) : null;
+  const mapped = position >= steps ? mapRunStep(state, position) : null;
   const bar = mapped ? getBar(state.lesson, mapped.actualBar) : null;
-  const step = position % 8;
+  const step = position % steps;
   const pads = byId("pads").children;
   for (const [soundIndex, padNumber] of padMap.entries()) {
     pads[padNumbers.indexOf(padNumber)].classList.toggle("hit", bar !== null && bar[soundIndex].includes(step));
@@ -498,26 +504,26 @@ function renderScore(position) {
   let barIndex = selectedBar;
   let step;
   if (position >= 0) {
-    if (position < 8) {
+    if (position < steps) {
       step = position;
     } else if (run) {
       const mapped = mapRunStep(run, position);
       barIndex = mapped.actualBar;
       step = mapped.actualStep;
     } else {
-      barIndex = Math.floor((position - 8) / 8);
-      step = position % 8;
+      barIndex = Math.floor((position - steps) / steps);
+      step = position % steps;
     }
   }
   const score = lessonScore(lesson, barIndex, padMap, position < 0 ? undefined : step);
   const bar = barIndex % 4 + 1;
-  const key = position < 0 ? "practiceBar" : position < 8 ? "practiceCountIn"
+  const key = position < 0 ? "practiceBar" : position < steps ? "practiceCountIn"
     : score.fill ? "practiceFill" : score.preview ? "practicePreview" : "practiceBar";
   view.renderScore(score, t(key, { bar }));
 }
 
 function showStep(state, position) {
-  const mapped = position >= 8 ? mapRunStep(state, position) : null;
+  const mapped = position >= steps ? mapRunStep(state, position) : null;
   if (mapped) {
     selectedBar = mapped.actualBar;
     renderPracticeBarArea(state.lesson, selectedBar);
@@ -531,13 +537,13 @@ function showStep(state, position) {
     markStepGrid(-1);
     updateNowCard(lessons[current], selectedBar, 0);
   } else {
-    const step = position % 8;
+    const step = position % steps;
     markStepGrid(step);
     updateNowCard(state.lesson, selectedBar, step);
   }
   if (pauseStepDisplay) return;
-  const countIn = position < 8;
-  const step = position < 0 ? -1 : position % 8;
+  const countIn = position < steps;
+  const step = position < 0 ? -1 : position % steps;
   const measure = countIn ? 0 : (mapped?.actualBar ?? 0);
   const bar = getBar(state.lesson, measure);
   for (const [index, cell] of [...stepStrip.children].entries()) {
@@ -545,10 +551,10 @@ function showStep(state, position) {
   }
   const tables = byId("notation").querySelectorAll("table");
   for (const [index, table] of tables.entries()) {
-    table.classList.toggle("measure-current", !countIn && index === Number(bar === state.lesson.fill));
+    table.classList.toggle("measure-current", !countIn && index === (lofi ? measure : Number(bar === state.lesson.fill)));
   }
   setCopy(byId("playhead"), position < 0 ? "ready" : countIn ? "countIn" : "playingBar", {
-    bar: measure % barsPerPage + 1, count: `${Math.floor(step / 2) + 1}${step % 2 ? " &" : ""}`,
+    bar: measure % barsPerPage + 1, count: lofi ? STEP_NAMES[step] : `${Math.floor(step / 2) + 1}${step % 2 ? " &" : ""}`,
   });
 }
 
@@ -563,9 +569,9 @@ function startRun(focusStop, kit, bank) {
   const state = {
     id: ++runId,
     lesson: lessons[current], output, clickOutput, start: audio.currentTime + 0.06,
-    duration: toMs(ppqn / 2, tempo.valueAsNumber) / 1000, next: 0, visibleStep: -1, cuePosition: -1,
+    duration: toMs(ppqn / division, tempo.valueAsNumber) / 1000, next: 0, visibleStep: -1, cuePosition: -1,
     challenge: createChallenge(lessons[current], challengeRounds[current]),
-    feedback: new BarFeedback(hitFeedback, lessons[current]),
+    feedback: new BarFeedback(hitFeedback, lessons[current], rangeStart, rangeEnd),
     rangeStart, rangeEnd, rangeBars: rangeEnd - rangeStart + 1,
   };
   // 跟打提示在整個八分音符期間保持亮起，讓 Pad 上的亮框清楚可見。
@@ -590,19 +596,19 @@ function startRun(focusStop, kit, bank) {
     }
     while (state.start + state.next * state.duration < horizon) {
       const position = state.next++;
-      const step = position % 8;
+      const step = position % steps;
       const time = Math.max(now, state.start + position * state.duration);
-      if (step % 2 === 0 && metronome.checked) {
+      if (step % division === 0 && metronome.checked) {
         playSound(bank, step === 0 ? metronomeKit.downbeat : metronomeKit.beat, time, clickOutput, "metronome", position);
       }
-      if (position >= 8 && byId("demo").checked) {
+      if (position >= steps && byId("demo").checked) {
         const barIndex = mapRunStep(state, position).actualBar;
         if (barIndex !== state.demoBar) {
           state.demoBar = barIndex;
           state.targets = lessonTargets(state.lesson, barIndex);
         }
         for (const { tick, id } of state.targets) {
-          if (tick === step * ppqn / 2) playSound(bank, kit[id], time, output, "demo", position);
+          if (tick === step * ppqn / division) playSound(bank, kit[id], time, output, "demo", position);
         }
       }
     }
@@ -616,13 +622,13 @@ function startRun(focusStop, kit, bank) {
     const audioTime = audio.currentTime;
     const elapsed = audioTime - state.start;
     const position = Math.floor(elapsed / state.duration);
-    const cuePosition = position >= 8 && elapsed - position * state.duration < cueDuration ? position : -1;
+    const cuePosition = position >= steps && elapsed - position * state.duration < cueDuration ? position : -1;
     if (cuePosition !== state.cuePosition) {
       state.cuePosition = cuePosition;
       showPadCues(state, cuePosition);
     }
     if (position !== state.visibleStep) {
-      const result = !completed.has(current) && state.challenge.finish(position - 8);
+      const result = !completed.has(current) && (!lofi || state.rangeBars === 2) && state.challenge.finish(position - steps);
       if (result) {
         diagnostics.record("round", { runId: state.id, position, ...result }, true);
         if (result.passedRounds === challengeTarget) {
@@ -640,7 +646,7 @@ function startRun(focusStop, kit, bank) {
         }
       }
       state.visibleStep = position;
-      if (position >= 8) state.feedback.render(position, padMap);
+      if (position >= steps) state.feedback.render(position, padMap);
       showStep(state, position);
       diagnostics.record("playback-step", { runId: state.id, position, audioMs: Math.round(audioTime * 1000) });
     }
@@ -651,17 +657,17 @@ function startRun(focusStop, kit, bank) {
 function showHitFeedback(pad, timeStamp, source) {
   if (!run) return;
   const receivedAt = audio.currentTime - (performance.now() - timeStamp) / 1000;
-  const elapsed = receivedAt - run.start - 8 * run.duration;
+  const elapsed = receivedAt - run.start - steps * run.duration;
   const judgedPosition = Math.max(0, Math.round(elapsed / run.duration));
   const hit = judgeHit(run.lesson, padMap, pad, elapsed, run.duration,
-    mapRunStep(run, judgedPosition + 8).actualBar);
+    mapRunStep(run, judgedPosition + steps).actualBar);
   diagnostics.record("hit-judge", {
     runId: run.id, source, pad, inputMs: timeStamp, position: run.visibleStep,
     playbackMs: Math.round(elapsed * 1000), result: hit?.result ?? null, offsetMs: hit?.offsetMs,
   });
   if (!hit || (elapsed < 0 && hit.result !== "correct")) return;
   const position = Math.round(elapsed / run.duration);
-  if (!completed.has(current) && hit.result !== "early" && hit.result !== "late") {
+  if (!completed.has(current) && (!lofi || run.rangeBars === 2) && hit.result !== "early" && hit.result !== "late") {
     run.challenge.record(position, pad, hit.result === "correct");
   }
   if (hit.result === "rest") return;
@@ -759,7 +765,7 @@ byId("practice-range-list").addEventListener("click", (event) => {
 });
 byId("range-start-minus").addEventListener("click", () => { rangeDraft.start = Math.max(0, rangeDraft.start - 1); renderRangeDialog(); });
 byId("range-start-plus").addEventListener("click", () => {
-  rangeDraft.start = Math.min(3, rangeDraft.start + 1);
+  rangeDraft.start = Math.min(lastBar, rangeDraft.start + 1);
   if (rangeDraft.start > rangeDraft.end) rangeDraft.end = rangeDraft.start;
   renderRangeDialog();
 });
@@ -768,7 +774,7 @@ byId("range-end-minus").addEventListener("click", () => {
   if (rangeDraft.end < rangeDraft.start) rangeDraft.start = rangeDraft.end;
   renderRangeDialog();
 });
-byId("range-end-plus").addEventListener("click", () => { rangeDraft.end = Math.min(3, rangeDraft.end + 1); renderRangeDialog(); });
+byId("range-end-plus").addEventListener("click", () => { rangeDraft.end = Math.min(lastBar, rangeDraft.end + 1); renderRangeDialog(); });
 byId("range-apply").addEventListener("click", () => {
   applyRange(rangeDraft.start, rangeDraft.end);
   rangeDialog.close();

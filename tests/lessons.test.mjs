@@ -7,7 +7,21 @@ import { metronomeKit, practiceKits, soundLibrary, tutorialFolders, tutorialPads
 import { barLengths, beginSequenceCopy, createSequencePlayer, demoTake, quantizedQuarterStep, recordHit, resizePattern, sequenceFrame, sequencePatterns, stepBars } from "../wwwroot/learn-sequences.js";
 import { canUseControl, controlsForLesson, interactiveLessons, lessonControls, lessonHasPanel } from "../wwwroot/lesson-controls.js";
 import { messages } from "../wwwroot/messages.js";
-import { challengeSteps, createChallenge, getBar, judgeHit, lessons, sounds, weeks } from "../wwwroot/lessons.js";
+import { challengeSteps, createChallenge, getBar, judgeHit, lessons, sounds, weeks, ghostJam, lessonTargets } from "../wwwroot/lessons.js";
+
+const lofiPads = ghostJam.defaultPads;
+assert.deepEqual(lofiPads, [1, 2, 3, 8, 4]);
+const lofiChallenge = createChallenge(ghostJam);
+const hitsByPad = [[1, 24], [9, 25], [1, 5, 9, 13, 17, 21, 25, 29], [32], [4, 8, 12, 16, 20, 24, 28]];
+for (let i = 0; i < 32; i++) {
+  const expected = lofiPads.filter((_, lane) => hitsByPad[lane].includes(i + 1));
+  const hit = judgeHit(ghostJam, lofiPads, expected[0], i * 0.1875, 0.1875);
+  assert.deepEqual(hit.expected, expected);
+  for (const pad of expected) lofiChallenge.record(i, pad, hit.result === "correct");
+}
+assert.equal(lessonTargets(ghostJam, 1).at(-1).id, "openHat");
+assert.equal(lofiChallenge.finish(31), undefined);
+assert.deepEqual(lofiChallenge.finish(32), { accuracy: 100, passedRounds: 1 });
 
 const pads = [1, 2, 5];
 const metronomeIds = Object.values(metronomeKit);

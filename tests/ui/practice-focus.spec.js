@@ -7,6 +7,82 @@ test.setTimeout(90000);
 const play = (page) => page.locator("#play");
 const stop = (page) => page.locator("#stop");
 
+test("Ghost Jam 五軌：兩小節、同敲、最後一格與回到原課", async ({ page }, info) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("mpc-finger-drums-v1")) {
+      localStorage.setItem("mpc-finger-drums-v1", JSON.stringify({ lesson: 1, challengeRounds: [0, 2] }));
+    }
+  });
+  await page.goto("/");
+  await page.locator("#practice-course").click();
+  await page.locator(".course-switch").click();
+  await expect(page.locator("#lesson-title")).toHaveText("Ghost Jam");
+  await expect(page.locator("#practice-bar-tabs button")).toHaveCount(2);
+  await expect(page.locator("#practice-grid .grid-step")).toHaveCount(80);
+  await expect(page.locator("#practice-grid .hit")).toHaveCount(10);
+  await expect(page.locator("#pads button")).toHaveCount(5);
+  const settings = await openSettings(page);
+  await page.locator("#demo").check();
+  await closeDialog(settings);
+  await page.locator('#pads [data-pad="8"]').click();
+  await expect(page.locator("#pads .flash")).toHaveCount(0);
+  expect((await noPageScroll(page)).scrollHeight).toBeLessThanOrEqual(680);
+  await page.screenshot({ path: info.outputPath("lofi.png") });
+  await play(page).click();
+  const sequence = await page.evaluate(async () => {
+    const frames = [];
+    const end = performance.now() + 12000;
+    while (performance.now() < end && frames.length < 33) {
+      await new Promise(requestAnimationFrame);
+      const pads = [...document.querySelectorAll("#pads .hit")].map(p => Number(p.dataset.pad)).sort();
+      if (!frames.length && !pads.length) continue;
+      const bar = document.querySelector('#practice-bar-tabs [aria-selected="true"]').dataset.bar;
+      const column = document.querySelector(".practice-grid .col-label.now")?.dataset.step;
+      const index = Number(bar) * 16 + Number(column);
+      if (frames.at(-1)?.index !== index) {
+        frames.push({ index, pads });
+        for (const button of document.querySelectorAll("#pads button.hit")) button.click();
+      }
+    }
+    return frames;
+  });
+  expect(sequence.map(frame => frame.index)).toEqual(Array.from({ length: 33 }, (_, i) => i % 32));
+  expect(sequence[23].pads).toEqual([1, 4]);
+  expect(sequence[31].pads).toEqual([8]);
+  expect(sequence[32].pads).toEqual([1, 3]);
+  await expect(page.locator("#practice-challenge-lights .on")).toHaveCount(1);
+  await stop(page).click();
+  await page.reload();
+  await expect(page.locator("#practice-challenge-lights .on")).toHaveCount(1);
+  await page.locator('#practice-bar-tabs [data-bar="1"]').click();
+  await page.screenshot({ path: info.outputPath("lofi2.png") });
+  await page.setViewportSize({ width: 1210, height: 686 });
+  await page.screenshot({ path: info.outputPath("lofi-desktop.png") });
+  expect(await page.locator("#practice-info-card").evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  await page.locator("#practice-course").click();
+  await page.locator(".course-switch").click();
+  await expect(page.locator("#practice-grid .grid-step")).toHaveCount(48);
+  await expect(page.locator("#practice-challenge-lights .on")).toHaveCount(2);
+});
+
+test("Ghost Jam 舊預設更新，保留燈號與自訂配置", async ({ page }) => {
+  await page.goto("/");
+  for (const pads of [[1, 2, 7, 5, 6], [1, 2, 7, 9, 6]]) {
+    await page.evaluate(pads => localStorage.setItem("mpc-finger-drums-lofi-v1",
+      JSON.stringify({ pads, challengeRounds: [2] })), pads);
+    await page.goto("/?course=lofi");
+    await expect(page.locator("#pads .openHat")).toHaveAttribute("data-pad", pads[3] === 5 ? "8" : "9");
+    await expect(page.locator("#practice-challenge-lights .on")).toHaveCount(2);
+  }
+  const dialog = await openSettings(page);
+  await dialog.locator(".mapping summary").first().click();
+  await page.locator("#apply-mobile-pads").click();
+  await closeDialog(dialog);
+  await page.reload();
+  await expect(page.locator("#pads .openHat")).toHaveAttribute("data-pad", "8");
+  await expect(page.locator("#practice-challenge-lights .on")).toHaveCount(2);
+});
+
 async function openSettings(page) {
   await page.locator("#practice-settings").click();
   const dialog = page.locator("#practice-settings-dialog");

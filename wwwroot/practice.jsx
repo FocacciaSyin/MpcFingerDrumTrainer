@@ -1,7 +1,9 @@
 import React, { useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { challengeAccuracy, challengeBars, challengeTarget, counts, lessons, padNumbers, sounds, weeks } from "./lessons.js";
+import { challengeAccuracy, challengeBars, challengeTarget, padNumbers } from "./lessons.js";
+import { course, lofi } from "./practice-course.js";
+const { counts, lessons, sounds, weeks } = course;
 import { initLanguage, refreshCopy, setCopy, t } from "./i18n.js";
 import { SoundAtlas } from "./sound-atlas.jsx";
 import "./style.css";
@@ -34,7 +36,7 @@ function Machine() {
   }
 
   return (
-    <section className="machine practice-machine" data-copy-label="machine">
+    <section className={`machine practice-machine${lofi ? " lofi" : ""}`} data-copy-label="machine">
       <header className="practice-header" id="lesson-display">
         <div className="practice-title">
           <p className="eyebrow"><span id="lesson-number" /> <span>· 4/4</span></p>
@@ -101,7 +103,8 @@ function Machine() {
       <span id="practice-guide-fill" hidden />
       <div id="hit-feedback" className="sr-only" role="group" data-copy-label="hitFeedback" />
 
-      <Sheet id="practice-course-dialog" className="practice-course" titleId="practice-course-title" titleKey="fourWeeks">
+      <Sheet id="practice-course-dialog" className="practice-course" titleId="practice-course-title" titleKey={lofi ? "lofiTitle" : "fourWeeks"}>
+        <a className="course-switch" href={lofi ? "./" : "?course=lofi"} data-copy={lofi ? "fourWeeks" : "lofiLink"} />
         <section className="practice-current" aria-labelledby="practice-course-title">
           <p className="practice-section-label" data-copy="howToPractice" />
           <p id="practice-guide-tip" className="practice-tip" />
@@ -141,7 +144,7 @@ function Machine() {
             <span id="progress-label" />
           </div>
           <progress id="progress" data-copy-label="courseProgress" max={lessons.length} value={0} />
-          <nav id="weeks" data-copy-label="fourWeeks">
+          <nav id="weeks" data-copy-label={lofi ? "lofiTitle" : "fourWeeks"}>
             {weeks.map((_, index) => (
               <details key={index} className="week">
                 <summary />
@@ -184,7 +187,7 @@ function Machine() {
           <p className="practice-tempo-locked" data-copy="stopToChangeTempo" />
           <details className="mapping">
             <summary data-copy="padMapping" />
-            <p data-copy="padMappingHelp" />
+            <p data-copy={lofi ? "lofiMapping" : "padMappingHelp"} />
             <div id="mapping-fields">
               {sounds.map(({ id }) => (
                 <label key={id}><span data-copy={id} />
@@ -324,7 +327,7 @@ export function mountPractice() {
   }
   const courseWeeks = document.querySelectorAll("#weeks .week");
   courseWeeks.forEach((week, index) => {
-    setCopy(week.querySelector("summary"), "week", () => ({ number: index + 1, title: t(weeks[index]) }));
+    setCopy(week.querySelector("summary"), lofi ? "lofiTitle" : "week", () => ({ number: index + 1, title: t(weeks[index]) }));
     week.querySelectorAll("button > span:first-child").forEach((title, lessonIndex) => {
       setCopy(title, lessons[index * 3 + lessonIndex].title);
     });
@@ -377,7 +380,8 @@ export function mountPractice() {
     renderNotation(lesson) {
       flushSync(() => notationRoot.render(
         <>
-          <Notation bar={lesson.beat} title={lesson.fill ? "barsOneToThree" : "loopBar"} />
+          {lesson.bars ? lesson.bars.map((bar, i) => <Notation key={i} bar={bar} title="lofiTitle" />)
+            : <Notation bar={lesson.beat} title={lesson.fill ? "barsOneToThree" : "loopBar"} />}
           {lesson.fill && <Notation bar={lesson.fill} title="barFourFill" />}
         </>,
       ));

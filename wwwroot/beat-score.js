@@ -5,7 +5,7 @@ import { getBar, sounds } from "./lessons.js";
 export const capacity = 2;
 
 // 教學標註的手別：大鼓、小鼓由左手，Hi-hat 由右手。
-export const handForSound = { kick: "left", snare: "left", hat: "right" };
+export const handForSound = { kick: "left", snare: "left", hat: "right", openHat: "right", perc: "right" };
 
 const subdivisions = ["", "e", "&", "a"];
 
@@ -128,9 +128,9 @@ export function tickAt({ duration, bpm }, elapsed) {
   return snapTick(toTicks(time, bpm));
 }
 
-export function barTargets(bar, padMap) {
-  return sounds.flatMap(({ id }, lane) => [...(bar[lane] ?? "")].map((step) => ({
-    tick: Number(step) * ppqn / 2,
+export function barTargets(bar, padMap, lanes = sounds, division = 2) {
+  return lanes.flatMap(({ id }, lane) => [...(bar[lane] ?? "")].map((step) => ({
+    tick: Number(step) * ppqn / division,
     hand: handForSound[id],
     label: padMap?.[lane] === undefined ? id : String(padMap[lane]).padStart(2, "0"),
   }))).sort((a, b) => a.tick - b.tick);
@@ -140,13 +140,14 @@ export function barTargets(bar, padMap) {
 export function lessonScore(lesson, barIndex, padMap, step) {
   const fill = Boolean(lesson.fill) && barIndex % 4 === 3;
   const blank = step === undefined || step === null;
-  const tick = barIndex * barTicks + (blank ? 0 : step * ppqn / 2);
+  const division = lesson.counts ? lesson.counts.length / 4 : 2;
+  const tick = barIndex * barTicks + (blank ? 0 : step * ppqn / division);
   const offset = barIndex * barTicks;
   const shifted = (list) => list.map((target) => ({ ...target, tick: target.tick + offset }));
   const score = projectScore({
     tick,
-    division: 2,
-    targets: shifted(barTargets(getBar(lesson, barIndex), padMap)),
+    division,
+    targets: shifted(barTargets(getBar(lesson, barIndex), padMap, lesson.sounds, division)),
     expected: fill ? shifted(barTargets(lesson.beat, padMap)) : undefined,
   });
   if (blank) score.now = null;
