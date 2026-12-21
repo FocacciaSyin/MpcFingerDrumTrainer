@@ -6,6 +6,7 @@ export const messages = {
   practiceIntro: ["跟著亮燈敲螢幕上的 Pad，或連接 USB MIDI，用 MPC Sample 跟打。", "Tap the lit pads on screen or connect your MPC Sample via USB MIDI to play along."],
   newToMpc: ["第一次用 MPC？", "New to MPC Sample?"],
   tryLearn: ["開啟 MPC 實機教學 →", "Open the MPC Hands-on Guide →"],
+  learnShort: ["操作教學", "Tutorial"],
   repository: ["GitHub 專案原始碼", "GitHub source code"],
   changelog: ["更新紀錄", "Changelog"],
   workstation: ["音樂工作站 / 02", "MUSIC WORKSTATION / 02"],

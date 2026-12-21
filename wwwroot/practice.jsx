@@ -57,6 +57,9 @@ function Machine() {
       </div>
       <div className="practice-barhint-row">
         <p id="practice-barhint" className="practice-barhint" />
+        <a className="practice-learn-link" href="./learn.html" data-copy-label="openLearn" data-copy-title="openLearn">
+          <span data-copy="learnShort" />
+        </a>
         <div id="practice-challenge-mini" className="practice-challenge-mini">
           <div id="practice-challenge-lights" className="lights" role="img">
             {Array.from({ length: challengeTarget }, (_, index) => <span key={index} className="light" />)}

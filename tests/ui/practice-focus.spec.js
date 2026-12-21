@@ -261,7 +261,7 @@ test("連線失敗時主畫面顯示短狀態且不與相鄰按鈕重疊", async
   expect(fits).toBe(true);
 });
 
-test("播放游標走完整個小節 16 格十六分音符", async ({ page }, info) => {
+test("播放游標依八分音符步進，單格走完整個小節", async ({ page }, info) => {
   await page.addInitScript(() => localStorage.setItem("mpc-finger-drums-v1",
     JSON.stringify({ lesson: 7, pads: [1, 2, 7], completed: [], challengeRounds: [] })));
   await page.goto("/");
@@ -280,9 +280,9 @@ test("播放游標走完整個小節 16 格十六分音符", async ({ page }, in
     }
     return { seen: [...seen].sort((a, b) => a - b), grouped };
   });
-  expect(samples.seen).toEqual(Array.from({ length: 16 }, (_, index) => index));
-  // 每個八分音符步亮相鄰兩格，不應只亮單格或停在半小節。
-  expect(samples.grouped.every((group) => /^\d+,\d+$/.test(group))).toBe(true);
+  expect(samples.seen).toEqual([0, 2, 4, 6, 8, 10, 12, 14]);
+  // 游標一次只亮單一欄，且落在八分音符落拍欄。
+  expect(samples.grouped.every((group) => /^\d+$/.test(group) && Number(group) % 2 === 0)).toBe(true);
   await page.locator("#stop").click();
   await page.screenshot({ path: info.outputPath("practice-playhead-grid.png") });
 });
@@ -307,6 +307,20 @@ test("主畫面顯示過關燈號與驚嘆號說明", async ({ page }, info) => 
   await expect(dialog).toContainText("每輪 2 小節，每小節準確率都達 90%");
   await page.screenshot({ path: info.outputPath("practice-challenge-help.png") });
   await page.keyboard.press("Escape");
+});
+
+test("主畫面保留操作教學入口，點擊可開啟實機教學頁", async ({ page }, info) => {
+  await page.goto("/");
+  const link = page.locator(".practice-learn-link");
+  await expect(link).toBeVisible();
+  await expect(link).toHaveText("操作教學");
+  const box = await link.boundingBox();
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.x + box.width).toBeLessThanOrEqual(412);
+  await page.screenshot({ path: info.outputPath("practice-learn-entry.png") });
+  await link.click();
+  await expect(page).toHaveURL(/\/learn\.html$/);
+  await expect(page.locator("h1").first()).toBeVisible();
 });
 
 test("英文介面：小節、範圍與提示使用英文", async ({ page }) => {

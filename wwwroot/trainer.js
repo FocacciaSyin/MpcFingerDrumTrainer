@@ -204,9 +204,9 @@ function renderStepGrid(lesson, barIndex) {
 function markStepGrid(step, barIndex) {
   const grid = byId("practice-grid");
   if (!grid) return;
-  // 課程拍點以八分音符（8 步）記錄，鼓譜每步畫成兩格十六分音符；游標要亮整對。
+  // 課程拍點以八分音符（8 步）記錄；16 格鼓譜中只有偶數欄會落拍，游標也停在同一欄。
   for (const cell of grid.querySelectorAll(".grid-step, .col-label")) {
-    cell.classList.toggle("now", step >= 0 && Math.floor(Number(cell.dataset.step) / 2) === step);
+    cell.classList.toggle("now", step >= 0 && Number(cell.dataset.step) === step * 2);
   }
 }
 
