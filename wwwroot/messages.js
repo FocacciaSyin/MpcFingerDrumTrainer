@@ -1,5 +1,12 @@
 // 每列依序是繁體中文和英文；同一句的變數名稱在兩種語言保持一致。
 export const messages = {
+  studioMode: ["切換 3D 面板", "Toggle 3D panel"],
+  studioHome: ["回正", "Reset view"],
+  studioRetry: ["再試一次", "Try again"],
+  studioPassed: ["手勢完成", "Gesture complete"],
+  studioMatched: ["操作符合提示", "Target matched"],
+  studioStepDone: ["步驟完成", "Step complete"],
+  studioUnavailable: ["3D 載入失敗，已切回 2D", "3D unavailable. Switched to 2D."],
   language: ["語言", "Language"],
   empty: ["", ""],
   practiceTitle: ["MPC 手指鼓練習站", "MPC Finger Drum Trainer"],

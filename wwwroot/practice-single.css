@@ -22,7 +22,6 @@ body:has(.practice-page) { height: 100dvh; overflow: hidden; background: #e9e6da
 #lesson-title { white-space: normal; text-align: left; overflow-wrap: anywhere; }
 @media (max-width: 480px) {
   .practice-header .practice-top-actions button { min-width: 44px; padding-inline: 5px; }
-  .practice-title h1 { font-size: 14px; }
 }
 #info-name { font-size: 18px; }
 #info-meta { color: #52625e; }

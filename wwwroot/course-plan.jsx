@@ -11,6 +11,7 @@ import { createSimulatorAudio } from "./learn-simulator-audio.js";
 import { beginSequenceCopy, createSequencePlayer, demoTake, mainPattern, recordHit, sequenceBpm, sequenceFrame } from "./learn-sequences.js";
 import { tutorialPads } from "./audio/sound-library.js";
 import { TutorialMachine } from "./learn-simulator.jsx";
+import { Studio, StudioPanel, StudioTools } from "./learn-studio.jsx";
 import { controlsForLesson, lessonHasPanel } from "./lesson-controls.js";
 import topPanel from "../docs/media/diagrams/mpc-sample-top.svg?raw";
 import rearPanel from "../docs/media/diagrams/mpc-sample-rear.svg?raw";
@@ -168,6 +169,7 @@ function SequencePreview({ project, english, step }) {
 }
 
 function Machine({ lessonId, project, targets, bank, onBankChange, referenceOnly, screen, rhythm, hint = referenceOnly && !rhythm ? "songPracticePanelHint" : "highlightHint" }) {
+  const studio = React.useContext(Studio);
   const panel = useRef(null);
   const meterSegments = useRef([]);
   const stopDemo = useRef(null);
@@ -248,9 +250,12 @@ function Machine({ lessonId, project, targets, bank, onBankChange, referenceOnly
           topMarkup={topMarkup} rhythm={rhythm} startInSequence={["seq-fill","i06","rhythm-bpm","rhythm-bars"].includes(lessonId)} />
         : <div className="learn-reference-panel">
           <div dangerouslySetInnerHTML={topMarkup} />
+          <StudioPanel targets={targets} bank={bank} onControl={event => {
+            if (event.bank && event.bank !== bank) onBankChange?.(event.bank);
+          }} />
           {screen && <div className="learn-reference-screen" aria-hidden="true">{screen}</div>}
         </div>}
-        {showRear && <div dangerouslySetInnerHTML={rearMarkup} />}
+        {showRear && !studio?.enabled && <div dangerouslySetInnerHTML={rearMarkup} />}
         <figcaption>{t(hint)}</figcaption>
       </figure>
     </>
@@ -258,6 +263,17 @@ function Machine({ lessonId, project, targets, bank, onBankChange, referenceOnly
 }
 
 function Teaches({ language }) {
+  const panel = useRef(null);
+  const [enabled, setEnabled] = useState(() => {
+    try { return localStorage.getItem("mpc-learn-panel") === "3D"; } catch { return false; }
+  });
+  const [error, setError] = useState(false);
+  const toggle = React.useCallback((next, failed = false) => {
+    setEnabled(next);
+    setError(failed);
+    try { localStorage.setItem("mpc-learn-panel", next ? "3D" : "2D"); } catch { /* 僅在本頁生效 */ }
+  }, []);
+  const [feedback, setFeedback] = useState(null);
   const [project] = useState(() => ({ recordings: new Map(), lastPad: null, bars: new Map() }));
   const [state, setState] = useState(readProgress);
   const [verifiedStep, setVerifiedStep] = useState(null);
@@ -288,13 +304,36 @@ function Teaches({ language }) {
   const editSequence = sequenceLesson && current.sequenceCheck === "playEdit";
   const recordingLesson = lesson.id === recordingLessonId;
   const interactiveSequence = sequenceLesson || recordingLesson;
-  const needsAction = interactiveSequence && current.sequenceCheck && !realHardware && verifiedStep !== step;
+  const studioPractice = enabled && lessonHasPanel(lesson.id) && lesson.id !== "tutorial-01" && !interactiveSequence;
+  const needsAction = (studioPractice || (interactiveSequence && current.sequenceCheck)) && !realHardware && verifiedStep !== step;
   const english = language === "en";
   const copy = english ? lessonsEn[lesson.id] : lesson;
   const stepCopy = (english && current.en) || copy.steps?.[step] || copy;
   const last = step === lesson.steps.length - 1;
   const done = new Set(state.done);
   const finished = done.has(lesson.id);
+  const studio = {
+    enabled, error, toggle, panel, lessonId: lesson.id, step, sequenceCheck: current.sequenceCheck,
+    outcome(key, quiet = false) {
+      const result = panel.current?.outcome(key);
+      if (!result || (!result.matched && quiet)) return;
+      if (result.passed) setVerifiedStep(step);
+      const text = result.passed ? t("studioStepDone") : result.matched
+        ? `${t("studioMatched")} ${result.count}/${result.total}` : t("studioRetry");
+      setFeedback({ lesson, step, text });
+    },
+    report(result, event) {
+      if (!result || event.id === "shift") return;
+      if (result.passed && !last) {
+        move(1);
+        return;
+      }
+      const text = result.passed ? t("studioPassed")
+        : result.count ? `${result.count}/3` : t("studioRetry");
+      setFeedback({ lesson, step, text });
+    },
+  };
+  useEffect(() => setFeedback(null), [lesson, step, enabled]);
 
   function save(next) {
     setState(next);
@@ -317,6 +356,7 @@ function Teaches({ language }) {
 
   function selectLesson(id) {
     setVerifiedStep(null);
+    setRealHardware(false);
     setPracticeRun((run) => run + 1);
     save({
       ...state,
@@ -368,23 +408,21 @@ function Teaches({ language }) {
   const lessonCheck = last && <p className="learn-check">{t("lessonCheck", { check: copy.check })}</p>;
 
   return (
-    <main className="learn">
+    <main className={enabled ? "learn with-studio" : "learn"}>
       <header className="intro">
         <div className="intro-top">
-          <p className="eyebrow">{t("learnEyebrow")}</p>
-          <h1 className="learn-mobile-only">{t("learnPageTitle")}</h1>
+          <h1>{t("learnPageTitle")}</h1>
+          <StudioTools studio={studio} />
           <div data-language-switch />
         </div>
-        <h1>{t("learnHeading")}</h1>
-        <p className="learn-intro-wide">{t("learnIntro")}</p>
       </header>
 
-      <div className="learn-desktop-nav">{renderLessonMenu(selectLesson)}</div>
       <dialog ref={chapterDialog} className="learn-chapters" id="learn-chapters" aria-labelledby="learn-chapters-title">
         <header>
           <h2 id="learn-chapters-title">{t("chapterHistory")}</h2>
           <form method="dialog"><button type="submit">{t("closePracticeSettings")}</button></form>
         </header>
+        <p className="learn-intro-wide">{t("learnIntro")}</p>
         {renderLessonMenu(jumpToLesson, true)}
       </dialog>
 
@@ -420,6 +458,7 @@ function Teaches({ language }) {
           data-midi-setup={midiSetup ? "" : undefined}
           data-basics={basics ? "" : undefined}
           data-sample-lesson={lesson.id === "tutorial-02" ? "true" : undefined}>
+          <Studio.Provider value={studio}>
           {tutorial
             ? <TutorialMachine key={`${lesson.id}-${practiceRun}`} lessonId={lesson.id}
                 targets={current.targets} topMarkup={topMarkup} rearMarkup={rearMarkup}
@@ -427,8 +466,8 @@ function Teaches({ language }) {
                 step={step} sequenceCheck={current.sequenceCheck}
                 startInSequence={recordingLesson || Boolean(current.resumePad)}
                 startPad={current.resumePad ?? 1} practice={editSequence && !realHardware}
-                onSequenceAction={(action) => { if (action === current.sequenceCheck) setVerifiedStep(step); }} />
-            : rhythm ? <RhythmDemo key={lesson.id} lesson={lesson.id} step={step} english={english}>
+                onSequenceAction={(action) => { if (!enabled && action === current.sequenceCheck) setVerifiedStep(step); }} />
+            : rhythm ? <RhythmDemo key={lesson.id} lesson={lesson.id} step={step} english={english} onOutcome={studio.outcome}>
                 {demo => <Machine referenceOnly lessonId={lesson.id} targets={current.targets} bank={state.bank} rhythm={demo} />}
               </RhythmDemo>
             : <Machine key={lesson.id} lessonId={lesson.id} project={lesson.id === "seq-loop" ? project : undefined} referenceOnly={selfPractice || midiSetup}
@@ -439,6 +478,7 @@ function Teaches({ language }) {
                     <span key={label} className="learn-midi-row"><span>{label}</span><span>{value}</span></span>)}
                 </>}
                 targets={current.targets} bank={state.bank} onBankChange={(bank) => save({ ...state, bank })} />}
+          </Studio.Provider>
           <div className="learn-card">
             <div ref={instruction} className="learn-cue" id="learn-instruction"
               tabIndex={tutorial || selfPractice ? -1 : undefined} aria-label={t("currentStep")} aria-live="polite">
@@ -449,6 +489,7 @@ function Teaches({ language }) {
               <p className="learn-press" key={`${lesson.id}-${step}`}>
                 {tutorial && <span className="learn-action-label">{t("doNow")}</span>}
                 {(english && current.pressEn) || stepCopy.press || current.press}
+                {enabled && feedback?.lesson === lesson && feedback.step === step && <small> · {feedback.text}</small>}
               </p>
               {midiSetup ? <>
                 <div className="learn-midi-screen">
@@ -506,6 +547,10 @@ function Teaches({ language }) {
               </div>}
 
               <div className="learn-support">
+                {studioPractice && <label>
+                  <input type="checkbox" checked={realHardware} onChange={event => setRealHardware(event.target.checked)} />
+                  {t("sequenceHardware")}
+                </label>}
                 {tutorial && <div className="learn-step-links">
                   <a className="learn-jump" href="#learn-machine">{t("seeControl")}</a>
                   {editSequence && !realHardware &&

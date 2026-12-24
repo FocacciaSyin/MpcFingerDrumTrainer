@@ -1,0 +1,19 @@
+meta {
+  name: Learn
+  type: http
+  seq: 3
+}
+
+get {
+  url: http://127.0.0.1:5278/learn.html
+  body: none
+  auth: none
+}
+
+tests {
+  test("教學頁可載入", () => {
+    expect(res.status).to.equal(200);
+    expect(res.body).to.include('id="root"');
+    expect(res.body).to.include('type="module"');
+  });
+}

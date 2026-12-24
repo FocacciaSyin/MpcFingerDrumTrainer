@@ -64,7 +64,7 @@ export function setupMidiMonitor() {
   connectMidi((message) => logMessage(log, message), () => log.replaceChildren());
 }
 
-function connectMidi(receive, onPortChange, onConnected = () => false, diagnostics) {
+export function connectMidi(receive, onPortChange, onConnected = () => false, diagnostics) {
   const connect = document.getElementById("midi-usb");
   const input = document.getElementById("midi-input");
   const status = document.getElementById("midi-status");
@@ -72,6 +72,7 @@ function connectMidi(receive, onPortChange, onConnected = () => false, diagnosti
   let access;
   let port;
   let preferred = "";
+  let disposed = false;
   let state = { status: "midiDisconnected" };
 
   // 自由打擊沿用同一個接收器，只讀這裡的狀態，不另開連線。
@@ -146,6 +147,7 @@ function connectMidi(receive, onPortChange, onConnected = () => false, diagnosti
     diagnostics?.record("midi-connection", { state: "requesting" }, true);
     try {
       access ??= await navigator.requestMIDIAccess();
+      if (disposed) return;
       access.onstatechange = (event) => {
         if (event.port.type === "input" && (event.port.state === "disconnected" || ![...input.options].some((option) => option.value === event.port.id))) {
           refreshInputs();
@@ -154,24 +156,39 @@ function connectMidi(receive, onPortChange, onConnected = () => false, diagnosti
       refreshInputs();
     } catch {
       diagnostics?.record("midi-connection", { state: "access-failed" }, true);
-      report("midiPermission");
+      if (!disposed) report("midiPermission");
     } finally {
       connect.disabled = false;
     }
   }
   connect.addEventListener("click", connectInput);
-  input.addEventListener("change", () => {
+  function changeInput() {
     if (input.value) preferred = input.value;
     selectPort();
-  });
+  }
+  input.addEventListener("change", changeInput);
   if (window.isSecureContext && navigator.requestMIDIAccess && navigator.permissions) {
     navigator.permissions.query({ name: "midi", sysex: false }).then(({ state }) => {
-      if (state === "granted" && !access) connectInput();
+      if (!disposed && state === "granted" && !access) connectInput();
     }).catch(() => {
       // 瀏覽器不支援查詢 MIDI 權限時，仍可用連接按鈕。
     });
   }
-  return { connect: connectInput, subscribe };
+  function dispose() {
+    disposed = true;
+    if (access) access.onstatechange = null;
+    if (port) {
+      port.onmidimessage = null;
+      port.close?.().catch(() => {});
+      port = null;
+    }
+    connect.removeEventListener("click", connectInput);
+    input.removeEventListener("change", changeInput);
+    input.replaceChildren();
+    connect.disabled = false;
+    report("midiDisconnected");
+  }
+  return { connect: connectInput, subscribe, dispose };
 }
 
 export function setupMidi(sounds, transport, onPadHit, diagnostics) {

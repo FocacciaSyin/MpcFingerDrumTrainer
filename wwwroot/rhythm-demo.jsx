@@ -4,7 +4,7 @@ import { metronomeKit, tutorialPads } from "./audio/sound-library.js";
 
 const drums = tutorialPads.slice(0, 2);
 
-export function RhythmDemo({ lesson, step, english, children }) {
+export function RhythmDemo({ lesson, step, english, children, onOutcome }) {
   const beat = lesson === "rhythm-beat";
   const speed = lesson === "rhythm-bpm";
   const [value, setValue] = useState(speed ? 80 : 1);
@@ -83,6 +83,12 @@ export function RhythmDemo({ lesson, step, english, children }) {
       const time = now();
       const position = Math.max(0,(time-origin)/interval);
       const index = Math.floor(position);
+      if (run.index !== index) {
+        run.index = index;
+        if (beat && index === 3) onOutcome?.("beatCycle", true);
+        if (speed && index === 0) onOutcome?.(`tempo${choice}`, true);
+        if (!speed && !beat && index === bars*4-1) onOutcome?.(bars === 4 ? "bars4End" : `bars${bars}`, true);
+      }
       setCurrent(index%4);
       setBar(Math.floor(index/4)%bars);
       grid.current.style.setProperty("--position",`${position%4*25}%`);

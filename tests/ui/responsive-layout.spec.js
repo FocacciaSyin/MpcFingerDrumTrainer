@@ -74,7 +74,10 @@ const pages = [
       // 手機用右側章節尺，平板與桌面用上方課綱。
       const ruler = page.locator(".learn-ruler-ticks button").nth(1);
       if (await ruler.isVisible()) await ruler.click();
-      else await page.locator(".learn-desktop-nav button").nth(1).click();
+      else {
+        await page.locator(".learn-ruler-open").click();
+        await page.locator("#learn-chapters .learn-nav button").nth(1).click();
+      }
       await expect(title).not.toHaveText(before);
       await shot("next-chapter");
     } },
