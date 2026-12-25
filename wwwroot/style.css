@@ -477,7 +477,7 @@ body:has(.practice-focus) { overflow: hidden; }
 .mp figcaption, .learn-sim-notes { color: var(--muted); font-size: var(--text-hint); line-height: var(--line-hint); }
 .learn-sim-notes { margin-top: 8px; }
 .learn-sim-panel { position: relative; }
-.learn .studio-mode, .learn .studio-home, .studio-midi summary {
+.learn .studio-mode, .studio-midi summary {
   font: 700 13px/1.3 var(--mono); padding: 6px 9px; min-height: 32px; border-radius: 6px;
   border: 1px solid #717970; background: #faf8ef; color: #243630; cursor: pointer;
 }
@@ -489,12 +489,36 @@ body:has(.practice-focus) { overflow: hidden; }
 }
 .studio-midi select { min-width: 0; }
 .studio-frame { position: absolute; inset: 0; border: 0; width: 100%; height: 100%; }
-.studio-home { position: absolute; right: 4%; bottom: 5%; }
-.mp :is(.learn-sim-panel,.learn-reference-panel):has(> .studio-frame) > div:first-child { visibility: hidden; }
-.mp .studio-frame ~ :is(.learn-sim-screen,.learn-reference-screen,button.rhythm-lcd) {
-  inset: 13.2% auto auto 34.9%; width: 30%; height: 13.6%;
+.studio-loading {
+  position: absolute; inset: 0; display: grid; place-items: center; align-content: center;
+  gap: 12px; color: #38554e; font-size: var(--text-hint); font-weight: 700;
 }
-.mp .studio-frame[data-front="false"] ~ :is(.learn-sim-screen,.learn-reference-screen,button.rhythm-lcd) { visibility: hidden; }
+.studio-loading::before {
+  content: ""; width: 26px; height: 26px; border-radius: 50%;
+  border: 3px solid #ced5ce; border-top-color: #38554e;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio-loading::before { animation: studio-spin .8s linear infinite; }
+}
+@keyframes studio-spin { to { transform: rotate(1turn); } }
+.mp .studio-loading ~ * { visibility: hidden; }
+.learn .studio-home {
+  position: absolute; right: 8%; bottom: 7%; min-height: 32px; padding: 5px 10px;
+  border: 1px solid #404143; border-radius: 5px; background: #525355; color: #fff7e5;
+  box-shadow: inset 0 1px #ffffff30, 0 2px #353638;
+  font: 700 13px/1.3 var(--mono); cursor: pointer;
+}
+.learn .studio-home:hover { background: #444548; }
+.learn .studio-home:active { transform: translateY(1px); box-shadow: 0 1px #353638; }
+@media (min-width: 761px) {
+  .learn .studio-home { min-width: 76px; min-height: 44px; font-size: 16px; }
+}
+.mp :is(.learn-sim-panel,.learn-reference-panel):has(> .studio-frame) > div:first-child { visibility: hidden; opacity: 0; }
+.mp :is(.learn-sim-panel,.learn-reference-panel):has(> .studio-frame) { overflow: clip; }
+.mp .studio-frame ~ :is(.learn-sim-screen,.learn-reference-screen,button.rhythm-lcd:not([aria-pressed=true])) {
+  inset: 0 auto auto 0; width: 30%; height: 13.6%;
+  transform-origin: 0 0; transform: var(--studio-screen, scale(0)); backface-visibility: hidden;
+}
 .learn-sim-panel [data-sim-control] { cursor: pointer; user-select: none; }
 .learn-sim-panel :is(#main-volume, #encoder) { cursor: grab; touch-action: none; }
 .learn-sim-panel :is(#main-volume, #encoder):active { cursor: grabbing; }

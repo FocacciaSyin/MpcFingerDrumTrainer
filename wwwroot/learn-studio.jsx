@@ -42,6 +42,7 @@ export function StudioPanel({ targets, volume, fader, bank, onControl }) {
   const handler = useRef(null);
   const [api, setApi] = useState(null);
   const [front, setFront] = useState(false);
+  const [shown, setShown] = useState(null);
   useLayoutEffect(() => {
     handler.current = detail => {
       const result = api?.check(detail);
@@ -55,12 +56,16 @@ export function StudioPanel({ targets, volume, fader, bank, onControl }) {
     const win = element.contentWindow;
     const control = event => handler.current?.(event.detail);
     const view = event => setFront(event.detail);
+    const surface = element.parentElement;
+    const project = event => surface.style.setProperty("--studio-screen", event.detail);
     function ready() {
       if (!win.mpcPanel) return;
       clearTimeout(timeout);
       studio.panel.current = win.mpcPanel;
       setApi(win.mpcPanel);
       setFront(win.mpcPanel.front);
+      surface.style.setProperty("--studio-screen", win.mpcPanel.screenTransform);
+      win.addEventListener("mpc-screen", project);
       win.addEventListener("mpc-front", view);
       win.addEventListener("mpc-control", control);
     }
@@ -81,7 +86,9 @@ export function StudioPanel({ targets, volume, fader, bank, onControl }) {
       studio.panel.current = null;
       setApi(null);
       setFront(false);
+      surface.style.removeProperty("--studio-screen");
       if (!element.contentDocument) return;
+      win.removeEventListener("mpc-screen", project);
       win.removeEventListener("mpc-ready", ready);
       win.removeEventListener("mpc-error", fallback);
       win.removeEventListener("mpc-front", view);
@@ -94,10 +101,23 @@ export function StudioPanel({ targets, volume, fader, bank, onControl }) {
   useLayoutEffect(() => {
     api?.update({ targets, volume, fader, bank });
   }, [api, targets, volume, fader, bank]);
+  useLayoutEffect(() => {
+    if (!api || !studio?.enabled) return;
+    // 等初始視角穩定並完成一幀繪製，避免先露出空畫布或正面。
+    let frameId = requestAnimationFrame(function reveal() {
+      frameId = requestAnimationFrame(api.moving ? reveal : () => setShown(api));
+    });
+    return () => {
+      cancelAnimationFrame(frameId);
+      setShown(null);
+    };
+  }, [api, studio?.enabled, studio?.lessonId]);
   if (!studio?.enabled) return null;
+  const loading = !api || shown !== api;
   return <>
+    {loading && <div className="studio-loading" role="status">{t("studioLoading")}</div>}
     <iframe ref={frame} src="./mpc-studio.html#panel" className="studio-frame"
-      data-front={front} title={t("studioMode")} />
+      data-front={!loading && front} aria-busy={loading} title={t("studioMode")} />
     <button className="studio-home" type="button" onClick={() => api?.home()} disabled={!api}>
       {api ? t("studioHome") : "…"}
     </button>

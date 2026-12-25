@@ -2,6 +2,7 @@
 export const messages = {
   studioMode: ["切換 3D 面板", "Toggle 3D panel"],
   studioHome: ["回正", "Reset view"],
+  studioLoading: ["正在載入 3D 主機…", "Loading 3D panel…"],
   studioRetry: ["再試一次", "Try again"],
   studioPassed: ["手勢完成", "Gesture complete"],
   studioMatched: ["操作符合提示", "Target matched"],

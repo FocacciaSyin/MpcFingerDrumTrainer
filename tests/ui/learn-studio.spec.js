@@ -1,6 +1,55 @@
 import { expect, test } from "@playwright/test";
 import { interactiveLessons } from "../../wwwroot/lesson-controls.js";
 
+test("切課時只顯示載入圖示，完成後才顯示主機與 LCD", async ({ page }) => {
+  await page.goto("/learn.html");
+  await page.locator(".studio-mode").click();
+  const frame = page.locator(".studio-frame");
+  await expect(frame).toHaveAttribute("data-front","true",{timeout:12000});
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  await page.route("**/mpc-studio.html*", async route => {
+    await pending;
+    await route.continue();
+  });
+  await page.locator(".learn-ruler-ticks button").nth(1).click();
+  const loading = page.locator(".studio-loading");
+  const lcd = page.locator(".learn-sim-screen");
+  try {
+    await expect(loading).toBeVisible();
+    await expect(frame).toBeHidden();
+    await expect(lcd).toBeHidden();
+    await expect(page.locator(".studio-home")).toBeHidden();
+  } finally { release(); }
+  await expect(loading).toHaveCount(0,{timeout:12000});
+  await expect(frame).toBeVisible();
+  await expect(lcd).toBeVisible();
+});
+
+test("轉動與縮放時 LCD 跟隨機身，回正後恢復原位", async ({ page }) => {
+  await page.setViewportSize({width:1366,height:768});
+  await page.goto("/learn.html");
+  await page.locator(".studio-mode").click();
+  const frame = page.locator(".studio-frame");
+  const screen = page.locator(".learn-sim-screen");
+  await expect(frame).toHaveAttribute("data-front","true",{timeout:12000});
+  const start = await screen.boundingBox();
+  const box = await frame.boundingBox();
+  await page.mouse.move(box.x+box.width*.5,box.y+box.height*.9);
+  await page.mouse.down();
+  await page.mouse.move(box.x+box.width*.5+65,box.y+box.height*.9-85,{steps:5});
+  await page.mouse.up();
+  await expect(frame).toHaveAttribute("data-front","false");
+  await expect(screen).toBeVisible();
+  const rotated = await screen.boundingBox();
+  expect(Math.abs(rotated.x-start.x)).toBeGreaterThan(20);
+  await page.mouse.wheel(0,220);
+  await expect.poll(async ()=>(await screen.boundingBox()).width).toBeLessThan(rotated.width*.95);
+  await page.locator(".studio-home").click();
+  await expect(frame).toHaveAttribute("data-front","true");
+  expect((await screen.boundingBox()).x).toBeCloseTo(start.x,0);
+});
+
 const actions = {
   "mpc-controls": ["volume"],
   "mpc-sound": ["sample", "pad1"],
