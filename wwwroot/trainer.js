@@ -246,10 +246,17 @@ function renderPracticeBarArea(lesson, activeBar) {
   const tabs = byId("practice-bar-tabs");
   if (!tabs) return;
   if (lofi) tabs.style.setProperty("--bar-count", lastBar + 1);
-  tabs.innerHTML = Array.from({ length: lastBar + 1 }, (_, index) =>
-    `<button type="button" role="tab" data-bar="${index}" aria-selected="${index === activeBar}" data-outside="${index < rangeStart || index > rangeEnd}">` +
-    `<span class="bar-name">${t("practiceBarLabel", { bar: index + 1 })}</span>` +
-    `<span class="bar-tag">${barTagLabel(lesson, index)}</span></button>`).join("");
+  // 播放跨小節時保留按鈕，避免鍵盤焦點掉回頁面。
+  if (tabs.childElementCount !== lastBar + 1) {
+    tabs.innerHTML = Array.from({ length: lastBar + 1 }, (_, index) =>
+      `<button type="button" role="tab" data-bar="${index}"><span class="bar-name"></span><span class="bar-tag"></span></button>`).join("");
+  }
+  Array.from(tabs.children).forEach((button, index) => {
+    button.setAttribute("aria-selected", String(index === activeBar));
+    button.dataset.outside = String(index < rangeStart || index > rangeEnd);
+    button.firstElementChild.textContent = t("practiceBarLabel", { bar: index + 1 });
+    button.lastElementChild.textContent = barTagLabel(lesson, index);
+  });
   tabs.setAttribute("aria-label", t("practiceBars"));
   if (lofi && lastBar >= 4) {
     const active = tabs.children[activeBar];
@@ -595,8 +602,8 @@ function showStep(state, position) {
   const mapped = position >= steps ? mapRunStep(state, position) : null;
   if (mapped) {
     selectedBar = mapped.actualBar;
-    renderPracticeBarArea(state.lesson, selectedBar);
     if (gridLesson !== state.lesson || gridBar !== selectedBar) {
+      renderPracticeBarArea(state.lesson, selectedBar);
       renderStepGrid(state.lesson, selectedBar);
       updatePadSummary(state.lesson, selectedBar);
     }

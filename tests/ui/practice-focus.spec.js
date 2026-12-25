@@ -342,12 +342,12 @@ test("練習範圍：只練小節 2–3 並在範圍內循環", async ({ page },
   await expect(page.locator("#practice-bar-tabs button").nth(0)).toHaveAttribute("data-outside", "true");
   await expect(page.locator("#practice-bar-tabs button").nth(3)).toHaveAttribute("data-outside", "true");
   await play(page).click();
-  // 一段完整循環（預備 8 拍 + 小節 2、3 各 8 拍）後仍只在第 2、3 小節之間。
-  await page.waitForTimeout(5600);
-  const bars = await page.evaluate(() => [...document.querySelectorAll("#practice-bar-tabs button")]
-    .filter((button) => button.getAttribute("aria-selected") === "true")
-    .map((button) => Number(button.dataset.bar)));
-  expect(bars.every((bar) => bar === 1 || bar === 2)).toBe(true);
+  const second = page.locator("#practice-bar-tabs button").nth(1);
+  await second.focus();
+  for (const bar of [1, 2, 1]) {
+    await expect.poll(() => currentBar(page), { timeout: 6000 }).toBe(bar);
+    await expect(second).toBeFocused();
+  }
   await stop(page).click();
   await page.screenshot({ path: info.outputPath("practice-range.png") });
 });
@@ -564,8 +564,11 @@ test("主畫面保留操作教學入口，點擊可開啟實機教學頁", async
 });
 
 test("英文介面：小節、範圍與提示使用英文", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
   await page.addInitScript(() => localStorage.setItem("mpc-language", "en"));
   await page.goto("/");
+  await expect(page.locator("#pads .pad")).toHaveCount(16);
+  expect((await page.locator("#pads .pad").first().boundingBox()).height).toBeGreaterThanOrEqual(44);
   await expect(page.locator("#practice-bar-tabs button").first()).toContainText("Bar 1");
   await expect(page.locator("#practice-range-open")).toContainText("Range");
   await expect(page.locator("#practice-barhint")).toContainText("Bars 1–4");

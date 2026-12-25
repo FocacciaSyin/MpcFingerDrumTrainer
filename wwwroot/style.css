@@ -397,7 +397,8 @@ body:has(.practice-focus) { overflow: hidden; }
 
 .learn-stage { display: grid; gap: 8px 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; }
 .learn .intro-top { gap: 8px; }
-.learn .intro-top .studio-mode { margin-left: auto; }
+.learn .intro-top .studio-mode { margin-left: auto; min-width: 44px; min-height: 44px; }
+.learn .intro-top [data-language-switch] button span { min-width: 40px; min-height: 36px; border-radius: 6px; }
 .with-studio .learn-press small { color: #f3cf62; }
 .learn-hints { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 6px; }
 .learn-hint-pill {
@@ -514,6 +515,11 @@ body:has(.practice-focus) { overflow: hidden; }
 .mp .studio-loading ~ * { visibility: hidden; }
 .learn .studio-actions {
   position: absolute; right: 8%; bottom: 7%; display: flex; gap: 6px;
+}
+/* 節奏課的縮小面板只在底部留白放工具，避開 PLAY 與 STOP。 */
+@media (max-width: 760px) and (orientation: portrait) {
+  .learn .rhythm-demo .studio-actions { bottom: 4px; right: 50%; transform: translateX(50%); gap: 8px; }
+  .learn .rhythm-demo .studio-actions button { white-space: nowrap; padding-inline: 6px; min-width: 44px; }
 }
 .learn .studio-home, .learn .studio-follow {
   min-height: 32px; padding: 5px 10px;
@@ -668,7 +674,7 @@ body:has(.practice-focus) { overflow: hidden; }
 .learn-actions .primary { border-color: var(--red); background: var(--red); color: #fff; }
 .learn-step-links { display: flex; flex-wrap: wrap; gap: 0 8px; }
 .learn-panel-actions { align-items: center; margin: 0; }
-.learn-fill { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.learn-fill { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .learn-fill button { min-height: 44px; min-width: 44px; padding: 4px 7px; border-radius: 5px; border: 1px solid #81958c; background: #fff; color: #18312d; }
 .learn-fill button[aria-pressed=true] { background: #ffd36d; }
 .learn-fill button:disabled { opacity: .6; }
@@ -741,7 +747,7 @@ body:has(.practice-focus) { overflow: hidden; }
   .learn-cue .learn-action-label { display: inline; margin-inline-end: 6px; }
   .learn-cue .learn-expect { margin-top: var(--space-1); font-size: var(--text-hint); line-height: var(--line-hint); }
   .learn-outcome-details { display: none; }
-  .learn-step-nav { margin: 0; gap: 4px; }
+  .learn-step-nav { margin: 0; gap: 8px; }
   .learn-step-nav button { flex: 1 1 auto; padding-inline: var(--space-1); font-size: var(--text-button); line-height: var(--line-button); }
   .learn-step-nav .learn-continue { min-height: 32px; font-size: .85rem; }
   .learn-stage :is(.learn-sequence-progress, .learn-support) { order: 1; margin: 0; }
@@ -763,8 +769,10 @@ body:has(.practice-focus) { overflow: hidden; }
   .learn-stage:not([data-basics]) .learn-outcome-details { display: block; }
   /* 短視窗多留給提示與換頁列，面板等比縮小，換步與換課按鈕仍在同屏。 */
   .learn-stage { gap: 4px 16px; }
-  .learn-stage :is(.learn-cue, .learn-step-nav) { padding: 6px; }
+  .learn-stage :is(.learn-cue, .learn-step-nav) { padding: 6px 8px; }
   .learn-stage .learn-step-nav { padding-block: 4px; }
+  /* SEQ 過門練習多一列試聽與複製按鈕，預留三行英文提示。 */
+  .learn-stage[data-basics]:has(.learn-fill) .mp { --learn-panel-reserve: 414px; --learn-panel-min: 200px; }
   .learn-stage[data-midi-setup] .learn-step-nav { padding-block: 4px; }
   /* 英文提示較長時，面板可再縮 20 px，換步與換課仍留在同屏。 */
   .learn-stage[data-midi-setup] { --learn-panel-min: 200px; }

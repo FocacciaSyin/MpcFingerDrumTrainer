@@ -37,4 +37,4 @@
 - [x] 7.1 由 Playwright 覆蓋 16 格映射、小節標籤與範圍循環（未另抽出純函式）。
 - [x] 7.2 Playwright `practice-focus.spec.js` 覆蓋 412 × 680、375 × 667、1024 × 768、1440 × 900 頁面不捲動、面板開關、同時兩顆 Pad、小節切換、自訂範圍 2–3 循環與英文介面；`practice.spec.js`、`responsive-layout.spec.js`、`sound-atlas.spec.js`、`beat-score.spec.js`、`timeline.spec.js`、`free-play-audio.spec.js`、`practice-recording.spec.js` 更新後通過。
 - [ ] 7.3 完成 `npm test`、`npm run build`、全套回歸並保留截圖；完成獨立唯讀審查。
-  - 已完成：`npm test` 4/4、`npm run build`、`practice` 3/3、`practice-focus` 8/8、`responsive-layout`、`sound-atlas`、`rhythm-library` 15/15，以及 `beat-score`、`timeline`、`free-play-audio`、`practice-recording` 更新後通過；截圖在 `obj/final-*.png`。獨立唯讀審查尚未進行。
+  - 2026-12-25：獨立唯讀審查發現播放重建按鈕導致鍵盤焦點遺失；修正後複查無阻擋。瀏覽器確認小節 2→3→2 保留焦點，按 Enter 後仍在小節 2，截圖 `obj/pad-focus-1225.png`。單元 8/8、建置、Bruno 3/3 通過。全套回歸待確認。
