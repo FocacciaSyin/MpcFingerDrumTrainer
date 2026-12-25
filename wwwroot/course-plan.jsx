@@ -265,6 +265,7 @@ function Machine({ lessonId, project, targets, bank, onBankChange, referenceOnly
 
 function Teaches({ language }) {
   const panel = useRef(null);
+  const frameStore = useRef(null);
   const [enabled, setEnabled] = useState(() => {
     try { return localStorage.getItem("mpc-learn-panel") === "3D"; } catch { return false; }
   });
@@ -323,7 +324,7 @@ function Teaches({ language }) {
     pads: "hintGesturePads",
   }[hints.gesture];
   const studio = {
-    enabled, error, toggle, panel, lessonId: lesson.id, step, sequenceCheck: current.sequenceCheck,
+    enabled, error, toggle, panel, frameStore, lessonId: lesson.id, step, sequenceCheck: current.sequenceCheck,
     watchScreen: hints.watchScreen,
     outcome(key, quiet = false) {
       const result = panel.current?.outcome(key);
@@ -470,6 +471,7 @@ function Teaches({ language }) {
           data-basics={basics ? "" : undefined}
           data-sample-lesson={lesson.id === "tutorial-02" ? "true" : undefined}>
           <Studio.Provider value={studio}>
+          {enabled && <div hidden ref={frameStore} />}
           {tutorial
             ? <TutorialMachine key={`${lesson.id}-${practiceRun}`} lessonId={lesson.id}
                 targets={current.targets} topMarkup={topMarkup} rearMarkup={rearMarkup}

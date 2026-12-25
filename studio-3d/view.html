@@ -611,7 +611,7 @@ async function main(){
    if(Number.isFinite(fader))adjust(40,fader,true)
    const nextFollow=follow===undefined?followEnabled:Boolean(follow)
    const nextWatch=watch===undefined?watchScreen:Boolean(watch)
-   const followChanged=nextFollow!==followEnabled||nextWatch!==watchScreen
+   const followChanged=nextFollow!==followEnabled||(nextFollow&&nextWatch!==watchScreen)
    followEnabled=nextFollow
    watchScreen=nextWatch
    const targetKey=targets.join(',')

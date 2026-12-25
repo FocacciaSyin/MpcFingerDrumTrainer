@@ -1,29 +1,29 @@
 import { expect, test } from "@playwright/test";
 import { interactiveLessons } from "../../wwwroot/lesson-controls.js";
 
-test("切課時只顯示載入圖示，完成後才顯示主機與 LCD", async ({ page }) => {
+test("3D 主機首次載入後，跨課與跨章節沿用同一份文件", async ({ page }) => {
+  let requests = 0;
+  page.on("request", request => {
+    if (request.url().includes("mpc-studio.html")) requests++;
+  });
   await page.goto("/learn.html");
   await page.locator(".studio-mode").click();
   const frame = page.locator(".studio-frame");
   await expect(frame).toHaveAttribute("data-front","true",{timeout:12000});
-  let release;
-  const pending = new Promise(resolve => { release = resolve; });
-  await page.route("**/mpc-studio.html*", async route => {
-    await pending;
-    await route.continue();
-  });
+  await frame.evaluate(el => { window.originalPanel = el.contentWindow.mpcPanel; });
   await page.locator(".learn-ruler-ticks button").nth(1).click();
-  const loading = page.locator(".studio-loading");
-  const lcd = page.locator(".learn-sim-screen");
-  try {
-    await expect(loading).toBeVisible();
-    await expect(frame).toBeHidden();
-    await expect(lcd).toBeHidden();
-    await expect(page.locator(".studio-home")).toBeHidden();
-  } finally { release(); }
-  await expect(loading).toHaveCount(0,{timeout:12000});
-  await expect(frame).toBeVisible();
-  await expect(lcd).toBeVisible();
+  await expect(page.locator(".learn-sim-screen")).toBeVisible();
+  for (const title of [/一拍是什麼/, /一個聲音和一整段/, /幫一顆 Pad/]) {
+    await page.locator(".learn-ruler-open").click();
+    await page.locator("#learn-chapters").getByRole("button", { name: title }).click();
+    await expect(page.locator(".learn-cue h2")).toHaveText(title);
+    await expect(frame).toBeVisible();
+    await expect(page.locator(".studio-loading")).toHaveCount(0);
+    expect(await frame.evaluate(el => el.contentWindow.mpcPanel === window.originalPanel)).toBe(true);
+  }
+  expect(requests).toBe(1);
+  await page.locator(".studio-mode").click();
+  await expect(frame).toHaveCount(0);
 });
 
 test("轉動與縮放時 LCD 跟隨機身，回正後恢復原位", async ({ page }) => {
@@ -45,6 +45,11 @@ test("轉動與縮放時 LCD 跟隨機身，回正後恢復原位", async ({ pag
   expect(Math.abs(rotated.x-start.x)).toBeGreaterThan(20);
   await page.mouse.wheel(0,220);
   await expect.poll(async ()=>(await screen.boundingBox()).width).toBeLessThan(rotated.width*.95);
+  await page.locator(".learn-ruler-open").click();
+  await page.locator("#learn-chapters").getByRole("button", { name: /幫一顆 Pad/ }).click();
+  await expect(frame).toHaveAttribute("data-front","false");
+  await page.locator(".learn-ruler-open").click();
+  await page.locator("#learn-chapters").getByRole("button", { name: /基本操作/ }).click();
   await page.locator(".studio-home").click();
   await expect(frame).toHaveAttribute("data-front","true");
   expect((await screen.boundingBox()).x).toBeCloseTo(start.x,0);

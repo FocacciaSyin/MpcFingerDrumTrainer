@@ -42,7 +42,7 @@ function readFollow() {
 
 export function StudioPanel({ targets, volume, fader, bank, onControl }) {
   const studio = useContext(Studio);
-  const frame = useRef(null);
+  const actions = useRef(null);
   const handler = useRef(null);
   const [api, setApi] = useState(null);
   const [front, setFront] = useState(false);
@@ -62,19 +62,29 @@ export function StudioPanel({ targets, volume, fader, bank, onControl }) {
       studio.report(result, detail);
     };
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!studio?.enabled) return;
-    const element = frame.current;
+    const store = studio.frameStore.current;
+    const surface = actions.current.parentElement;
+    // 切課會卸載原面板。保留 iframe 的文件與 WebGL，舊瀏覽器沿用首次載入流程。
+    const element = store.firstElementChild ?? document.createElement("iframe");
+    if (element.isConnected) {
+      surface.moveBefore(element, actions.current);
+    } else {
+      element.className = "studio-frame";
+      element.src = "./mpc-studio.html#panel";
+      surface.insertBefore(element, actions.current);
+    }
     const win = element.contentWindow;
     const control = event => handler.current?.(event.detail);
     const view = event => setFront(event.detail);
-    const surface = element.parentElement;
     const project = event => surface.style.setProperty("--studio-screen", event.detail);
     function ready() {
       if (!win.mpcPanel) return;
       clearTimeout(timeout);
       studio.panel.current = win.mpcPanel;
       setApi(win.mpcPanel);
+      if (element.getAttribute("aria-busy") === "false") setShown(win.mpcPanel);
       setFront(win.mpcPanel.front);
       surface.style.setProperty("--studio-screen", win.mpcPanel.screenTransform);
       win.addEventListener("mpc-screen", project);
@@ -97,8 +107,11 @@ export function StudioPanel({ targets, volume, fader, bank, onControl }) {
       element.removeEventListener("load", loaded);
       studio.panel.current = null;
       setApi(null);
+      setShown(null);
       setFront(false);
       surface.style.removeProperty("--studio-screen");
+      if (store.isConnected && store.moveBefore) store.moveBefore(element, null);
+      else element.remove();
       if (!element.contentDocument) return;
       win.removeEventListener("mpc-screen", project);
       win.removeEventListener("mpc-ready", ready);
@@ -106,7 +119,7 @@ export function StudioPanel({ targets, volume, fader, bank, onControl }) {
       win.removeEventListener("mpc-front", view);
       win.removeEventListener("mpc-control", control);
     };
-  }, [studio?.enabled, studio?.panel, studio?.toggle]);
+  }, [studio?.enabled, studio?.panel, studio?.toggle, studio?.frameStore]);
   useLayoutEffect(() => {
     api?.select(studio?.lessonId, studio?.step, studio?.sequenceCheck);
   }, [api, studio?.lessonId, studio?.step, studio?.sequenceCheck]);
@@ -114,23 +127,30 @@ export function StudioPanel({ targets, volume, fader, bank, onControl }) {
     api?.update({ targets, volume, fader, bank, follow, watchScreen: studio?.watchScreen });
   }, [api, targets, volume, fader, bank, follow, studio?.watchScreen]);
   useLayoutEffect(() => {
-    if (!api || !studio?.enabled) return;
+    if (!api || !studio?.enabled || shown === api) return;
     // 等初始視角穩定並完成一幀繪製，避免先露出空畫布或正面。
+    const timeout = setTimeout(() => studio.toggle(false, true), 12000);
     let frameId = requestAnimationFrame(function reveal() {
       frameId = requestAnimationFrame(api.moving ? reveal : () => setShown(api));
     });
     return () => {
+      clearTimeout(timeout);
       cancelAnimationFrame(frameId);
-      setShown(null);
     };
-  }, [api, studio?.enabled, studio?.lessonId]);
-  if (!studio?.enabled) return null;
+  }, [api, studio?.enabled, studio?.toggle, shown]);
   const loading = !api || shown !== api;
+  const title = t("studioMode");
+  useLayoutEffect(() => {
+    if (!studio?.enabled) return;
+    const frame = actions.current.previousElementSibling;
+    frame.title = title;
+    frame.dataset.front = String(!loading && front);
+    frame.setAttribute("aria-busy", String(loading));
+  }, [studio?.enabled, loading, front, title]);
+  if (!studio?.enabled) return null;
   return <>
     {loading && <div className="studio-loading" role="status">{t("studioLoading")}</div>}
-    <iframe ref={frame} src="./mpc-studio.html#panel" className="studio-frame"
-      data-front={!loading && front} aria-busy={loading} title={t("studioMode")} />
-    <div className="studio-actions">
+    <div className="studio-actions" ref={actions}>
       <button className="studio-follow" type="button" aria-pressed={follow}
         onClick={toggleFollow} disabled={!api}>
         {t("studioFollow")}
