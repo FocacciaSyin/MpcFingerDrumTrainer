@@ -1,0 +1,7 @@
+Package {
+    name: "patchbay"
+    deps: [
+        Dep { name: "math", source: .Blood }
+        Dep { name: "motion", source: .Blood }
+    ]
+}

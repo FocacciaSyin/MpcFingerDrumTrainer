@@ -1,0 +1,8 @@
+Package {
+    name: "patchbay.web"
+    deps: [Dep { name: "patchbay" }, Dep { name: "motion", source: .Blood }]
+    ffi: Ffi {
+        symbols: ["pb_model", "pb_open", "pb_view", "pb_pad", "pb_adjust", "pb_press", "pb_guide", "pb_progress", "pb_task", "pb_panel", "pb_input", "pb_depth", "pb_control", "gl_mesh", "gl_eye"]
+        common: Link { ld_flags: ["--allow-undefined"] }
+    }
+}

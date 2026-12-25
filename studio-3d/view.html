@@ -1,0 +1,642 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MPC Sample · 3D Studio</title>
+<style>
+body{margin:0;background:radial-gradient(ellipse at 48% 37%,#424747,#171b1e 78%);color:#faf4eb;font:14px system-ui;overflow:hidden}
+canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header,footer,nav{position:fixed;left:3vw;pointer-events:none}header{top:4vh}footer,nav{bottom:4vh}nav{left:auto;right:3vw;pointer-events:auto}
+b{color:#ff9366;letter-spacing:.23em;font-size:11px}h1{font-size:clamp(18px,3vw,38px);margin:5px 0;letter-spacing:-.05em}
+button{background:#171c20ca;border:1px solid #ffffff40;color:white;padding:10px 14px;border-radius:20px;cursor:pointer}button:hover{border-color:coral}
+#lessons{position:fixed;right:3vw;top:4vh;display:grid;gap:6px;text-align:right;font-size:12px}
+#course{background:#232629;color:white;padding:7px;border:1px solid #ffffff55;border-radius:8px}
+#guide{border-color:#ff9366;color:#ffbc97}
+#midi{display:grid;gap:5px;width:fit-content;max-width:40vw;pointer-events:auto;font-size:12px}
+#midi select,#signal{background:#202427ed;color:#ffe0c7;border-radius:6px;padding:6px;max-width:40vw}
+#midi [hidden]{display:none}
+@media(max-width:520px){#lessons{top:12px;max-width:48vw}#course{width:100%}h1{font-size:15px}header b{font-size:9px}}
+#guide[aria-pressed=true]{background:#ff9366;color:#211914}
+footer{background:#171c20df;padding:8px;border-radius:8px}
+@media(max-width:800px){footer{bottom:12vh;font-size:12px}nav{bottom:3vh}}
+</style>
+<header><b>3D STUDIO　/　01</b><h1>MPC SAMPLE</h1>
+<div id="midi"><button id="connect">連接 USB MIDI</button><select hidden id="ports" aria-label="MIDI 輸入"></select><span id="signal">尚未連線</span><b id="bankLabel">BANK A</b></div></header>
+<div id="lessons"><select id="course" aria-label="選擇練習"></select><button id="guide" aria-pressed="false">開始練習</button><button id="sound" aria-pressed="false">開啟鼓聲</button></div>
+<footer id="info" aria-live="polite">建立網格中…</footer>
+<nav><button id="front">正面</button> <button id="side">左側</button> <button id="rear">背面</button> <button id="reset">重設</button></nav>
+<script>/*engine*/</script>
+<script>
+async function main(){
+ const embedded=window!==window.parent&&location.hash==='#panel'
+ if(embedded){
+  for(const el of document.querySelectorAll('header,footer,nav,#lessons'))el.style.display='none'
+  document.body.style.background='transparent'
+ }
+ const T=THREE, scene=new T.Scene(),camera=new T.PerspectiveCamera(33,1,5,10000)
+ const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
+ renderer.setPixelRatio(Math.min(devicePixelRatio,embedded?1.5:2))
+ renderer.toneMapping=T.ACESFilmicToneMapping
+ renderer.toneMappingExposure=1.08
+ const pmrem=new T.PMREMGenerator(renderer)
+ const envScene=new T.Scene()
+ envScene.background=new T.Color(0x202428)
+ const softbox=(w,h,d,x,y,z,color,rx=0,ry=0)=>{
+  const panel=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color}))
+  panel.position.set(x,y,z);panel.rotation.set(rx,ry,0);envScene.add(panel)
+ }
+ softbox(28,1,24,0,18,4,0xfff8ee)
+ softbox(18,12,1,-22,8,14,0xffe8cf,0,Math.PI/3)
+ softbox(16,10,1,22,7,10,0xdcebff,0,-Math.PI/3)
+ softbox(22,8,1,0,6,-22,0xe8f1ff)
+ scene.environment=pmrem.fromScene(envScene,.04).texture
+ pmrem.dispose()
+ function makeGrain(size,contrast,radial=false){
+  const c=document.createElement('canvas');c.width=c.height=size
+  const g=c.getContext('2d'),d=g.createImageData(size,size)
+  let s=1337
+  const rnd=()=>(s=(s*16807)%2147483647)/2147483647
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+   const i=(y*size+x)*4
+   const n=radial?Math.sin(Math.hypot(x-size/2,y-size/2)*1.35)*.5+.5:rnd()
+   const v=Math.max(0,Math.min(255,Math.round(128+(n-.5)*contrast)))
+   d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255
+  }
+  g.putImageData(d,0,0)
+  const t=new T.CanvasTexture(c)
+  t.wrapS=t.wrapT=T.RepeatWrapping
+  if(!radial)t.repeat.set(4,4)
+  return t
+ }
+ const chassisBump=makeGrain(128,18),rubberBump=makeGrain(128,46),knobBump=makeGrain(128,34,true)
+ const canvas=renderer.domElement
+ document.body.append(canvas)
+ const img=new Image()
+ img.src='data:image/svg+xml;base64,PANEL_DATA'
+ await img.decode()
+ const tex=new T.Texture(img)
+ const titles=BANK_TITLES,banks=Object.keys(titles).join(''),label=document.getElementById('bankLabel')
+ const panel=atob(img.src.split(',')[1]).replace(' data-active="true"','')
+ let activeBank=banks[0]
+ function showBank(){label.textContent=`BANK ${activeBank} · ${titles[activeBank]}`}
+ showBank()
+ function setBank(bank){
+  if(activeBank===bank)return
+  activeBank=bank
+  showBank()
+  const next=new Image()
+  next.onload=()=>{
+   if(activeBank!==bank)return
+   tex.image=next;tex.needsUpdate=true;draw()
+  }
+  const key=`id="bank-${bank.toLowerCase()}"`
+  next.src='data:image/svg+xml;base64,'+btoa(panel.replace(key,key+' data-active="true"'))
+ }
+ tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;tex.needsUpdate=true
+ const module=await WebAssembly.compile(Uint8Array.from(atob('MODEL_DATA'),c=>c.charCodeAt(0)))
+ const parts=[]
+ const names=['',...Array.from({length:16},(_,i)=>`pad-${i+1}`),'b1','b2','b3',
+  'sample','pad-fx','shift','seq','knob-fx','pad-bank','chop','loop','sample-select','mute','sixteen-levels','tap-tempo',
+  'erase','note-repeat','minus','sample-record','stop','plus','seq-record','play','fader','main-volume','k1','k2','k3','encoder','power']
+ const env={gl_eye(x,y,z,center,focus,focusZ){camera.position.set(x,y,z);camera.lookAt(focus,center,focusZ)}}
+ env.gl_mesh=(vp,vn,ip,inn,split)=>{
+  const v=new Float32Array(api.memory.buffer,Number(vp),Number(vn))
+  const idx=new Uint32Array(api.memory.buffer,Number(ip),Number(inn))
+  const geo=new T.BufferGeometry(),pos=[],norm=[],uv=[],colors=[]
+  for(let i=0;i<v.length;i+=14){
+   pos.push(v[i],v[i+1],v[i+2]);norm.push(v[i+3],v[i+4],v[i+5])
+   uv.push(v[i+6],v[i+7])
+   colors.push(v[i+8],v[i+9],v[i+10])
+  }
+  if(split<=0||split>=idx.length||split%3||pos.some(n=>!Number.isFinite(n)))throw Error('網格資料異常')
+  for(const [name,list] of Object.entries({position:pos,normal:norm,uv,color:colors}))geo.setAttribute(name,new T.Float32BufferAttribute(list,name==='uv'?2:3))
+  const groups=names.map(()=>[[],[]])
+  for(let j=0;j<idx.length;j+=3){
+   const id=v[idx[j]*14+13]
+   groups[id][j>=split&&id!==40?1:0].push(idx[j],idx[j+1],idx[j+2])
+  }
+  const sideByKind={
+   chassis:new T.MeshStandardMaterial({vertexColors:true,roughness:.46,metalness:.08,bumpMap:chassisBump,bumpScale:.32,envMapIntensity:.65}),
+   pad:new T.MeshStandardMaterial({vertexColors:true,roughness:.78,metalness:.02,bumpMap:rubberBump,bumpScale:.85,envMapIntensity:.38}),
+   key:new T.MeshStandardMaterial({vertexColors:true,roughness:.46,metalness:.06,envMapIntensity:.55}),
+   knob:new T.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.72,bumpMap:knobBump,bumpScale:.38,envMapIntensity:1.15}),
+   fader:new T.MeshStandardMaterial({vertexColors:true,roughness:.36,metalness:.14,envMapIntensity:.8}),
+   power:new T.MeshStandardMaterial({vertexColors:true,roughness:.36,metalness:.26,envMapIntensity:.85})
+  }
+  const topConfig=id=>{
+   if(id===0)return {map:tex,roughness:.5,metalness:.05,bumpMap:chassisBump,bumpScale:.18,envMapIntensity:.62}
+   if(id>=1&&id<=16)return {map:tex,roughness:.82,metalness:.02,bumpMap:rubberBump,bumpScale:.8,envMapIntensity:.36}
+   if(id>=41&&id<=45)return {map:tex,roughness:.3,metalness:.46,bumpMap:knobBump,bumpScale:.28,envMapIntensity:1.05}
+   return {map:tex,roughness:.44,metalness:.04,bumpMap:rubberBump,bumpScale:.22,envMapIntensity:.6}
+  }
+  const sideMaterial=id=>{
+   if(id===46)return sideByKind.power.clone()
+   if(id===40)return sideByKind.fader.clone()
+   if(id>=41&&id<=45)return sideByKind.knob
+   if(id>=1&&id<=16)return sideByKind.pad
+   return id===0?sideByKind.chassis:sideByKind.key
+  }
+  for(const [id,[body,top]] of groups.entries()){
+   const part=new T.BufferGeometry()
+   for(const [name,attr] of Object.entries(geo.attributes))part.setAttribute(name,attr)
+   part.setIndex(body.concat(top));part.addGroup(0,body.length,0);part.addGroup(body.length,top.length,1)
+   const bounds=new T.Box3(),point=new T.Vector3()
+   for(const i of part.index.array)bounds.expandByPoint(point.fromBufferAttribute(part.attributes.position,i))
+   part.boundingBox=bounds
+   part.boundingSphere=bounds.getBoundingSphere(new T.Sphere())
+   const mesh=new T.Mesh(part,[sideMaterial(id),new T.MeshStandardMaterial(topConfig(id))])
+   mesh.name=names[id];mesh.matrixAutoUpdate=false
+   mesh.receiveShadow=mesh.castShadow=true;scene.add(mesh);parts.push(mesh)
+  }
+  return 1
+ }
+ const api=(await WebAssembly.instantiate(module,{env})).exports
+ api.pb_model()
+ const plate=document.createElement('canvas')
+ plate.width=2880;plate.height=376
+ const pen=plate.getContext('2d')
+ pen.scale(4,4);pen.fillStyle='#a8222d';pen.font='700 18px Georgia,serif'
+ pen.fillText('AKAI',34,18);pen.font='italic 700 8.5px Georgia,serif';pen.fillText('professional',89,18)
+ pen.font='700 17px "Segoe UI",Arial,sans-serif';pen.fillText('MPC SAMPLE',557,18)
+ pen.font='700 8px "Segoe UI",Arial,sans-serif';pen.textAlign='center'
+ for(const [x,label] of [[62,'PHONES'],[106,'SYNC OUT'],[151,'OUT'],[195,'IN'],[251,'2/R'],[313,'1/L'],[389,'2/R'],[451,'1/L'],[518,'REC GAIN'],[584,'USB'],[644,'POWER']])pen.fillText(label,x,30)
+ for(const [x,label] of [[173,'MIDI'],[282,'AUDIO OUT'],[420,'AUDIO IN']])pen.fillText(label,x,18)
+ const print=new T.CanvasTexture(plate);print.colorSpace=T.SRGBColorSpace;print.anisotropy=8
+ const back=new T.Mesh(new T.PlaneGeometry(720,94),new T.MeshStandardMaterial({map:print,transparent:true,depthWrite:false,roughness:.48,metalness:.04}))
+ back.rotation.set(.314,Math.PI,0);back.position.set(0,4,-414.95);scene.add(back)
+ // 卡槽深度與縱向位置暫依外觀估算；收在米白殼體範圍內並加上凹槽陰影與標示。
+ const sdCanvas=document.createElement('canvas');sdCanvas.width=512;sdCanvas.height=128
+ const sd=sdCanvas.getContext('2d')
+ sd.fillStyle='#52514c';sd.font='700 26px "Segoe UI",Arial,sans-serif';sd.textAlign='right';sd.textBaseline='middle'
+ sd.fillText('microSD',164,64)
+ const groove=sd.createLinearGradient(0,42,0,86)
+ groove.addColorStop(0,'rgba(38,40,42,.36)');groove.addColorStop(.5,'rgba(120,118,112,.14)');groove.addColorStop(1,'rgba(255,253,246,.55)')
+ sd.fillStyle=groove
+ sd.beginPath();sd.roundRect(178,44,230,40,20);sd.fill()
+ sd.fillStyle='#191c1f'
+ sd.beginPath();sd.roundRect(192,55,202,18,6);sd.fill()
+ sd.strokeStyle='rgba(255,252,244,.38)';sd.lineWidth=2
+ sd.beginPath();sd.roundRect(192,55,202,18,6);sd.stroke()
+ const sdTex=new T.CanvasTexture(sdCanvas);sdTex.colorSpace=T.SRGBColorSpace;sdTex.anisotropy=8
+ const slot=new T.Mesh(new T.PlaneGeometry(118,29.5),new T.MeshStandardMaterial({map:sdTex,transparent:true,depthWrite:false,roughness:.52,metalness:.05}))
+ slot.rotation.y=-Math.PI/2;slot.position.set(-360.2,-31,-282);scene.add(slot)
+ renderer.shadowMap.enabled=!embedded;renderer.shadowMap.type=T.PCFSoftShadowMap
+ scene.add(new T.HemisphereLight(0xfffaf3,0x9fa6ba,1.25))
+ const sun=new T.DirectionalLight(0xfff4de,1.85)
+ sun.position.set(-620,960,440);sun.castShadow=true
+ Object.assign(sun.shadow.camera,{left:-650,right:650,top:650,bottom:-650,near:10,far:2400})
+ sun.shadow.mapSize.set(embedded?1024:2048,embedded?1024:2048);sun.shadow.normalBias=1;sun.shadow.radius=2.5;scene.add(sun)
+ const fill=new T.DirectionalLight(0xfff1e0,.42)
+ fill.position.set(620,360,520);scene.add(fill)
+ const rim=new T.DirectionalLight(0xdce9ff,.92)
+ rim.position.set(420,460,-780);scene.add(rim)
+ renderer.shadowMap.autoUpdate=false
+ renderer.shadowMap.needsUpdate=true
+ const floor=new T.Mesh(new T.PlaneGeometry(7000,7000),new T.ShadowMaterial({opacity:.38}))
+ floor.rotation.x=-Math.PI/2;floor.position.y=-99;floor.receiveShadow=true;scene.add(floor)
+ const orbit=api.pb_open(),ray=new T.Raycaster()
+ const pointers=new Map(),presses=new Set()
+ const panelState=api.pb_panel()
+ const actions={down:1,tap:2,cancel:3,keyboard:4,unlock:5,blur:6,combo:7,midi:8,bank:9,shift:10,hits:11,count:12,setBank:13}
+ const send=(action,id=0,v=0)=>api.pb_input(panelState,actions[action],id,v,performance.now()/1000)
+ const valueOfPart=id=>api.pb_control(panelState,id,0,0)
+ const guide=document.getElementById('guide')
+ const course=document.getElementById('course')
+ const courses=LESSON_DATA
+ for(const item of courses)course.add(new Option(item.title))
+ const lessons=courses.map(item=>item.steps.map(({targets,press,gesture})=>{
+  const ids=targets.map(name=>name==='pads'?47:names.indexOf(name))
+  if(ids.some(id=>id<1))throw Error(`找不到元件：${targets}`)
+  return {hold:ids.length>1?ids[0]:0,id:ids.at(-1),press,gesture}
+ }))
+ let lesson=lessons[0]
+ const highlights=new Set()
+ function light(id){return parts[id].material[id===46||id===40?0:1].emissive}
+ let step=0,learning=false,target=0
+ const shifted=()=>!!send('shift')
+ const resetView=document.getElementById('reset')
+ const transport=[36,39],pads=Array.from({length:16},(_,i)=>i+1)
+ const focusGroup=id=>transport.includes(id)?transport:id===47?pads:id
+ function follow(){
+  const {id,hold}=lesson[step]
+  if(id===46)return draw(5)
+  const group=focusGroup(id)
+  const ids=hold?[hold,id]:Array.isArray(group)?group:[id]
+  const point=new T.Vector3(),bounds=new T.Box3()
+  for(const part of ids){
+   const mesh=parts[part],geometry=mesh.geometry
+   for(const i of geometry.index.array)bounds.expandByPoint(point.fromBufferAttribute(geometry.attributes.position,i).applyMatrix4(mesh.matrix))
+  }
+  bounds.getCenter(point)
+  draw(hold||id===47?7:8,point.x,point.z)
+ }
+ function cue(part=0,gesture=0,delta=0){
+  let current=lesson[step]
+  const previousStep=step
+  if(learning&&part)step=api.pb_progress(panelState,current.hold,current.id,current.gesture,part,gesture,delta)
+  if(step!==previousStep){
+   if(step===lesson.length){
+    learning=false
+    info.textContent=`${step}/${step} 手勢練習完成 · 未變更實機設定`
+   }else{
+    const previous=current
+    current=lesson[step]
+    if(focusGroup(previous.id)!==focusGroup(current.id)||previous.hold!==current.hold){
+     const drag=[...pointers.values()].find(p=>p.drag&&p.id===previous.id)
+     if(drag)drag.follow=step
+     else follow()
+    }
+   }
+  }
+  target=learning?api.pb_guide(current.hold,current.id,current.gesture,shifted()?22:0,0,0):0
+  if(learning){
+   const retry=step===previousStep&&part&&part!==22&&target!==47
+   const hint=!current.hold&&shifted()?'先放開 SHIFT':current.hold&&shifted()?current.press.split('，再').at(-1):current.press
+   const how=current.id===47?`不同鼓墊 ${send('count')}/3`:current.id===41?'向上拖曳':current.gesture===2?'拖曳或滾輪':current.id===45?'點一下':''
+   info.textContent=`${step+1}/${lesson.length}　${retry?'再試一次 · ':''}${hint}${how?' · '+how:''}`
+  }
+  guide.textContent=learning?'結束練習':'開始練習'
+  guide.setAttribute('aria-pressed',String(learning))
+  resetView.textContent=learning?'回到教學':'重設'
+ }
+ function syncShift(){
+  if(shifted())presses.add(22)
+ }
+ guide.onclick=()=>{
+  learning=!learning
+  step=api.pb_progress(panelState,0,0,0,0,0,0)
+  syncShift();cue()
+  if(!learning)info.textContent='自由操作'
+  if(learning)follow()
+  else draw(6)
+ }
+ course.onchange=()=>{
+  if(learning)guide.click()
+  lesson=lessons[course.selectedIndex]
+  info.textContent='已選擇 · '+courses[course.selectedIndex].title
+ }
+ function key(e){
+  if(e.key!=='Shift'||e.repeat)return
+  send('keyboard',+e.shiftKey)
+  syncShift();cue();draw()
+ }
+ addEventListener('keydown',key)
+ addEventListener('keyup',key)
+ addEventListener('blur',()=>{
+  if(embedded&&[...pointers.values()].some(p=>p.id===17))emit(17,undefined,{gesture:'up'})
+  send('blur')
+  pointers.clear()
+  cue();draw()
+ })
+ /*audio*/
+ const sound=document.getElementById('sound')
+ let audio,output,drums,audible=false
+ sound.onclick=async()=>{
+  sound.disabled=true
+  try{
+   if(!audio){
+    audio=new AudioContext({latencyHint:'interactive'})
+    output=audio.createGain()
+    output.connect(audio.destination)
+   }
+   if(!audible){
+    await audio.resume()
+    drums??=await loadSoundBank(audio,Object.keys(soundLibrary))
+   }
+   audible=!audible
+   output.gain.setTargetAtTime(audible?valueOfPart(41)/100:0,audio.currentTime,.005)
+   sound.textContent=audible?'關閉鼓聲':'開啟鼓聲'
+   sound.setAttribute('aria-pressed',String(audible))
+  }catch(error){
+   console.error(error)
+   sound.textContent='鼓聲載入失敗，重試'
+  }finally{sound.disabled=false}
+ }
+ function strike(id,velocity){
+  if(audible&&id<=16&&!shifted())drums.play(activeBank+id,audio.currentTime,output,velocity/127)
+ }
+ const up=new T.Vector3(0,1,0),tilted=up.clone().applyAxisAngle(new T.Vector3(1,0,0),.3875)
+ const rearAxis=new T.Vector3(0,.309,-.951)
+ const axis=id=>id===46?rearAxis:id===41||(id>=17&&id<=19)?tilted:up
+ let frame=0,time=0
+ let frontVisible=false,homeView=embedded,viewMoving=false
+ // 沿用機殼斜面與 SVG 顯示區，保留透視除法供 CSS 投影。
+ const lcd=new T.Matrix4().makeTranslation(-118.76,0,-194)
+  .multiply(new T.Matrix4().makeRotationX(.3875))
+  .multiply(new T.Matrix4().makeTranslation(0,0,(71-244)*.8675))
+ const projection=new T.Matrix4()
+ let screenTransform=''
+ function projectScreen(){
+  const m=projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(lcd).elements
+  const column=(i,s)=>[(m[i]+m[i+3])*innerWidth*.5*s,(m[i+3]-m[i+1])*innerHeight*.5*s,0,m[i+3]*s]
+  const transform=`matrix3d(${[...column(0,235.52/(innerWidth*.30)),...column(8,145*.8675/(innerHeight*.136)),0,0,1,0,...column(12,1)].join(',')})`
+  if(transform===screenTransform)return
+  screenTransform=transform
+  window.dispatchEvent(new CustomEvent('mpc-screen',{detail:transform}))
+ }
+ function draw(action=0,x=0,y=0){
+  if(action)homeView=action===9
+  const now=performance.now()
+  const moving=api.pb_view(orbit,action,x,y,camera.aspect,frame?Math.min(.1,(now-time)/1000):1/60)
+  time=now
+  if(presses.size)renderer.shadowMap.needsUpdate=true
+  let releasing=false
+  for(const id of presses){
+   const travel=api.pb_depth(panelState,id,now/1000)
+   if(travel>0)releasing=true
+   const depth=Math.abs(travel)
+   const mesh=parts[id]
+   mesh.matrix.makeTranslation(...axis(id).clone().multiplyScalar(-depth).toArray())
+   mesh.matrixWorldNeedsUpdate=true
+   light(id).setHex(0xff6418).multiplyScalar(depth*.095)
+   if(!depth)presses.delete(id)
+  }
+  const hits=target===47?send('hits'):0
+  for(let id=1;id<parts.length;id++){
+   const active=highlights.has(id)||target===id||(target===47&&id<=16&&!(hits&(1<<(id-1))))
+   if(!presses.has(id))light(id).setHex(active?0xe3540c:0)
+  }
+  renderer.render(scene,camera)
+  if(embedded){
+   viewMoving=!!moving
+   projectScreen()
+   const front=homeView&&!moving
+   if(front!==frontVisible){
+    frontVisible=front
+    window.dispatchEvent(new CustomEvent('mpc-front',{detail:front}))
+   }
+  }
+  cancelAnimationFrame(frame)
+  frame=moving||releasing?requestAnimationFrame(()=>draw()):0
+ }
+ function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);draw()}
+ if(embedded){
+  let moving=api.pb_view(orbit,9,0,0,innerWidth/innerHeight,1/60)
+  for(let i=0;moving&&i<120;i++)moving=api.pb_view(orbit,0,0,0,innerWidth/innerHeight,1/60)
+ }
+ onresize=resize;resize()
+ function pick(e){
+  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},camera)
+  const hit=ray.intersectObjects(parts,false)[0]
+  return hit?parts.indexOf(hit.object):0
+ }
+ function emit(id,value,extra={}){
+  const detail={id:names[id],shift:id!==22&&shifted(),source:'panel',gesture:value===undefined?'press':'turn',...extra}
+  if(id<=16||id===25)detail.bank=activeBank
+  if(detail.shift)send('combo')
+  if(value!==undefined)detail.value=value
+  canvas.dispatchEvent(new CustomEvent('mpc-control',{bubbles:true,detail}))
+ }
+ function adjust(id,value,silent=false){
+  const mesh=parts[id]
+  const before=valueOfPart(id)
+  value=api.pb_control(panelState,id,1,value)
+  const position=api.pb_control(panelState,id,2,0)
+  if(id===41&&audible)output.gain.setTargetAtTime(value/100,audio.currentTime,.01)
+  if(id===40)mesh.matrix.makeTranslation(0,0,position)
+  else{
+   const pivot=new T.Vector3([0,97,225,360,493,621][id-40]-360,0,[0,129,296,296,296,495][id-40]-438)
+   if(id===41)pivot.set(-263,0,-194).add(new T.Vector3(0,0,-115*.8675).applyAxisAngle(new T.Vector3(1,0,0),.3875))
+   const angle=position
+   mesh.matrix.makeTranslation(...pivot.toArray()).multiply(new T.Matrix4().makeRotationAxis(axis(id),-angle)).multiply(new T.Matrix4().makeTranslation(...pivot.negate().toArray()))
+  }
+  mesh.matrixWorldNeedsUpdate=true
+  if(silent)return
+  renderer.shadowMap.needsUpdate=true
+  info.textContent=`${mesh.name.toUpperCase()}　${id===45?Math.round(value*180/Math.PI)+'°':Math.round(value)+'%'}`
+  emit(id,value,{delta:value-before})
+  if(learning&&lesson[step].gesture===2)cue(id,2,value-before)
+  else if(learning)cue()
+  draw()
+ }
+ canvas.onpointerdown=e=>{
+  if(e.button)return
+  // 先完成父頁失焦清理，避免清掉第一個按住的 B1。
+  if(embedded)window.focus()
+  const id=pick(e)
+  if([...pointers.values()].some(p=>p.id===id))return
+  canvas.setPointerCapture(e.pointerId)
+  pointers.set(e.pointerId,{id,start:e,last:e,initial:valueOfPart(id)})
+  if(id&&(id<40||id===46)){
+   presses.add(id)
+   if(send('down',id)===25&&id!==25){
+    setBank(banks[send('bank')])
+    emit(25)
+   }else{
+    strike(id,100)
+    if(embedded&&(id<=16||id===17))emit(id,undefined,{gesture:'down',velocity:100})
+   }
+   if(learning)cue()
+   else info.textContent=names[id].toUpperCase()
+   draw()
+  }
+ }
+ canvas.onpointermove=e=>{
+  const p=pointers.get(e.pointerId)
+  if(!p)return
+  const dx=e.clientX-p.start.clientX,dy=e.clientY-p.start.clientY
+  if(!p.drag&&Math.hypot(dx,dy)<5)return
+  p.drag=true
+  if(p.id>=40&&p.id<=45){
+   adjust(p.id,api.pb_adjust(p.id,p.initial,p.id===40?-dy*100/(innerHeight*.12):dx-dy))
+  }else{
+   if(p.id){if(embedded&&p.id===17)emit(17,undefined,{gesture:'up'});send('cancel',p.id);p.id=0;syncShift();if(learning)cue()}
+   draw(1,e.clientX-p.last.clientX,e.clientY-p.last.clientY)
+  }
+  p.last=e
+ }
+ function finish(e){
+  const p=pointers.get(e.pointerId)
+  if(!p)return
+  pointers.delete(e.pointerId)
+  if(learning&&p.follow===step)follow()
+  if(p.id===45&&!p.drag&&e.type==='pointerup'&&Math.hypot(e.clientX-p.start.clientX,e.clientY-p.start.clientY)<5){
+   emit(45)
+   if(learning)cue(45,1)
+   else info.textContent='ENCODER · 按下'
+   draw()
+  }else if(p.id&&(p.id<40||p.id===46)){
+   const tap=e.type==='pointerup'&&Math.hypot(e.clientX-p.start.clientX,e.clientY-p.start.clientY)<5
+   if(embedded&&p.id===17)emit(17,undefined,{gesture:'up'})
+   if(send(tap?'tap':'cancel',p.id)){
+    if(p.id===25)setBank(banks[send('bank')])
+    if(!embedded||p.id>16)emit(p.id,undefined,p.id<=16?{velocity:100}:{})
+    const practicing=learning
+    if(learning)cue(p.id,1)
+    if(!practicing)info.textContent=(shifted()&&p.id!==22?'SHIFT + ':'')+names[p.id].toUpperCase()
+    if(p.id!==22&&!learning)send('unlock')
+   }else if(learning)cue()
+   syncShift();draw()
+  }
+ }
+ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=finish
+ canvas.onwheel=e=>{
+  const id=pick(e)
+  if(id===45)adjust(id,api.pb_adjust(id,valueOfPart(id),-Math.sign(e.deltaY)*6))
+  else draw(2,0,e.deltaY)
+ }
+ for(const [id,action] of [['front',3],['side',4],['rear',5],['reset',6]]){
+  document.getElementById(id).onclick=()=>{
+   if(action===6&&learning)return follow()
+   if(action===6){send('unlock');syncShift();cue();info.textContent='自由操作'}
+   draw(action)
+  }
+ }
+ const connect=document.getElementById('connect'),ports=document.getElementById('ports'),signal=document.getElementById('signal')
+ let access,input,count=0
+ function receive({data}){
+  const [cmd,note,velocity]=data
+  let id
+  if(cmd===0xfa||cmd===0xfc){
+   id=send('midi',cmd)
+   signal.textContent=`${++count} · ${cmd===0xfa?'START':'STOP'}`
+  }else{
+   if(data.length!==3||(cmd&240)!==144||note>127)return
+   id=send('midi',note,velocity)
+   if(!id)return
+   const bank=banks[send('bank')]
+   signal.textContent=`${++count} · ${bank}${String(id).padStart(2,'0')} · Note ${note} · 力度 ${velocity}`
+   setBank(bank)
+   strike(id,velocity)
+  }
+  presses.add(id)
+  emit(id,undefined,id<=16?{source:'midi',note,velocity,channel:(cmd&15)+1}:{source:'midi'})
+  if(learning)cue(id,1)
+  else send('unlock')
+  if(!frame)frame=requestAnimationFrame(()=>draw())
+ }
+ async function selectInput(){
+  const port=access.inputs.get(ports.value)
+  if(input===port&&input?.connection==='open')return
+  if(input)input.onmidimessage=null
+  input=port
+  count=0
+  if(!port){signal.textContent='找不到 MIDI 輸入，請確認 USB 線';return}
+  signal.textContent='開啟中…'
+  try{
+   await port.open()
+   if(input!==port)return
+   port.onmidimessage=receive
+   signal.textContent='已連線 · 等待敲擊'
+  }catch{if(input===port)signal.textContent='開啟失敗，請關閉其他 MIDI 監看頁再試'}
+ }
+ function refresh(){
+  const list=[...access.inputs.values()].filter(p=>p.state==='connected')
+  const preferred=list.find(p=>p.id===input?.id)||list.find(p=>/mpc sample/i.test(p.name))||list[0]
+  ports.replaceChildren(...list.map(p=>new Option(p.name||'MIDI',p.id)))
+  ports.hidden=!list.length
+  if(preferred)ports.value=preferred.id
+  selectInput()
+ }
+ ports.onchange=selectInput
+ connect.onclick=async()=>{
+  if(!navigator.requestMIDIAccess){signal.textContent='請使用桌面 Chrome 或 Edge';return}
+  connect.disabled=true
+  try{
+   access??=await navigator.requestMIDIAccess()
+   access.onstatechange=({port})=>{
+    if(port.type==='input'&&(port.state==='disconnected'||!ports.namedItem(port.id)&&![...ports.options].some(o=>o.value===port.id)))refresh()
+   }
+   connect.textContent='重新偵測 MIDI'
+   refresh()
+  }catch{signal.textContent='未取得 MIDI 權限，請在 Chrome 允許 MIDI'}
+  finally{connect.disabled=false}
+ }
+ // 順序由課程指定，實際播放、錄音及選單結果由主站回報。
+ const tasks={
+  'mpc-controls':[['quieter'],['stop'],['encoder'],['pad']],
+  'mpc-sound':[['sample'],['pad-1','louder'],['pad','different']],
+  'mpc-beat':[['sample','pad'],['pad','first'],['pad','different','first','second','first','second','first','second']],
+  'rhythm-beat':[['beatCycle'],['beatHit'],['sample','pad-1']],
+  'rhythm-bpm':[['tempo80'],['tempo60','tempo120'],['seq','bpmTurn']],
+  'rhythm-bars':[['bars1','bars2'],['bars4End'],['seq','barsTurn']],
+  'seq-events':[['sample','pad-1'],['seq','selectMain'],['looped'],['stop']],
+  'seq-loop':[['sample','pad','different'],['seq','empty','oneBar'],['armRecording','recordStart'],['overdub','overdub'],['stopRecording','replayRecording']],
+  'tutorial-02':[['pad-2'],['openBrowser'],['snares'],['openSnares'],['previewSnare'],['loadSnare'],['closeBrowser'],['pad-2'],['playback']],
+  'tutorial-03':[['seq'],['selectMain'],['playMain'],['switchFill'],['switchMain'],['playEdit']],
+  'tutorial-04':[['selectEmpty'],['armRecording'],['recordHit'],['stopRecording'],['replayRecording']]
+ }
+ const outcomes=['pad','different','first','second',...new Set(Object.values(tasks).flat(2).filter(key=>!names.includes(key)&&!['pad','different','first','second'].includes(key)))]
+ const code=key=>names.includes(key)?names.indexOf(key):outcomes.includes(key)?47+outcomes.indexOf(key):0
+ let rear=false,hostStep=null,hostPassed=false,task=null,followEnabled=false,lastTargets=''
+ function focusTargets(){
+  if(highlights.has(46))return draw(5)
+  if(!followEnabled||!highlights.size)return draw(9)
+  const list=[...highlights]
+  const ids=list.length===1&&transport.includes(list[0])?transport:list
+  const point=new T.Vector3(),bounds=new T.Box3()
+  for(const part of ids){
+   const mesh=parts[part],geometry=mesh.geometry
+   for(const i of geometry.index.array)bounds.expandByPoint(point.fromBufferAttribute(geometry.attributes.position,i).applyMatrix4(mesh.matrix))
+  }
+  bounds.getCenter(point)
+  draw(ids.length>1?7:8,point.x,point.z)
+ }
+ window.mpcPanel={
+  select(lessonId,index,sequenceCheck){
+   task=sequenceCheck?[sequenceCheck]:tasks[lessonId]?.[index]
+   const courseIndex=courses.findIndex(item=>item.id===lessonId)
+   hostStep=lessons[courseIndex]?.[index]
+   hostPassed=false
+   api.pb_progress(panelState,0,0,0,0,0,0)
+   syncShift()
+   draw()
+  },
+  outcome(key){
+   if(!task||hostPassed)return null
+   const expected=task[send('count')]
+   const actual=code(key)
+   if(!actual)return null
+   const result=api.pb_task(panelState,code(expected),actual,task.length)
+   hostPassed=result===2
+   return {passed:hostPassed,matched:result>0,count:send('count'),total:task.length}
+  },
+  check({id,gesture,delta}){
+   if(hostPassed||gesture==='up')return null
+   const actual=gesture==='turn'?2:1
+   const part=names.indexOf(id)
+   if(!hostStep)return null
+   const {hold,id:expected,gesture:required}=hostStep
+   const passed=api.pb_progress(panelState,hold,expected,required,part,actual,delta??0)
+   hostPassed=passed>0
+   return {passed:hostPassed,count:send('count')}
+  },
+  update({targets=[],bank,volume,fader,follow}){
+   highlights.clear()
+   for(const name of targets){
+    if(name==='pads')for(const id of pads)highlights.add(id)
+    else if(names.includes(name))highlights.add(names.indexOf(name))
+   }
+   if(bank&&banks.includes(bank)){send('setBank',banks.indexOf(bank));setBank(bank)}
+   if(Number.isFinite(volume))adjust(41,volume,true)
+   if(Number.isFinite(fader))adjust(40,fader,true)
+   const nextFollow=follow===undefined?followEnabled:Boolean(follow)
+   const followChanged=nextFollow!==followEnabled
+   followEnabled=nextFollow
+   const targetKey=targets.join(',')
+   const targetsChanged=targetKey!==lastTargets
+   lastTargets=targetKey
+   const next=highlights.has(46)
+   if(next!==rear){rear=next;focusTargets()}
+   else if(followChanged||(followEnabled&&targetsChanged))focusTargets()
+   else draw()
+  },
+  home(){draw(rear?5:9)},
+  focus(){focusTargets()},
+  shift(held){send('keyboard',+held);syncShift();draw()},
+  flash(pad){
+   if(!Number.isInteger(pad)||pad<1||pad>16)return
+   const id=send('midi',(36+banks.indexOf(activeBank)*16+pad-1)%128,100)
+   presses.add(id)
+   if(!frame)frame=requestAnimationFrame(()=>draw())
+  },
+  midi(data){if(data?.length===1||data?.length===3)receive({data})},
+  connect:()=>connect.onclick(),
+  get front(){return frontVisible},
+  get moving(){return viewMoving},
+  get screenTransform(){return screenTransform},
+  get status(){return signal.textContent},
+  get bank(){return activeBank}
+ }
+ window.dispatchEvent(new Event('mpc-ready'))
+ info.textContent='點按鼓墊　·　拖動旋鈕或推桿　·　拖曳機身旋轉'
+}
+main().catch(e=>{info.textContent=String(e);window.dispatchEvent(new Event('mpc-error'));console.error(e)})
+</script></html>

@@ -1,0 +1,267 @@
+namespace patchbay.web
+
+pub extern service Gl {
+    fn eye(x: f32, y: f32, z: f32, center: f32, focus: f32, focus_z: f32) = "gl_eye";
+    fn mesh(verts: [f32], idx: [u32], split: u32) -> u32 = "gl_mesh";
+}
+
+struct Orbit {
+    focus_z: motion.Value
+    focus: motion.Value
+    yaw: motion.Value
+    tilt: motion.Value
+    zoom: motion.Value
+}
+
+@export("pb_open")
+pub fn open() -> u64 {
+    std.hot.box_new<Orbit>(Orbit { focus_z: motion.rest(0.0), focus: motion.rest(0.0), yaw: motion.rest(-0.48), tilt: motion.rest(0.81), zoom: motion.rest(1.0) })
+}
+
+// 0 更新、1 拖曳、2 滾輪、3–6 固定視角。時間單位為秒。
+@export("pb_view")
+pub fn view(h: u64, action: u32, dx: f32, dy: f32, aspect: f32, dt: f32) -> u32 needs { Gl } {
+    let .Some(o) = std.hot.try_box_take<Orbit>(h) else { return 0 }
+    if action == 1 {
+        o.focus = motion.rest(o.focus.x)
+        o.focus_z = motion.rest(o.focus_z.x)
+        o.zoom = motion.rest(o.zoom.x)
+        o.yaw = motion.rest(o.yaw.x-dx*0.009)
+        o.tilt = motion.rest(std.f32.clamp(o.tilt.x+dy*0.008,0.012,1.5707))
+    } else if action == 2 {
+        motion.retarget(mut o.zoom,std.f32.clamp(o.zoom.to*std.f32.exp(std.f32.clamp(dy*0.001,-4.0,4.0)),0.36,2.0))
+    } else if action >= 3 {
+        let guide = action == 7 || action == 8
+        motion.retarget(mut o.focus,if guide { dx } else { 0.0 })
+        motion.retarget(mut o.focus_z,if guide { dy } else { 0.0 })
+        let preset: u32 = if guide || action == 9 { 3 } else { action }
+        let yaw: f32 = if preset == 3 { 0.0 } else if preset == 4 { -std.f32.PI/2.0 } else if preset == 5 { std.f32.PI } else { -0.48 }
+        let tilt: f32 = if guide { 1.31 } else if preset == 3 { 1.5707 } else if preset == 4 { 0.012 } else if preset == 5 { 0.23 } else { 0.81 }
+        let zoom: f32 = if action == 9 { 0.60 } else if action == 8 { 0.58 } else if guide { 0.79 } else if preset == 3 { 0.94 } else if preset == 4 { 0.87 } else if preset == 5 { 0.86 } else { 1.0 }
+        let delta = yaw-o.yaw.x
+        let turns = std.f32.floor((delta+std.f32.PI)/motion.TAU)
+        o.yaw = motion.rest(o.yaw.x+turns*motion.TAU)
+        o.tilt = motion.rest(o.tilt.x)
+        o.zoom = motion.rest(o.zoom.x)
+        motion.retarget(mut o.yaw,yaw)
+        motion.retarget(mut o.tilt,tilt)
+        motion.retarget(mut o.zoom,zoom)
+    }
+    let spring = motion.Spring { duration: 0.32, bounce: 0.0 }
+    let a = motion.advance(mut o.yaw,spring,dt,0.0001)
+    let b = motion.advance(mut o.tilt,spring,dt,0.0001)
+    let c = motion.advance(mut o.zoom,spring,dt,0.0001)
+    let d = motion.advance(mut o.focus,spring,dt,0.0001)
+    let e = motion.advance(mut o.focus_z,spring,dt,0.0001)
+    let r = 2140.0*o.zoom.x*std.f32.max(1.0,1.05/aspect)
+    let (sn,cs) = std.f32.sin_cos(o.yaw.x)
+    let (s,t) = std.f32.sin_cos(o.tilt.x)
+    Gl.eye(sn*t*r+o.focus.x,s*r-34.0,cs*t*r+o.focus_z.x,-34.0,o.focus.x,o.focus_z.x)
+    std.hot.box_put<Orbit>(h,move o)
+    if a || b || c || d || e { 1 } else { 0 }
+}
+
+@export("pb_pad")
+pub fn pad(x: f32, y: f32, z: f32) -> u32 {
+    if (y-17.0).abs() > 0.1 { return 0 }
+    let n: u32 = 1
+    for row in [680.5f32,587.5,494.5,401.5] {
+        for col in [225.0f32,314.0,404.0,494.0] {
+            if (x+360.0-col).abs() <= 38.4 && (z+438.0-row).abs() <= 39.0 { return n }
+            n = n+1
+        }
+    }
+    0
+}
+
+// 0 表示通過；否則回傳仍需提示的元件。手勢 1 為按下，2 為轉動。
+@export("pb_guide")
+pub fn guide_target(hold: u32, expected: u32, gesture: u32, held: u32, part: u32, actual: u32) -> u32 {
+    if hold != 0 && held != hold { return hold }
+    if expected == 47 && part >= 1 && part <= 16 && held == 0 && actual == 1 { return 0 }
+    if part == expected && gesture == actual && hold == held { 0 } else { expected }
+}
+
+struct Panel {
+    step: u32
+    hits: u32
+    count: u32
+    bank: u32
+    keyboard: bool
+    latch: bool
+    used: Vec<bool>
+    release: Vec<f32>
+    velocity: Vec<f32>
+    values: Vec<f32>
+}
+
+@export("pb_panel")
+pub fn panel() -> u64 {
+    let p = Panel { step: 0, hits: 0, count: 0, bank: 0, keyboard: false, latch: false, used: Vec.with_capacity(47), release: Vec.with_capacity(47), velocity: Vec.with_capacity(47), values: Vec.with_capacity(6) }
+    for value in [50.0f32,50.0,50.0,50.0,50.0,0.0] { p.values.push(value) }
+    for i in 0..47 {
+        p.used.push(false)
+        p.release.push(0.0)
+        p.velocity.push(127.0)
+    }
+    std.hot.box_new<Panel>(move p)
+}
+
+// 元件 0 重設進度。每次操作最多推進一步，回傳已完成的步數。
+// 主站提供有順序的操作條件。47 任意鼓墊，48 不同鼓墊，49/50 重複第一/第二顆。
+// 回傳 0 表示不符，1 表示部分完成，2 表示整步完成。
+@export("pb_task")
+pub fn task(h: u64, expected: u32, actual: u32, total: u32) -> u32 {
+    if expected == 0 || actual == 0 || total == 0 { return 0 }
+    let .Some(p) = std.hot.try_box_take<Panel>(h) else { return 0 }
+    let pad = actual <= 16
+    let first = p.hits%32
+    let second = p.hits/32
+    let ok = if expected == 47 { pad }
+        else if expected == 48 { pad && first != 0 && actual != first }
+        else if expected == 49 { actual == first }
+        else if expected == 50 { actual == second }
+        else { actual == expected }
+    let result: u32 = 0
+    if ok && p.count < total {
+        if expected == 47 { p.hits = actual }
+        if expected == 48 { p.hits = first+actual*32 }
+        p.count += 1
+        result = if p.count == total { 2 } else { 1 }
+    } else if pad && (expected == 49 || expected == 50) {
+        p.count = 0
+        p.hits = 0
+    }
+    std.hot.box_put<Panel>(h,move p)
+    result
+}
+
+@export("pb_progress")
+pub fn progress(h: u64, hold: u32, expected: u32, gesture: u32, part: u32, actual: u32, delta: f32) -> u32 {
+    let .Some(p) = std.hot.try_box_take<Panel>(h) else { return 0 }
+    let held: u32 = if p.keyboard || p.latch || p.release[22] < 0.0 { 22 } else { 0 }
+    if expected == 0 {
+        p.step = 0
+        p.hits = 0
+        p.count = 0
+        p.latch = false
+    } else if part >= 1 && part <= 46 && guide_target(hold,expected,gesture,held,part,actual) == 0 {
+        let pass = actual == 1 || (actual == 2 && delta != 0.0 && (part != 41 || delta > 0.0))
+        if expected == 47 {
+            let bit: u32 = 1 << (part-1)
+            if (p.hits & bit) == 0 {
+                p.hits = p.hits | bit
+                p.count += 1
+            }
+            pass = p.count == 3
+        }
+        if pass {
+            p.step += 1
+            p.latch = false
+            p.count = 0
+            p.hits = 0
+        }
+    }
+    let result = p.step
+    std.hot.box_put<Panel>(h,move p)
+    result
+}
+
+// 1 按下、2 點放、3 取消、4 鍵盤、5 清鎖、6 失焦、7 使用組合、8 MIDI、9 查 Bank、10 查 SHIFT、11 查已敲鼓墊、12 查數量。
+// 回傳元件編號；已被組合鍵消耗的操作回傳 0。
+@export("pb_input")
+pub fn input(h: u64, action: u32, part: u32, velocity: u32, time: f32) -> u32 {
+    if action != 8 && part > 46 { return 0 }
+    let .Some(p) = std.hot.try_box_take<Panel>(h) else { return 0 }
+    let id = part
+    let shifted = p.keyboard || p.latch || p.release[22] < 0.0
+    if action == 1 {
+        p.used[part] = false
+        p.release[part] = -1.0
+        p.velocity[part] = 127.0
+        if part >= 1 && part <= 8 && p.release[25] < 0.0 {
+            p.bank = part-1
+            p.used[25] = true
+            p.used[part] = true
+            id = 25
+        }
+    } else if action == 2 || action == 3 {
+        p.release[part] = time
+        if action == 3 || p.used[part] { id = 0 }
+        else if part == 22 && !p.keyboard { p.latch = !p.latch }
+        else if part == 25 { p.bank = (p.bank + if shifted { 7 } else { 1 }) % 8 }
+    } else if action == 4 {
+        p.keyboard = part != 0
+    } else if action == 5 {
+        p.latch = false
+    } else if action == 6 {
+        p.keyboard = false
+        p.latch = false
+        for i in 1..47 { if p.release[i] < 0.0 { p.release[i] = time } }
+    } else if action == 7 {
+        if p.release[22] < 0.0 { p.used[22] = true }
+    } else if action == 8 {
+        id = 0
+        if part < 128 && velocity > 0 && velocity <= 127 {
+            let index = (part+92)%128
+            p.bank = index/16
+            id = index%16+1
+        } else if part == 250 { id = 39 }
+        else if part == 252 { id = 36 }
+        if id != 0 && p.release[id] >= 0.0 {
+            p.velocity[id] = velocity.to_f32()
+            p.release[id] = time+0.14
+        }
+    } else if action == 9 { id = p.bank }
+    else if action == 10 { id = if shifted { 1 } else { 0 } }
+    else if action == 11 { id = p.hits }
+    else if action == 12 { id = p.count }
+    else if action == 13 && part < 8 { p.bank = part }
+    if shifted && !p.keyboard && !p.latch && p.release[22] >= 0.0 { p.release[22] = time }
+    std.hot.box_put<Panel>(h,move p)
+    id
+}
+
+// 負值代表持續按住，不需安排下一幀。
+@export("pb_depth")
+pub fn depth(h: u64, part: u32, time: f32) -> f32 {
+    if part > 46 { return 0.0 }
+    let .Some(p) = std.hot.try_box_take<Panel>(h) else { return 0.0 }
+    let held = p.release[part] < 0.0 || (part == 22 && (p.keyboard || p.latch))
+    let result = if held { -press(part,0.0,127.0) } else { press(part,time-p.release[part],p.velocity[part]) }
+    std.hot.box_put<Panel>(h,move p)
+    result
+}
+
+// 0 讀值、1 寫值、2 取得滑帽位移或旋鈕角度。
+@export("pb_control")
+pub fn control(h: u64, part: u32, action: u32, value: f32) -> f32 {
+    if part < 40 || part > 45 { return 0.0 }
+    let .Some(p) = std.hot.try_box_take<Panel>(h) else { return 0.0 }
+    let i = part-40
+    if action == 1 { p.values[i] = if part == 45 { value } else { std.f32.clamp(value,0.0,100.0) } }
+    let result = p.values[i]
+    if action == 2 && part == 40 { result = (50.0-result)*1.4 }
+    else if action == 2 && part != 45 { result = (result-50.0)*std.f32.PI*0.015 }
+    std.hot.box_put<Panel>(h,move p)
+    result
+}
+
+@export("pb_adjust")
+pub fn adjust(part: u32, initial: f32, delta: f32) -> f32 {
+    if part == 45 { return initial+delta*0.025 }
+    std.f32.clamp(initial+delta,0.0,100.0)
+}
+
+@export("pb_press")
+pub fn press(part: u32, elapsed: f32, velocity: f32) -> f32 {
+    let travel: f32 = if part == 46 { 1.5 } else if part <= 16 { 3.0+5.0*std.f32.clamp(velocity/127.0,0.0,1.0) } else { 4.0 }
+    travel*(1.0-motion.ease_at(motion.Ease.glide(),std.f32.clamp(elapsed/0.18,0.0,1.0)))
+}
+
+@export("pb_model")
+pub fn model() -> u32 needs { Gl } {
+    let m = patchbay.instrument()
+    let split = m.group_panel()
+    Gl.mesh(m.verts, m.idx, split)
+}

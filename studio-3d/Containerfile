@@ -1,0 +1,5 @@
+FROM localhost/blood:0.0.19
+RUN apt-get update && apt-get install -y --no-install-recommends clang-20 lld-20 python3 && rm -rf /var/lib/apt/lists/*
+ENV PATH="/opt:${PATH}" BLOOD_CC=clang-20 BLOOD_WASM_LD=/usr/bin/wasm-ld-20
+RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+ENTRYPOINT ["bash"]

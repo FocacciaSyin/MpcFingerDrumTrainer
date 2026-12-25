@@ -1,10 +1,33 @@
+# .NET / IDE
 bin/
 obj/
 .vs/
+
+# Node / Vite / Cloudflare 建置與快取
 node_modules/
 dist/
+.vite/
 /.cloudflare/
+npm-debug.log*
+
+# Blood 3D 編譯快取與暫存輸出（保留 studio-3d/mpc.wasm 與 wwwroot/public/mpc-studio.html 供 CI 部署）
+.blood/
+/studio-3d/target/
+/studio-3d/release/
+/studio-3d/index.html
+
+# 測試報告與截圖產物
+/test-results/
+/playwright-report/
+/playwright/.cache/
+/blob-report/
+
+# 私有環境設定與本機暫存
+.env
+.env.local
+.env.*.local
 /findings.md
 /progress.md
 /task_plan.md
-/test-results/
+.DS_Store
+Thumbs.db
