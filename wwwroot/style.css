@@ -399,6 +399,16 @@ body:has(.practice-focus) { overflow: hidden; }
 .learn .intro-top { gap: 8px; }
 .learn .intro-top .studio-mode { margin-left: auto; }
 .with-studio .learn-press small { color: #f3cf62; }
+.learn-hints { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 6px; }
+.learn-hint-pill {
+  display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px;
+  font: 700 11px/1.35 var(--mono); letter-spacing: .02em;
+  background: #27403e; color: #d8f3eb; border: 1px solid #4d7570;
+}
+.learn-hint-pill[data-kind="combo"] { background: #5a2c1c; color: #ffe0cc; border-color: #c76942; }
+.learn-hint-pill[data-kind="turn"], .learn-hint-pill[data-kind="fader"] { background: #3b3522; color: #fae6a8; border-color: #9e8438; }
+.learn-hint-pill[data-kind="screen"] { background: #1e3342; color: #bfe8ff; border-color: #4f86ab; }
+.learn-hint-pill[data-kind="hardware"] { background: #3e3533; color: #f3ded8; border-color: #8c7570; }
 @media (min-width: 761px) {
   main.learn { padding-top: 12px; position: relative; }
   .learn .intro { margin-bottom: 14px; padding-right: 96px; }

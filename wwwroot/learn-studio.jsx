@@ -111,8 +111,8 @@ export function StudioPanel({ targets, volume, fader, bank, onControl }) {
     api?.select(studio?.lessonId, studio?.step, studio?.sequenceCheck);
   }, [api, studio?.lessonId, studio?.step, studio?.sequenceCheck]);
   useLayoutEffect(() => {
-    api?.update({ targets, volume, fader, bank, follow });
-  }, [api, targets, volume, fader, bank, follow]);
+    api?.update({ targets, volume, fader, bank, follow, watchScreen: studio?.watchScreen });
+  }, [api, targets, volume, fader, bank, follow, studio?.watchScreen]);
   useLayoutEffect(() => {
     if (!api || !studio?.enabled) return;
     // 等初始視角穩定並完成一幀繪製，避免先露出空畫布或正面。

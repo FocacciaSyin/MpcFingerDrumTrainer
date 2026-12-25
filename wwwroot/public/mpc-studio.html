@@ -683,7 +683,8 @@ function renderSound(context, noise, { duration, volume, frequency, endFrequency
  }
  const outcomes=['pad','different','first','second',...new Set(Object.values(tasks).flat(2).filter(key=>!names.includes(key)&&!['pad','different','first','second'].includes(key)))]
  const code=key=>names.includes(key)?names.indexOf(key):outcomes.includes(key)?47+outcomes.indexOf(key):0
- let rear=false,hostStep=null,hostPassed=false,task=null,followEnabled=false,lastTargets=''
+ let rear=false,hostStep=null,hostPassed=false,task=null,followEnabled=false,watchScreen=false,lastTargets=''
+ const lcdFocus=new T.Vector3(0,45,-295)
  function focusTargets(){
   if(highlights.has(46))return draw(5)
   if(!followEnabled||!highlights.size)return draw(9)
@@ -694,8 +695,9 @@ function renderSound(context, noise, { duration, volume, frequency, endFrequency
    const mesh=parts[part],geometry=mesh.geometry
    for(const i of geometry.index.array)bounds.expandByPoint(point.fromBufferAttribute(geometry.attributes.position,i).applyMatrix4(mesh.matrix))
   }
+  if(watchScreen)bounds.expandByPoint(lcdFocus)
   bounds.getCenter(point)
-  draw(ids.length>1?7:8,point.x,point.z)
+  draw(ids.length>1||watchScreen?7:8,point.x,point.z)
  }
  window.mpcPanel={
   select(lessonId,index,sequenceCheck){
@@ -726,7 +728,7 @@ function renderSound(context, noise, { duration, volume, frequency, endFrequency
    hostPassed=passed>0
    return {passed:hostPassed,count:send('count')}
   },
-  update({targets=[],bank,volume,fader,follow}){
+  update({targets=[],bank,volume,fader,follow,watchScreen:watch}){
    highlights.clear()
    for(const name of targets){
     if(name==='pads')for(const id of pads)highlights.add(id)
@@ -736,8 +738,10 @@ function renderSound(context, noise, { duration, volume, frequency, endFrequency
    if(Number.isFinite(volume))adjust(41,volume,true)
    if(Number.isFinite(fader))adjust(40,fader,true)
    const nextFollow=follow===undefined?followEnabled:Boolean(follow)
-   const followChanged=nextFollow!==followEnabled
+   const nextWatch=watch===undefined?watchScreen:Boolean(watch)
+   const followChanged=nextFollow!==followEnabled||nextWatch!==watchScreen
    followEnabled=nextFollow
+   watchScreen=nextWatch
    const targetKey=targets.join(',')
    const targetsChanged=targetKey!==lastTargets
    lastTargets=targetKey

@@ -13,6 +13,7 @@ import { tutorialPads } from "./audio/sound-library.js";
 import { TutorialMachine } from "./learn-simulator.jsx";
 import { Studio, StudioPanel, StudioTools } from "./learn-studio.jsx";
 import { controlsForLesson, lessonHasPanel } from "./lesson-controls.js";
+import { deriveStepHints } from "./step-hints.js";
 import topPanel from "../docs/media/diagrams/mpc-sample-top.svg?raw";
 import rearPanel from "../docs/media/diagrams/mpc-sample-rear.svg?raw";
 import "./style.css";
@@ -312,8 +313,18 @@ function Teaches({ language }) {
   const last = step === lesson.steps.length - 1;
   const done = new Set(state.done);
   const finished = done.has(lesson.id);
+  const hints = deriveStepHints({ lessonId: lesson.id, step: current, hasPanel: lessonHasPanel(lesson.id) });
+  const gestureKey = {
+    tap: "hintGestureTap",
+    turn: "hintGestureTurn",
+    press: "hintGesturePress",
+    combo: "hintGestureCombo",
+    fader: "hintGestureFader",
+    pads: "hintGesturePads",
+  }[hints.gesture];
   const studio = {
     enabled, error, toggle, panel, lessonId: lesson.id, step, sequenceCheck: current.sequenceCheck,
+    watchScreen: hints.watchScreen,
     outcome(key, quiet = false) {
       const result = panel.current?.outcome(key);
       if (!result || (!result.matched && quiet)) return;
@@ -486,6 +497,11 @@ function Teaches({ language }) {
                 : t(tutorial ? "tutorialStepProgress" : "stepProgress", { lesson: chapterNumber(lesson, lessonIndex), step: step + 1, count: lesson.steps.length })}</p>
               <h2>{copy.title}</h2>
               {midiSetup ? <p>{copy.goal}</p> : <div className="learn-overview">{overview}</div>}
+              <div className="learn-hints" aria-label={t("doNow")}>
+                <span className="learn-hint-pill" data-kind={hints.gesture}>{t(gestureKey)}</span>
+                {hints.watchScreen && <span className="learn-hint-pill" data-kind="screen">{t("hintWatchScreen")}</span>}
+                {hints.hardwareOnly && <span className="learn-hint-pill" data-kind="hardware">{t("hintHardwareOnly")}</span>}
+              </div>
               <p className="learn-press" key={`${lesson.id}-${step}`}>
                 {tutorial && <span className="learn-action-label">{t("doNow")}</span>}
                 {(english && current.pressEn) || stepCopy.press || current.press}

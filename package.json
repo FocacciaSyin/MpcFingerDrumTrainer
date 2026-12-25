@@ -7,7 +7,7 @@
     "build": "vite build",
     "build:3d": "node studio-3d/pack.cjs",
     "preview": "vite preview --host 127.0.0.1 --port 5278 --strictPort",
-    "test": "node --test tests/lessons.test.mjs tests/recording.test.mjs tests/beat-score.test.mjs tests/trim-screen.test.mjs",
+    "test": "node --test tests/lessons.test.mjs tests/recording.test.mjs tests/beat-score.test.mjs tests/trim-screen.test.mjs tests/step-hints.test.mjs",
     "test:ui": "playwright test"
   },
   "dependencies": {
