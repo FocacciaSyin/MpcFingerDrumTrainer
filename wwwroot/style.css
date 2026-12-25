@@ -502,16 +502,24 @@ body:has(.practice-focus) { overflow: hidden; }
 }
 @keyframes studio-spin { to { transform: rotate(1turn); } }
 .mp .studio-loading ~ * { visibility: hidden; }
-.learn .studio-home {
-  position: absolute; right: 8%; bottom: 7%; min-height: 32px; padding: 5px 10px;
+.learn .studio-actions {
+  position: absolute; right: 8%; bottom: 7%; display: flex; gap: 6px;
+}
+.learn .studio-home, .learn .studio-follow {
+  min-height: 32px; padding: 5px 10px;
   border: 1px solid #404143; border-radius: 5px; background: #525355; color: #fff7e5;
   box-shadow: inset 0 1px #ffffff30, 0 2px #353638;
   font: 700 13px/1.3 var(--mono); cursor: pointer;
 }
-.learn .studio-home:hover { background: #444548; }
-.learn .studio-home:active { transform: translateY(1px); box-shadow: 0 1px #353638; }
+.learn .studio-home:hover, .learn .studio-follow:hover { background: #444548; }
+.learn .studio-follow[aria-pressed="true"] {
+  background: #c84b18; border-color: #96320c; color: #fffaf0;
+  box-shadow: inset 0 1px #ffffff38, 0 2px #7a280a;
+}
+.learn .studio-follow[aria-pressed="true"]:hover { background: #b44113; }
+.learn .studio-home:active, .learn .studio-follow:active { transform: translateY(1px); box-shadow: 0 1px #353638; }
 @media (min-width: 761px) {
-  .learn .studio-home { min-width: 76px; min-height: 44px; font-size: 16px; }
+  .learn .studio-home, .learn .studio-follow { min-width: 76px; min-height: 44px; font-size: 16px; }
 }
 .mp :is(.learn-sim-panel,.learn-reference-panel):has(> .studio-frame) > div:first-child { visibility: hidden; opacity: 0; }
 .mp :is(.learn-sim-panel,.learn-reference-panel):has(> .studio-frame) { overflow: clip; }

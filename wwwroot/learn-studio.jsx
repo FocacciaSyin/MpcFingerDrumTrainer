@@ -36,6 +36,10 @@ export function StudioTools({ studio }) {
   </>;
 }
 
+function readFollow() {
+  try { return localStorage.getItem("mpc-learn-follow") === "1"; } catch { return false; }
+}
+
 export function StudioPanel({ targets, volume, fader, bank, onControl }) {
   const studio = useContext(Studio);
   const frame = useRef(null);
@@ -43,6 +47,14 @@ export function StudioPanel({ targets, volume, fader, bank, onControl }) {
   const [api, setApi] = useState(null);
   const [front, setFront] = useState(false);
   const [shown, setShown] = useState(null);
+  const [follow, setFollow] = useState(readFollow);
+  function toggleFollow() {
+    setFollow(current => {
+      const next = !current;
+      try { localStorage.setItem("mpc-learn-follow", next ? "1" : "0"); } catch { /* 僅在本頁生效 */ }
+      return next;
+    });
+  }
   useLayoutEffect(() => {
     handler.current = detail => {
       const result = api?.check(detail);
@@ -99,8 +111,8 @@ export function StudioPanel({ targets, volume, fader, bank, onControl }) {
     api?.select(studio?.lessonId, studio?.step, studio?.sequenceCheck);
   }, [api, studio?.lessonId, studio?.step, studio?.sequenceCheck]);
   useLayoutEffect(() => {
-    api?.update({ targets, volume, fader, bank });
-  }, [api, targets, volume, fader, bank]);
+    api?.update({ targets, volume, fader, bank, follow });
+  }, [api, targets, volume, fader, bank, follow]);
   useLayoutEffect(() => {
     if (!api || !studio?.enabled) return;
     // 等初始視角穩定並完成一幀繪製，避免先露出空畫布或正面。
@@ -118,8 +130,14 @@ export function StudioPanel({ targets, volume, fader, bank, onControl }) {
     {loading && <div className="studio-loading" role="status">{t("studioLoading")}</div>}
     <iframe ref={frame} src="./mpc-studio.html#panel" className="studio-frame"
       data-front={!loading && front} aria-busy={loading} title={t("studioMode")} />
-    <button className="studio-home" type="button" onClick={() => api?.home()} disabled={!api}>
-      {api ? t("studioHome") : "…"}
-    </button>
+    <div className="studio-actions">
+      <button className="studio-follow" type="button" aria-pressed={follow}
+        onClick={toggleFollow} disabled={!api}>
+        {t("studioFollow")}
+      </button>
+      <button className="studio-home" type="button" onClick={() => api?.home()} disabled={!api}>
+        {api ? t("studioHome") : "…"}
+      </button>
+    </div>
   </>;
 }
