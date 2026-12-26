@@ -161,7 +161,7 @@ for (const lesson of basics) {
 const allLearnLessons = [midiSetupLesson, ...tutorialLessons, ...basics, ...integrationLessons, ...songPracticeLessons];
 assert.equal(new Set(allLearnLessons.map(({ id }) => id)).size, allLearnLessons.length);
 assert.match(tutorialUrl, /^https:\/\/www\.akaipro\.com\/.*\/tutorial\.htm$/);
-assert.deepEqual(tutorialLessons.map(({ officialTitle }) => officialTitle), ["Playing Sounds", "Exploring Samples", "Playing Sequences", "Recording a Sequence"]);
+assert.deepEqual(tutorialLessons.map(({ officialTitle }) => officialTitle), ["Playing Sounds", "Exploring Samples", "Playing Sequences", "Recording a Sequence", "Starting a New Project", "Recording a Sample", "Editing a Sample", "Using FX"]);
 for (const lesson of [midiSetupLesson, ...tutorialLessons, ...basics, ...songPracticeLessons]) {
   assert.match(lesson.guideUrl, /^https:\/\/www\.akaipro\.com\/guides\/mpc-sample\//);
   assert.ok(lesson.steps.every(({ press, expect }) => press && (expect || lesson.expect)), lesson.id);

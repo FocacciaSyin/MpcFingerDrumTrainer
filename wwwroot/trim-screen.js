@@ -76,27 +76,28 @@ export function Arrow() {
   return h(Pixels, { runs, fill: "#fff" });
 }
 
-export function StartControl() {
+export function StartControl({ value = 0, active = true }) {
   return g(null,
-    r({ width: 98, height: 2, fill: "#fff" }),
-    r({ width: 2, height: 12, fill: "#fff" }),
-    r({ x: 96, width: 2, height: 12, fill: "#fff" }),
+    active && h("path", { d: "M1 12V1H97V12", stroke: "#fff", strokeWidth: 2, fill: "none" }),
     t({ x: 13, y: 19.5, textLength: 34, lengthAdjust: "spacingAndGlyphs" }, "Start"),
     r({ x: 11, y: 28, width: 74, height: 4, fill: muted }),
-    r({ x: 11, y: 28, width: 4, height: 4, fill: "#fff" }));
+    r({ x: 11, y: 28, width: 4 + 70 * value, height: 4, fill: "#fff" }));
 }
 
-export function EndControl() {
+export function EndControl({ value = 1, active = false }) {
   return g(null,
+    active && h("path", { d: "M-10 12V1H86V12", stroke: "#fff", strokeWidth: 2, fill: "none" }),
     t({ x: 2, y: 19.5, textLength: 20, lengthAdjust: "spacingAndGlyphs" }, "End"),
-    r({ y: 28, width: 75, height: 4, fill: "#fff" }));
+    r({ y: 28, width: 75, height: 4, fill: muted }),
+    r({ y: 28, width: 4 + 71 * value, height: 4, fill: "#fff" }));
 }
 
-export function LoopControl() {
+export function LoopControl({ active = false, value = 0 }) {
   return g(null,
+    active && h("path", { d: "M-10 12V1H86V12", stroke: "#fff", strokeWidth: 2, fill: "none" }),
     t({ x: 2, y: 19.5, textLength: 27, lengthAdjust: "spacingAndGlyphs", fill: "#36b2ff" }, "Loop"),
     r({ y: 28, width: 74, height: 4, fill: muted }),
-    r({ y: 28, width: 4, height: 4, fill: "#36b2ff" }));
+    r({ x: 70 * value, y: 28, width: 4, height: 4, fill: "#36b2ff" }));
 }
 
 // 每個具名區塊各自使用局部座標，替換內容不影響鄰近區塊。
@@ -123,9 +124,9 @@ export const trimParts = {
   shift: [313, 234, h(Arrow)],
 };
 
-export function TrimScreen({ parts = {} }) {
+export function TrimScreen({ parts = {}, className }) {
   return h("svg", {
-    viewBox: "0 0 328 248", role: "img", "aria-label": "MPC Sample Trim",
+    className, viewBox: "0 0 328 248", role: "img", "aria-label": "MPC Sample Trim",
     fill: "#fff", fontFamily: "'DejaVu Sans Mono', Consolas, monospace", fontSize: 13,
   },
   r({ width: 328, height: 248, rx: 6, fill: "#221f20" }),

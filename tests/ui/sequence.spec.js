@@ -1,6 +1,37 @@
 import { expect, test } from "@playwright/test";
+import { rhythmLessons, tutorialLessons } from "../../wwwroot/course-plan.js";
 
 for (const lang of ["zh", "en"]) {
+  test(`官方入門從錄節奏接續到實機效果器 ${lang}`, async ({ page }, info) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.addInitScript(language => {
+      localStorage.setItem("mpc-language", language);
+      localStorage.setItem("mpc-learn-v1", JSON.stringify({ lesson: "tutorial-04", done: ["tutorial-04"] }));
+    }, lang);
+    await page.goto("/learn.html");
+    const nav = page.locator(".learn-step-nav");
+    for (const lesson of tutorialLessons.slice(4)) {
+      const next = nav.getByText(lang === "zh" ? "下一章" : "Next chapter");
+      await expect(next).toBeInViewport({ ratio: .99 });
+      await next.click();
+      for (const [index, step] of lesson.steps.entries()) {
+        await expect(page.locator('.learn-hint-pill[data-kind="hardware"]')).toBeVisible();
+        for (const id of step.targets) await expect(page.locator(`.mp #${id}.is-lit`)).toBeVisible();
+        await expect(nav).toBeInViewport({ ratio: .99 });
+        if (!index) await page.screenshot({ path: info.outputPath(`${lesson.id}-${lang}.png`) });
+        await nav.locator(".primary").first().click();
+      }
+    }
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("mpc-learn-v1")).done)).toEqual(tutorialLessons.slice(3).map(item => item.id));
+    const nextGroup = nav.getByText(lang === "zh" ? "下一章" : "Next chapter");
+    await expect(nextGroup).toBeInViewport({ ratio: .99 });
+    await nextGroup.tap();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("mpc-learn-v1")).lesson)).toBe(rhythmLessons[0].id);
+    await expect(nav).toBeInViewport({ ratio: .99 });
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  });
+
   test(`正背面同時顯示時可直接換章 ${lang}`, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.addInitScript(language => {
@@ -65,7 +96,7 @@ for (const lang of ["zh", "en"]) {
         await page.screenshot({path:info.outputPath(`after-basics-${lang}.png`)});
         await page.locator(".learn-ruler-open").click();
         const menu = page.locator("#learn-chapters");
-        await expect(menu.getByRole("navigation", {name: english ? /official tutorial/ : /跟著官方入門/}).getByRole("button")).toHaveCount(4);
+        await expect(menu.getByRole("navigation", {name: english ? /official tutorial/ : /跟著官方入門/}).getByRole("button")).toHaveCount(8);
         await menu.getByRole("button", {name: english ? /One sound or a section/ : /一個聲音和一整段/}).click();
       } else if (chapter < 5) await nav.getByText(english ? "Next chapter" : "下一章").click();
     }

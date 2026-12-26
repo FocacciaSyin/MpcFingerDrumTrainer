@@ -419,19 +419,31 @@ body:has(.practice-focus) { overflow: hidden; }
   .learn-ruler-open { min-height: 44px; padding-inline: 10px; }
   .learn-ruler-ticks { display: none; }
   .learn .learn-stage { grid-template-columns: minmax(0, 1.55fr) minmax(330px, 1fr); gap: 24px; }
-  .learn-stage .mp { width: min(100%, max(340px, calc((100dvh - 118px) * .82))); margin-inline: auto; }
+  .learn-stage .mp {
+    width: min(100%, max(300px, calc((100dvh - 140px - var(--toolbar-height, 0px) - var(--rear-gap, 0px)) * 720 / var(--panel-height, 876))));
+    margin-inline: auto;
+  }
+  .learn-stage:has(> .learn-panel-actions) .mp { --toolbar-height: 72px; }
   .learn-stage .rhythm-demo { display: contents; }
   .learn-stage[data-rhythm] .rhythm-console { grid-column: 1 / -1; }
   .learn .learn-stage[data-rhythm] { row-gap: 12px; }
   .learn-stage[data-rhythm] .mp { max-width: max(320px, calc((100dvh - 194px) * .82)); }
   /* 正視圖上方留給背板端子，讓機殼上緣切齊提示框。 */
   .with-studio .learn-stage { padding-top: 26px; }
+  .with-studio .learn-tutorial .learn-card { padding: 14px; }
+  .with-studio .learn-simulator:has(.sequence-practice) .mp { --toolbar-height: 228px; }
+  .with-studio .learn-simulator:has(.sequence-practice) { display: flex; flex-direction: column; }
+  .with-studio .learn-simulator:has(.sequence-practice) .learn-sim-notes { order: 1; }
+  .with-studio .learn-tutorial .learn-press { margin-top: 6px; padding: 8px; }
   .with-studio .learn-stage[data-rhythm] { padding-top: 0; row-gap: 36px; }
   .learn-stage .mp > :has(> .studio-frame) { margin-top: -7.1%; }
 }
 .learn-stage > .learn-panel-actions, .learn-stage > [role="status"] { grid-column: 1 / -1; }
 .mp { display: grid; gap: 8px; margin: 0; }
+.learn-stage .mp:has(> div + div #power) { --panel-height: 1116; --rear-gap: 8px; }
 .mp svg { display: block; width: 100%; height: auto; }
+/* 實機對照課只標示操作位置，避免把圖面的 Trim 範例當成本步畫面。 */
+[data-hardware-tutorial] #display > :not(:first-child) { display: none; }
 .learn-reference-panel { position: relative; container-type: inline-size; }
 .rhythm-console { padding: 5px; background: #18302b; color:white; border-radius:8px; text-align:center; }
 .rhythm-row, .rhythm-grid { display:flex; gap:3px; }
@@ -518,8 +530,8 @@ body:has(.practice-focus) { overflow: hidden; }
 }
 /* 節奏課的縮小面板只在底部留白放工具，避開 PLAY 與 STOP。 */
 @media (max-width: 760px) and (orientation: portrait) {
-  .learn .rhythm-demo .studio-actions { bottom: 4px; right: 50%; transform: translateX(50%); gap: 8px; }
-  .learn .rhythm-demo .studio-actions button { white-space: nowrap; padding-inline: 6px; min-width: 44px; }
+  .learn :is(.rhythm-demo,.learn-simulator:has(.sequence-practice)) .studio-actions { bottom: 4px; right: 50%; transform: translateX(50%); gap: 8px; }
+  .learn :is(.rhythm-demo,.learn-simulator:has(.sequence-practice)) .studio-actions button { white-space: nowrap; padding-inline: 6px; min-width: 44px; }
 }
 .learn .studio-home, .learn .studio-follow {
   min-height: 32px; padding: 5px 10px;
@@ -561,7 +573,14 @@ body:has(.practice-focus) { overflow: hidden; }
   pointer-events: none;
 }
 .learn-sim-screen strong { color: #f3cf62; }
+.mp [data-guide-key] { cursor: pointer; touch-action: manipulation; }
+.mp :is([data-guide-key="encoder"], [data-guide-key^="k"]:not(#knob-fx)) { cursor: grab; touch-action: none; }
+.mp [data-guide-key="shift"][aria-pressed="true"] { filter: brightness(1.7); }
+.mp :is(.learn-sim-screen[data-view="sample-record"], :has(> .guide-display)) { padding: 0; display: block; }
+.mp .learn-sim-screen[data-view="sample-record"] svg, .mp svg.guide-display { height: 100%; }
 .learn-sim-screen [data-selected="true"] { background: #cfe6df; color: #132826; }
+.learn-sim-screen[data-view="browser"] [data-selected="true"] { background: #2e2e33; color: white; }
+.learn-sim-screen[data-view="browser"] [data-loaded="true"] { color: #36b2ff; }
 .learn-sim-screen small { color: #a0d5ca; }
 .learn-sim-screen[data-view="browser"] > span,
 .learn-sim-screen[data-view="trim"] > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -601,6 +620,7 @@ body:has(.practice-focus) { overflow: hidden; }
 .learn-sequence-progress { margin-top: 12px; color: #cfe6df; }
 .learn-sequence-progress label { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; }
 .sequence-practice h3 { margin: 4px 0; font-size: 1rem; }
+.with-studio .sequence-practice > :is(h3,p) { display: none; }
 .sequence-practice select { margin-block: 4px; }
 .sequence-practice table { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; font-size: .8rem; }
 .sequence-practice th:first-child { width: 3.5rem; text-align: left; }
@@ -727,7 +747,6 @@ body:has(.practice-focus) { overflow: hidden; }
     width: min(100%, clamp(144px, calc((100dvh - var(--lesson-reserve, 400px) - env(safe-area-inset-bottom) - var(--rear-gap, 0px)) * 720 / var(--panel-height, 876)), 420px));
     margin-inline: auto;
   }
-  .learn-stage .mp:has(> div + div #power) { --panel-height: 1116; --rear-gap: 8px; }
   .learn-stage .mp figcaption, .learn-stage[data-midi-setup] .learn-cue .eyebrow { display: none; }
   .learn-stage .learn-support > p { margin: 0 0 8px; }
   .learn-stage[data-midi-setup] .learn-cue > p { font-size: var(--text-hint); line-height: var(--line-hint); }
@@ -735,6 +754,12 @@ body:has(.practice-focus) { overflow: hidden; }
   .learn-stage[data-midi-setup] .learn-step-nav { padding-block: 6px; }
   .learn-sim-notes { order: 1; margin-block-start: 0; }
   .learn-simulator > .sequence-practice { order: 2; }
+  .with-studio .learn-simulator > .sequence-practice { order: 0; min-width: 0; }
+  .with-studio .learn-stage:has(.sequence-practice) .learn-cue :is(h2,.learn-step-lights,.learn-action-label) { display: none; }
+  .with-studio .learn-stage:has(.sequence-practice) .studio-actions button { min-height: 30px; padding-block: 2px; font-size: .75rem; }
+  .with-studio .sequence-practice button { min-height: 30px; }
+  .with-studio .sequence-practice select { min-height: 34px; margin: 0; max-width: 62%; }
+  .with-studio .sequence-practice label { font-size: .85rem; }
   .learn-cue, .learn-step-nav, .learn-sequence-progress, .learn-support {
     min-width: 0; padding: 8px; border-radius: 8px; border: 1px solid #3b4a48;
     background: #18302b; color: #e8f3ef;
@@ -763,8 +788,8 @@ body:has(.practice-focus) { overflow: hidden; }
 }
 
 @media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
-  .learn-stage:not([data-basics], [data-song-practice]) .learn-outcome { display: none; }
-  .learn-stage:not([data-basics], [data-song-practice]) .learn-outcome-details { display: block; }
+  .learn-stage:not([data-basics], [data-song-practice], [data-hardware-tutorial]) .learn-outcome { display: none; }
+  .learn-stage:not([data-basics], [data-song-practice], [data-hardware-tutorial]) .learn-outcome-details { display: block; }
   /* 短視窗多留給提示與換頁列，面板等比縮小，換步與換課按鈕仍在同屏。 */
   .learn-stage { gap: 4px 16px; }
   .learn-stage :is(.learn-cue, .learn-step-nav) { padding: 6px 8px; }

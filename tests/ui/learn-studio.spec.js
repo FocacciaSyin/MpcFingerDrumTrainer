@@ -110,15 +110,21 @@ for (const lesson of interactiveLessons) test(`3D 課程操作 ${lesson}`, async
       await expect(page.locator(".learn-press")).toContainText("步驟完成");
     if (action === "play" || action === "stop") await expect(playing).toHaveAttribute("aria-pressed",String(action==="play"));
     if (action === "select") await expect(screen).toHaveAttribute("data-view",index===1?"browser":"trim");
-    if (action === "record") await expect(screen).toContainText("REC READY");
+    if (action === "record") {
+      if (lesson === "tutorial-04") await expect(screen.locator('[data-transport="armed"]')).toHaveCount(1);
+      else await expect(screen).toContainText("REC READY");
+    }
     if (action === "bpm") {
       await expect(page.locator(".rhythm-info")).toContainText("81 BPM");
       await expect(page.locator(".lcd-bpm")).toHaveCount(0);
     }
     if (action === "k1" && lesson==="rhythm-bars") await expect(page.locator(".rhythm-info")).not.toContainText("1/1 ");
   }
-  if (lesson==="tutorial-01") await expect(page.locator(".learn-press")).toContainText("手勢完成");
-  if (lesson==="tutorial-04") await expect(screen).toContainText(/[1-9]\d* Hits/);
+  if (lesson==="tutorial-01") await expect(page.locator(".learn-step-nav .primary").first()).toBeEnabled();
+  if (lesson==="tutorial-04") {
+    await expect(screen).toContainText("Seq A09");
+    await expect(page.locator(".learn-sim-status")).toHaveAttribute("data-recorded-hits","2");
+  }
   if (lesson==="rhythm-beat") await expect(page.locator(".rhythm-console")).toContainText("PAD 1 · 1");
   expect(errors).toEqual([]);
 });
@@ -161,7 +167,7 @@ test("3D MIDI 過濾、傳輸與事件耗時", async ({ page }) => {
   expect(result.events).toEqual(["play", "stop", ...Array.from({length:20}, (_,i) => `pad-${i%16+1}`)]);
 });
 
-test("3D USB MIDI 課程只接受正確手勢，保留手動換步", async ({ page }) => {
+test("3D USB MIDI 課程只接受正確手勢，返回後可重新編輯", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("mpc-learn-panel", "3D");
     localStorage.setItem("mpc-learn-v1", JSON.stringify({ lesson: "midi-setup", step: 0 }));
@@ -187,6 +193,8 @@ test("3D USB MIDI 課程只接受正確手勢，保留手動換步", async ({ pa
   await expect.poll(step).toBe(3);
   await page.locator(".learn-step-nav button").first().click();
   await expect.poll(step).toBe(2);
+  await tap(.85,.56);
+  await expect.poll(step).toBe(3);
 });
 
 test("3D 面板切換、觸控、MIDI 與課程進度", async ({ page }) => {

@@ -146,10 +146,10 @@ async function selectLesson(page, name) {
   await page.locator("#learn-chapters").getByRole("button", {name}).click();
 }
 
-test("原 17 課與節奏課進度並存於 20 課", async ({page}) => {
+test("新增官方入門後，24 課保留既有課程與節奏課進度", async ({page}) => {
   await page.setViewportSize({width:412,height:680});
   await page.goto("/learn.html");
-  await expect(page.locator("#learn-chapters nav button")).toHaveCount(20);
+  await expect(page.locator("#learn-chapters nav button")).toHaveCount(24);
   const next = page.locator(".learn-step-nav .primary");
   await next.click();
   const prior = await page.locator(".learn-press").innerText();

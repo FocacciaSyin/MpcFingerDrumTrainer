@@ -215,6 +215,7 @@ async function main(){
  }))
  let lesson=lessons[0]
  const highlights=new Set()
+ let seqLights
  function light(id){return parts[id].material[id===46||id===40?0:1].emissive}
  let step=0,learning=false,target=0
  const shifted=()=>!!send('shift')
@@ -288,6 +289,8 @@ async function main(){
  addEventListener('keyup',key)
  addEventListener('blur',()=>{
   if(embedded&&[...pointers.values()].some(p=>p.id===17))emit(17,undefined,{gesture:'up'})
+  if([...pointers.values()].some(p=>p.fx))emit(4,undefined,{gesture:'up'})
+  if([...pointers.values()].some(p=>p.copyKey))emit(names.indexOf('erase'),undefined,{gesture:'cancel'})
   send('blur')
   pointers.clear()
   cue();draw()
@@ -308,6 +311,14 @@ const synthSounds = {
 async function loadSoundBank(audio, ids, library = soundLibrary) {
   let synthesized;
   const sounds = new Map(await Promise.all([...new Set(ids)].map(async (id) => {
+    if (id === "slice-demo") {
+      // 120 BPM、兩小節，四個等長片段共用同一份波形及播放緩衝區。
+      const context = new OfflineAudioContext(1, audio.sampleRate * 4, audio.sampleRate);
+      [330, 494, 392, 587, 440, 370, 554, 294].forEach((frequency, i) => {
+        renderSound(context, null, { frequency, duration: .46, volume: .32 }, i / 2);
+      });
+      return [id, { buffer: await context.startRendering(), offset: 0, duration: 4, rate: 1 }];
+    }
     const definition = library[id];
     if (!definition || !Object.hasOwn(synthSounds, definition.synth)) {
       throw new Error(`音色 ${id} 未定義有效的合成音。`);
@@ -329,11 +340,11 @@ async function loadSoundBank(audio, ids, library = soundLibrary) {
   })));
 
   return {
-    play(id, time, output, level = 1) {
+    play(id, time, output, level = 1, { start = 0, end = 1, loop = false, semitones = 0 } = {}) {
       const { buffer, offset, duration, rate } = sounds.get(id);
       const source = audio.createBufferSource();
       source.buffer = buffer;
-      source.playbackRate.value = rate;
+      source.playbackRate.value = rate * 2 ** (semitones / 12);
       const gain = level === 1 ? null : audio.createGain();
       if (gain) {
         gain.gain.value = level;
@@ -344,7 +355,15 @@ async function loadSoundBank(audio, ids, library = soundLibrary) {
         source.disconnect();
         gain?.disconnect();
       }, { once: true });
-      source.start(time, offset, duration);
+      if (loop) {
+        source.loop = true;
+        source.loopStart = offset + duration * start;
+        source.loopEnd = offset + duration * end;
+        source.start(time, source.loopStart);
+        return () => source.stop();
+      }
+      source.start(time, offset + duration * start, duration * (end - start));
+      if (id === "slice-demo") return () => source.stop();
     },
     waveforms() {
       const windowSeconds = Math.max(0.3, ...Array.from(sounds.values(), ({ duration, rate }) => duration / rate));
@@ -479,7 +498,10 @@ function renderSound(context, noise, { duration, volume, frequency, endFrequency
   const hits=target===47?send('hits'):0
   for(let id=1;id<parts.length;id++){
    const active=highlights.has(id)||target===id||(target===47&&id<=16&&!(hits&(1<<(id-1))))
-   if(!presses.has(id))light(id).setHex(active?0xe3540c:0)
+   if(!presses.has(id)){
+    const color=seqLights&&id<=16?seqLights[id-1]:undefined
+    light(id).setHex(color??(active?0xe3540c:0))
+   }
   }
   renderer.render(scene,camera)
   if(embedded){
@@ -541,7 +563,9 @@ function renderSound(context, noise, { duration, volume, frequency, endFrequency
   const id=pick(e)
   if([...pointers.values()].some(p=>p.id===id))return
   canvas.setPointerCapture(e.pointerId)
-  pointers.set(e.pointerId,{id,start:e,last:e,initial:valueOfPart(id)})
+  const fx=padFxLesson&&id===4&&!shifted()
+  const copyKey=fillLesson&&(names[id]==='shift'||names[id]==='erase')
+  pointers.set(e.pointerId,{id,start:e,last:e,initial:valueOfPart(id),fx,copyKey})
   if(id&&(id<40||id===46)){
    presses.add(id)
    if(send('down',id)===25&&id!==25){
@@ -549,7 +573,7 @@ function renderSound(context, noise, { duration, volume, frequency, endFrequency
     emit(25)
    }else{
     strike(id,100)
-    if(embedded&&(id<=16||id===17))emit(id,undefined,{gesture:'down',velocity:100})
+    if(embedded&&(id<=16||id===17||copyKey))emit(id,undefined,{gesture:'down',velocity:100})
    }
    if(learning)cue()
    else info.textContent=names[id].toUpperCase()
@@ -560,6 +584,11 @@ function renderSound(context, noise, { duration, volume, frequency, endFrequency
   const p=pointers.get(e.pointerId)
   if(!p)return
   const dx=e.clientX-p.start.clientX,dy=e.clientY-p.start.clientY
+  if(p.copyKey)return
+  if(p.fx){
+   emit(4,undefined,{gesture:'pressure',velocity:Math.max(1,Math.min(127,Math.round(100-dy*2)))})
+   return
+  }
   if(!p.drag&&Math.hypot(dx,dy)<5)return
   p.drag=true
   if(p.id>=40&&p.id<=45){
@@ -574,6 +603,12 @@ function renderSound(context, noise, { duration, volume, frequency, endFrequency
   const p=pointers.get(e.pointerId)
   if(!p)return
   pointers.delete(e.pointerId)
+  if(p.copyKey){
+   send('cancel',p.id)
+   emit(p.id,undefined,{gesture:e.type==='pointerup'?'up':'cancel'})
+   syncShift();draw();return
+  }
+  if(p.fx)emit(4,undefined,{gesture:'up'})
   if(learning&&p.follow===step)follow()
   if(p.id===45&&!p.drag&&e.type==='pointerup'&&Math.hypot(e.clientX-p.start.clientX,e.clientY-p.start.clientY)<5){
    emit(45)
@@ -683,7 +718,7 @@ function renderSound(context, noise, { duration, volume, frequency, endFrequency
  }
  const outcomes=['pad','different','first','second',...new Set(Object.values(tasks).flat(2).filter(key=>!names.includes(key)&&!['pad','different','first','second'].includes(key)))]
  const code=key=>names.includes(key)?names.indexOf(key):outcomes.includes(key)?47+outcomes.indexOf(key):0
- let rear=false,hostStep=null,hostPassed=false,task=null,followEnabled=false,watchScreen=false,lastTargets=''
+ let rear=false,hostStep=null,hostPassed=false,task=null,followEnabled=false,watchScreen=false,lastTargets='',padFxLesson=false,fillLesson=false
  const lcdFocus=new T.Vector3(0,45,-295)
  function focusTargets(){
   if(highlights.has(46))return draw(5)
@@ -701,6 +736,8 @@ function renderSound(context, noise, { duration, volume, frequency, endFrequency
  }
  window.mpcPanel={
   select(lessonId,index,sequenceCheck){
+   padFxLesson=lessonId==='tutorial-08'
+    fillLesson=lessonId==='seq-fill'||lessonId==='overdub'||(lessonId==='i06'&&index===0)||(lessonId==='i03'&&index===4)
    task=sequenceCheck?[sequenceCheck]:tasks[lessonId]?.[index]
    const courseIndex=courses.findIndex(item=>item.id===lessonId)
    hostStep=lessons[courseIndex]?.[index]
@@ -728,7 +765,8 @@ function renderSound(context, noise, { duration, volume, frequency, endFrequency
    hostPassed=passed>0
    return {passed:hostPassed,count:send('count')}
   },
-  update({targets=[],bank,volume,fader,follow,watchScreen:watch}){
+  update({targets=[],bank,volume,fader,follow,watchScreen:watch,sequenceLights}){
+   seqLights=sequenceLights
    highlights.clear()
    for(const name of targets){
     if(name==='pads')for(const id of pads)highlights.add(id)

@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { refreshCopy, t } from "./i18n.js";
 import { Studio, StudioPanel } from "./learn-studio.jsx";
+import { BrowserScreen, FillScreen, SampleScreen, SequenceScreen } from "./mpc-screen.jsx";
 import { createSimulatorAudio } from "./learn-simulator-audio.js";
 import { SequenceEditor } from "./sequence-editor.jsx";
 import { barLengths, createSequencePlayer, recordHit, resizePattern, sequenceBpm, sequenceFrame, sequenceNames, sequencePatterns, stepBars } from "./learn-sequences.js";
@@ -77,6 +78,19 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   const [localPlaying, setPlaying] = useState(false);
   const playing = rhythm?.playing ?? localPlaying;
   const { active, queued } = position;
+  const studioRecording = recordingLesson && studio?.enabled;
+  const studioSequence = studioRecording || (sequenceLesson && studio?.enabled && seqMode);
+  const [blink, setBlink] = useState(true);
+  useEffect(() => {
+    if (!studioSequence || armed || (playing && !queued)) return;
+    const timer = setInterval(() => setBlink(value => !value), 400);
+    return () => clearInterval(timer);
+  }, [studioSequence, playing, queued, armed]);
+  const sequenceLights = studioSequence && !armed ? Array.from({length:studioRecording ? 16 : sequenceNames.length},(_,i) => {
+    if (i+1 === queued || (!playing && i+1 === active)) return blink ? 0x00d642 : 0x003316;
+    if (studioRecording && i+1 !== active) return 0x003316;
+    return i+1 === active ? 0x00d642 : 0x00591a;
+  }) : undefined;
   const tutorialRecording = lessonId === "tutorial-04";
   const seqBarsLesson = lessonId === "seq-loop";
   const sequenceRecording = recordingLesson || seqBarsLesson;
@@ -101,6 +115,32 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   };
   const sample = getSample(pad);
   const waveform = waveforms?.get(sample.id);
+  const replace = studio?.enabled && lessonId === "tutorial-02";
+  const [previewed, setPreviewed] = useState(null);
+  useLayoutEffect(() => {
+    if (!replace) return;
+    const snares = browser && !externalDrive && driveFolders[folder]?.name === "Snares";
+    if (step === 1) studio.verifyGuide(browser && folder === null && !externalDrive);
+    if (step === 2) studio.verifyGuide(browser && folder === null && !externalDrive && items[selection]?.name === "Snares");
+    if (step === 3) studio.verifyGuide(snares);
+    if (step === 4) studio.verifyGuide(snares && preview && previewed === items[selection]?.id);
+    if (step === 5) studio.verifyGuide(snares && pad === 2 && sample.id === items[selection]?.id);
+    if (step === 6) studio.verifyGuide(sampleView && soundLibrary[sample.id].folder === "Snares");
+  }, [replace,step,browser,folder,externalDrive,selection,preview,previewed,pad,sample.id,sampleView]);
+  const intro = studio?.enabled && lessonId === "tutorial-01";
+  const firstPad = useRef(null);
+  const initialVolume = useRef(volume);
+  const [heardPad,setHeardPad] = useState(null);
+  useLayoutEffect(() => {
+    firstPad.current = null;
+    initialVolume.current = volume;
+    setHeardPad(null);
+  }, [step, intro]);
+  useLayoutEffect(() => {
+    if (!intro || step !== 5 || !sampleView || !waveform || heardPad !== pad) return;
+    firstPad.current ??= pad;
+    if (firstPad.current !== pad) studio.verifyGuide(true);
+  }, [intro, step, sampleView, waveform, heardPad, pad]);
 
   function hitsFor(padNumber) {
     const pattern = recordings.current.get(padNumber);
@@ -179,7 +219,9 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   }, []);
 
   useLayoutEffect(() => {
-    outcome.current = studio?.enabled ? studio.outcome : null;
+    outcome.current = intro ? key => {
+      if (step === 2 && key === "looped") studio.verifyGuide(true);
+    } : studio?.enabled ? studio.outcome : null;
     report.current = action => {
       outcome.current?.(action, true);
       onSequenceAction(action);
@@ -385,8 +427,12 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
     if (next === selection) return;
     setSelection(next);
     if (folder === null && items[next].name === "Snares") outcome.current?.("snares");
-    if (folder !== null && driveFolders[folder].name === "Snares" && preview) outcome.current?.("previewSnare");
-    if (folder !== null && preview) withSound((audio) => audio.hit(items[next]));
+    if (folder !== null && preview) withSound(async audio => {
+      await audio.hit(items[next]);
+      if (replace && step === 4 && sound.current === audio && driveFolders[folder].name === "Snares") {
+        setPreviewed(items[next].id);
+      }
+    });
   }
 
   function toggleBrowser(open) {
@@ -402,13 +448,16 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
   function onSequenceFrame({ active, step, pads }) {
     updateSequencePosition(step);
     if (step === 0) {
-      if (loopStarted.current) outcome.current?.("looped", true);
+      if (loopStarted.current) {
+        outcome.current?.("looped", true);
+        if (studioRecording && seqModeRef.current && hitsFor(active)) report.current("replayRecording");
+      }
       loopStarted.current = true;
     }
     if (sequenceRecording) {
       pads.forEach(flashPad);
-      if (seqModeRef.current && pads.length) report.current("replayRecording");
-      if (!seqModeRef.current && pads.length) replayed.current = true;
+      if (!studioRecording && seqModeRef.current && pads.length) report.current("replayRecording");
+      if (!seqModeRef.current && pads.includes(1)) replayed.current = true;
       return;
     }
     if (!seqModeRef.current) {
@@ -426,7 +475,9 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
 
   function updatePattern(padNumber, changed) {
     patterns.current = patterns.current.map((pattern, index) => index === padNumber - 1 ? changed : pattern);
-    edited.current.add(padNumber);
+    const original = sequencePatterns[padNumber-1];
+    if (changed.some((hits,i) => hits.length !== original[i].length || hits.some(hit => !original[i].includes(hit)))) edited.current.add(padNumber);
+    else edited.current.delete(padNumber);
     setDraft(patterns.current);
   }
 
@@ -465,14 +516,15 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
         return;
       }
       if (tutorialRecording && number === recordingPad) return;
-      const step = armed ? sound.current?.recordStep() : null;
-      if (Number.isInteger(step)) {
+      const recordIndex = armed ? sound.current?.recordStep() : null;
+      if (Number.isInteger(recordIndex)) {
         const pattern = ensureRecording(player.active);
-        if (recordHit(pattern, step, number)) {
+        if (recordHit(pattern, recordIndex, number)) {
           if (project) project.lastPad = player.active;
           setRecordedHits((count) => count + 1);
-          if (replayed.current) report.current("overdub");
-          report.current("recordHit");
+          // 疊錄課只計大鼓重播後新錄到的小鼓，避免第二下大鼓提前解鎖。
+          if (seqBarsLesson && replayed.current && number === 2) report.current("overdub");
+          if (!studioRecording || [1,2].every(n => pattern.some(hits => hits.includes(n)))) report.current("recordHit");
         }
       }
       setPad(number);
@@ -482,7 +534,10 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
       if (!studio?.enabled) flashPad(number);
       rhythm?.onHit(number);
       const hit = getSample(number);
-      withSound((audio) => audio.hit({ ...hit, level: hit.level * velocity / 127 }));
+      withSound(async audio => {
+        await audio.hit({ ...hit, level: hit.level * velocity / 127 });
+        if (intro && step === 5 && sound.current === audio) setHeardPad(number);
+      });
       return;
     }
     switch (id) {
@@ -495,6 +550,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
       case "play":
         if (rhythm) return !playing && rhythm.play();
         if (playing) break;
+        if (intro && (step === 3 || step === 4)) studio.verifyGuide(false);
         if (tutorialRecording && !isRecordSlot(player.active)) break;
         if (isRecordSlot(player.active) && !armed && hitsFor(player.active) === 0) break;
         withSound(async (audio) => {
@@ -522,6 +578,8 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
         break;
       case "stop":
         if (rhythm) return rhythm.stop();
+        if (intro && step === 2) studio.verifyGuide(false);
+        if (intro && step === 3 && playing) studio.verifyGuide(true);
         outcome.current?.("stop");
         stopPlayback();
         if (sequenceRecording) {
@@ -531,6 +589,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
         }
         break;
       case "sample":
+        if (intro && step === 4 && !playing) studio.verifyGuide(true);
         outcome.current?.("sample");
         setSeqMode(false);
         toggleBrowser(false);
@@ -573,6 +632,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
       case "encoder":
         if (lessonId === "mpc-controls") outcome.current?.("encoder");
         if (!browser || !items.length) break;
+        if (replace && folder !== null && step < 5) break;
         if (folder === null) {
           if (driveFolders[selection].name === "Snares") outcome.current?.("openSnares");
           setFolder(selection);
@@ -758,6 +818,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
     }
     if (id === "main-volume") {
       const next = Math.round(value);
+      if (intro && step === 1) studio.verifyGuide(next > initialVolume.current);
       if (next !== volume) outcome.current?.(next > volume ? "louder" : "quieter");
       changeVolume(next);
     }
@@ -792,42 +853,16 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
           onPointerDown={startGesture} onPointerMove={dragGesture}
           onLostPointerCapture={lostCapture} onKeyUp={keyup} onBlur={focusOut}
           onPointerUp={pointerUp} onPointerCancel={pointerCancel} />
-        <StudioPanel targets={targets} volume={volume} onControl={studioControl}
+        <StudioPanel targets={targets} volume={volume} onControl={studioControl} sequenceLights={sequenceLights}
           fader={sampleView ? (padDb - muteDb) * 100 / (maxPadDb - muteDb) : 50} />
-        {rhythm?.screen || <div className="learn-sim-screen" data-view={recordingView || seqMode ? "sequence" : browser ? "browser" : "trim"} aria-hidden="true" lang="en">
-          {recordingView ? <>
-            <strong>{recordingSlot ? `SEQ ${String(position.active).padStart(2, "0")}` : `Seq ${section}`}</strong>
-            <span>{armed ? (playing ? "REC" : "REC READY") : (playing ? "PLAY" : "STOP")}</span>
-            <small>{tempoText} · Q 1/4</small>
-            <small>{playing ? `1:${Math.floor(position.step / 2) + 1} · ` : ""}{recordedHits} Hits</small>
-          </> : seqMode ? <>
-            <strong>SEQ {String(position.active).padStart(2, "0")}</strong>
-            <span lang={document.documentElement.lang}>{sectionName}</span>
-            <small>{tempoText}</small>
-            <small>{playing ? `1:${Math.floor(position.step / 2) + 1}${position.step % 2 ? "&" : ""}` : "STOP"}</small>
-          </> : browser ? <>
-            <small className="learn-soft-keys">
-              <span>{folder !== null && "‹ Back"}</span>
-              <span data-active="true">{externalDrive ? "External" : "Internal"}</span>
-              <span data-active={folder !== null && preview}>{folder !== null && "Preview"}</span>
-            </small>
-            {items.map(({ id, name }, index) => <span key={id ?? name} data-selected={index === selection}>{name}</span>)}
-          </> : <>
-            <small className="learn-soft-keys"><span data-active="true">Trim</span><span>Tune</span><span>Filter</span></small>
-            <strong>A{String(pad).padStart(2,"0")} {sample.name}</strong>
-            <svg className="learn-waveform" viewBox="-10 0 170 62" preserveAspectRatio="none">
-              <path d="M-5 1v60" stroke="#545454" strokeWidth="4" />
-              <path d={`M-5 61v${-60 * (padDb - muteDb) / (maxPadDb - muteDb)}`} stroke="#fff" strokeWidth="4" />
-              <path d="M0 15h160M0 47h160" stroke="#665313" vectorEffect="non-scaling-stroke" />
-              {waveform && <g fill="#ffc400">
-                <path d={waveform.left} transform={`scale(${waveform.width} 1)`} />
-                <path d={waveform.right} transform={`translate(0 32) scale(${waveform.width} 1)`} />
-              </g>}
-              <path d="M0 31h160" stroke="#665313" vectorEffect="non-scaling-stroke" />
-            </svg>
-            <small className="learn-trim-labels"><span>Start</span><span>End</span><span>Loop</span></small>
-          </>}
-        </div>}
+        {rhythm?.screen || (studioSequence
+          ? <FillScreen active={active} tick={position.step} playing={playing} armed={armed} bars={1} tempo={sequenceBpm} setup quantization={studioRecording ? "1/4" : "1/16"} />
+          : recordingView || seqMode
+          ? <SequenceScreen position={position} playing={playing} tempo={tempoText} name={sectionName}
+              recording={recordingView && { section: recordingSlot ? null : section, armed, hits: recordedHits }} />
+          : browser
+            ? <BrowserScreen inFolder={folder !== null} external={externalDrive} preview={preview} items={items} selection={selection} loaded={assignments.current[pad]} />
+            : <SampleScreen pad={pad} name={sample.name} waveform={waveform} level={(padDb - muteDb) / (maxPadDb - muteDb)} />)}
         {embedded && notice && <span role="status">{t(notice)}</span>}
       </div>
   );
@@ -840,7 +875,7 @@ export function TutorialMachine({ targets, topMarkup, rearMarkup, sequenceLesson
     </figure>
       <div className="learn-sim-notes">
         <p id="learn-machine-hint">{t(recordingLesson ? "recordingPracticeHint" : rear ? "highlightHint" : "simulationHint")}</p>
-        {!rear && <p role="status" className="learn-sim-status">
+        {!rear && <p role="status" className="learn-sim-status" data-recorded-hits={recordingLesson ? recordedHits : undefined}>
           {t(playing ? "simulationPlaying" : "simulationStopped", { volume })}
           {" · "}{recordingLesson ? t(armed ? (playing ? "sequenceRecording" : "sequenceArmed") : "sequenceRecorded", { count: recordedHits }) : seqMode
             ? t("sequenceCurrent", { name: sectionName })

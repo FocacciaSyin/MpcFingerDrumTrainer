@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { loadSoundBank } from "./audio/sound-bank.js";
 import { metronomeKit, tutorialPads } from "./audio/sound-library.js";
+import { MpcScreen } from "./mpc-screen.jsx";
 
 const drums = tutorialPads.slice(0, 2);
 
@@ -144,9 +145,9 @@ export function RhythmDemo({ lesson, step, english, children, onOutcome }) {
     </div>
     {children({playing, speed, holdingB1, setHoldingB1, bpm, hitPad:beat ? hitPad : null, count, choose,
       play:()=>start(value), stop, onHit:()=>setHits(n=>n+1), screen: !beat &&
-      <button type="button" className="rhythm-lcd" lang="en" aria-pressed={zoom}
-        aria-label={zoom ? text("縮小螢幕","Shrink screen") : text("放大螢幕","Enlarge screen")}
-        onClick={() => setZoom(!zoom)}>
+      <MpcScreen view="rhythm" zoom={zoom} onZoom={() => setZoom(!zoom)}
+        label={zoom ? text("縮小螢幕","Shrink screen") : text("放大螢幕","Enlarge screen")}
+        popup={speed && holdingB1 && <div className="lcd-bpm">BPM<span>{bpm}<b>.00</b></span></div>}>
         <div className="lcd-progress" ref={progress} />
         <div><span>{bpm}<sup>00</sup></span><span>BPM: SEQ</span><span>Rec Quant</span></div>
         <strong>Seq A03</strong>
@@ -155,7 +156,6 @@ export function RhythmDemo({ lesson, step, english, children, onOutcome }) {
           <span>{String(bar+1).padStart(3,"0")} . 0{current+1}</span><small ref={ticks}>000</small>
         </div>
         <div><span>{count} Bar{count===1?"":"s"}</span><span>Q 1/16</span><small>RT Swing</small></div>
-        {speed && holdingB1 && <div className="lcd-bpm">BPM<span>{bpm}<b>.00</b></span></div>}
-      </button>})}
+      </MpcScreen>})}
   </div>;
 }

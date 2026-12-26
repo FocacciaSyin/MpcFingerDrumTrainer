@@ -40,7 +40,7 @@ function readFollow() {
   try { return localStorage.getItem("mpc-learn-follow") === "1"; } catch { return false; }
 }
 
-export function StudioPanel({ targets, volume, fader, bank, onControl }) {
+export function StudioPanel({ targets, volume, fader, bank, onControl, sequenceLights }) {
   const studio = useContext(Studio);
   const actions = useRef(null);
   const handler = useRef(null);
@@ -57,8 +57,9 @@ export function StudioPanel({ targets, volume, fader, bank, onControl }) {
   }
   useLayoutEffect(() => {
     handler.current = detail => {
-      const result = api?.check(detail);
-      onControl?.(detail);
+      // Blood 會鎖定已通過的步驟，先確認旋鈕操作後的選項。
+      const accepted = onControl?.(detail);
+      const result = accepted === false ? { passed: false } : api?.check(detail);
       studio.report(result, detail);
     };
   });
@@ -124,8 +125,8 @@ export function StudioPanel({ targets, volume, fader, bank, onControl }) {
     api?.select(studio?.lessonId, studio?.step, studio?.sequenceCheck);
   }, [api, studio?.lessonId, studio?.step, studio?.sequenceCheck]);
   useLayoutEffect(() => {
-    api?.update({ targets, volume, fader, bank, follow, watchScreen: studio?.watchScreen });
-  }, [api, targets, volume, fader, bank, follow, studio?.watchScreen]);
+    api?.update({ targets, volume, fader, bank, follow, watchScreen: studio?.watchScreen, sequenceLights });
+  }, [api, targets, volume, fader, bank, follow, studio?.watchScreen, sequenceLights]);
   useLayoutEffect(() => {
     if (!api || !studio?.enabled || shown === api) return;
     // 等初始視角穩定並完成一幀繪製，避免先露出空畫布或正面。

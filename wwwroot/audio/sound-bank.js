@@ -14,6 +14,14 @@ const synthSounds = {
 export async function loadSoundBank(audio, ids, library = soundLibrary) {
   let synthesized;
   const sounds = new Map(await Promise.all([...new Set(ids)].map(async (id) => {
+    if (id === "slice-demo") {
+      // 120 BPM、兩小節，四個等長片段共用同一份波形及播放緩衝區。
+      const context = new OfflineAudioContext(1, audio.sampleRate * 4, audio.sampleRate);
+      [330, 494, 392, 587, 440, 370, 554, 294].forEach((frequency, i) => {
+        renderSound(context, null, { frequency, duration: .46, volume: .32 }, i / 2);
+      });
+      return [id, { buffer: await context.startRendering(), offset: 0, duration: 4, rate: 1 }];
+    }
     const definition = library[id];
     if (!definition || !Object.hasOwn(synthSounds, definition.synth)) {
       throw new Error(`音色 ${id} 未定義有效的合成音。`);
@@ -35,11 +43,11 @@ export async function loadSoundBank(audio, ids, library = soundLibrary) {
   })));
 
   return {
-    play(id, time, output, level = 1) {
+    play(id, time, output, level = 1, { start = 0, end = 1, loop = false, semitones = 0 } = {}) {
       const { buffer, offset, duration, rate } = sounds.get(id);
       const source = audio.createBufferSource();
       source.buffer = buffer;
-      source.playbackRate.value = rate;
+      source.playbackRate.value = rate * 2 ** (semitones / 12);
       const gain = level === 1 ? null : audio.createGain();
       if (gain) {
         gain.gain.value = level;
@@ -50,7 +58,15 @@ export async function loadSoundBank(audio, ids, library = soundLibrary) {
         source.disconnect();
         gain?.disconnect();
       }, { once: true });
-      source.start(time, offset, duration);
+      if (loop) {
+        source.loop = true;
+        source.loopStart = offset + duration * start;
+        source.loopEnd = offset + duration * end;
+        source.start(time, source.loopStart);
+        return () => source.stop();
+      }
+      source.start(time, offset + duration * start, duration * (end - start));
+      if (id === "slice-demo") return () => source.stop();
     },
     waveforms() {
       const windowSeconds = Math.max(0.3, ...Array.from(sounds.values(), ({ duration, rate }) => duration / rate));

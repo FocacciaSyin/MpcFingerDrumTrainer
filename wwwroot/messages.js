@@ -204,7 +204,7 @@ export const messages = {
   officialTutorial: ["官方 Tutorial", "Official Tutorial"],
   officialOperation: ["官方操作手冊", "Official operation guide"],
   officialBeginner: ["跟著官方入門", "Start with the official tutorial"],
-  officialBeginnerHint: ["播一段、換個聲音、試試換段，再錄出自己的節奏。", "Play a beat, swap a sound, try switching sequences, then record your own."],
+  officialBeginnerHint: ["01–04 可在網頁試奏與錄節奏。05–08 請跟著亮燈在實機建立專案、取樣、剪輯和加效果。", "Try beats on the web in 01–04. In 05–08, follow the highlights on your MPC to start a project, sample, edit and add effects."],
   guidedPractice: ["實機練習", "Hardware practice"],
   guidedPracticeHint: ["對照紅框，在 MPC 上換鼓組、存檔、錄製並回聽。", "Use the outlines as a reference. Change kits, save, record and listen back on your MPC."],
   firstSteps: ["第一次用 MPC", "First time on MPC"],
