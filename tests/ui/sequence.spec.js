@@ -1,6 +1,45 @@
 import { expect, test } from "@playwright/test";
 
 for (const lang of ["zh", "en"]) {
+  test(`正背面同時顯示時可直接換章 ${lang}`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.addInitScript(language => {
+      localStorage.setItem("mpc-language", language);
+      localStorage.setItem("mpc-learn-v1", JSON.stringify({ lesson: "i02", step: 3 }));
+    }, lang);
+    await page.goto("/learn.html");
+    const nav = page.locator(".learn-step-nav");
+    await nav.locator(".primary").click();
+    await expect(page.locator("#power")).toBeInViewport({ ratio: .99 });
+    await expect(nav).toBeInViewport({ ratio: .99 });
+    await nav.locator(".primary").click();
+    await expect(nav).toBeInViewport({ ratio: .99 });
+    await nav.getByText(lang === "zh" ? "下一章" : "Next chapter").click();
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  });
+
+  test(`切片練習不捲動就能完成本章並切到疊鼓 ${lang}`, async ({ page }, info) => {
+    await page.addInitScript(language => {
+      localStorage.setItem("mpc-language", language);
+      localStorage.setItem("mpc-learn-v1", JSON.stringify({ lesson: "i05", step: 0 }));
+    }, lang);
+    await page.goto("/learn.html");
+    const nav = page.locator(".learn-step-nav");
+    for (let step = 0; step < 4; step++) {
+      await expect(page.locator(".learn-cue")).toBeInViewport({ ratio: .99 });
+      await expect(page.locator(".mp")).toBeInViewport({ ratio: .99 });
+      await expect(nav).toBeInViewport({ ratio: .99 });
+      await nav.locator(".primary").click();
+    }
+    const next = nav.getByText(lang === "zh" ? "下一章" : "Next chapter");
+    await expect(next).toBeInViewport({ ratio: .99 });
+    await page.screenshot({ path: info.outputPath(`slice-${lang}.png`) });
+    await next.click();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("mpc-learn-v1")).lesson)).toBe("overdub");
+    await expect(nav).toBeInViewport({ ratio: .99 });
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  });
+
   test(`MPC 入門與 SEQ 基礎直式操作 ${lang}`, async ({ page }, info) => {
     await page.setViewportSize({width:412,height:680});
     await page.addInitScript(language => localStorage.setItem("mpc-language", language), lang);

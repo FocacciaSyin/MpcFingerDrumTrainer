@@ -294,7 +294,31 @@ function Teaches({ language }) {
   const rulerLessons = midiSetup || tutorial ? beginnerChapters : lessons;
   const rhythm = lessonHasPanel(lesson.id) && lessons === rhythmLessons;
   const basics = rhythm || lessons === firstStepsLessons || lessons === seqBasicsLessons;
-  const selfPractice = group?.label === "songPractice" || basics;
+  const songPractice = group?.label === "songPractice";
+  const selfPractice = songPractice || basics;
+  const guided = group?.label === "guidedPractice";
+  useLayoutEffect(() => {
+    const cue = instruction.current;
+    const stage = cue.closest(".learn-stage");
+    const nav = stage.querySelector(".learn-step-nav");
+    const machine = stage.querySelector(".mp");
+    // 保留實際提示與換頁列高度，手機工具列伸縮時由 100dvh 調整剩餘空間。
+    function fit() {
+      if (!ruler.current.offsetWidth || getComputedStyle(cue.parentElement).display !== "contents") return;
+      const reserve = nav.getBoundingClientRect().bottom + window.scrollY - machine.getBoundingClientRect().height;
+      stage.style.setProperty("--lesson-reserve", `${Math.ceil(reserve + 8)}px`);
+    }
+    const observer = new ResizeObserver(fit);
+    observer.observe(stage.closest("main").querySelector(".intro"));
+    for (const item of stage.querySelectorAll(".learn-cue, .learn-step-nav, .rhythm-console, .learn-panel-actions")) observer.observe(item);
+    window.addEventListener("resize", fit);
+    fit();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", fit);
+      stage.style.removeProperty("--lesson-reserve");
+    };
+  }, [lesson.id, practiceRun]);
   const sequenceLesson = lesson.id === sequenceLessonId;
   const savedStep = sequenceLesson && Number.isInteger(state.step)
     ? legacySequenceSteps[Math.max(0, Math.min(state.step, legacySequenceSteps.length - 1))]
@@ -467,6 +491,7 @@ function Teaches({ language }) {
 
         <section className={tutorial ? "learn-stage learn-tutorial" : "learn-stage"}
           data-rhythm={rhythm ? "" : undefined}
+          data-song-practice={songPractice ? "" : undefined}
           data-midi-setup={midiSetup ? "" : undefined}
           data-basics={basics ? "" : undefined}
           data-sample-lesson={lesson.id === "tutorial-02" ? "true" : undefined}>
@@ -565,6 +590,7 @@ function Teaches({ language }) {
               </div>}
 
               <div className="learn-support">
+                {(songPractice || guided) && <p className="learn-mobile-only">{t(songPractice ? "songPracticePanelHint" : "highlightHint")}</p>}
                 {studioPractice && <label>
                   <input type="checkbox" checked={realHardware} onChange={event => setRealHardware(event.target.checked)} />
                   {t("sequenceHardware")}

@@ -473,7 +473,7 @@ body:has(.practice-focus) { overflow: hidden; }
 .lcd-bpm span { text-align:right; border-top:.15cqw solid #aaa; padding-top:5%; font-size:2.5em; color:#43bafa; }
 .lcd-bpm b { color:white; }
 @media (max-width:760px) and (orientation:portrait) {
-  .learn-stage[data-rhythm] .rhythm-demo .mp { --learn-panel-reserve: 480px; --learn-panel-min: 160px; margin-block:3px; }
+  .learn-stage[data-rhythm] .rhythm-demo .mp { margin-block:3px; }
   .learn-stage[data-rhythm] .learn-cue .eyebrow { display:none; }
 }
 .learn-reference-screen {
@@ -724,14 +724,12 @@ body:has(.practice-focus) { overflow: hidden; }
   .learn-card, .learn-controls, .learn-simulator { display: contents; }
   .learn-stage .mp {
     /* 扣除步驟與翻頁列後，按機身的寬高比保留可點的面板。 */
-    --learn-panel-reserve: 238px;
-    width: min(100%, clamp(var(--learn-panel-min, 220px), calc((100dvh - var(--learn-panel-reserve) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 720 / 876), 420px));
+    width: min(100%, clamp(144px, calc((100dvh - var(--lesson-reserve, 400px) - env(safe-area-inset-bottom) - var(--rear-gap, 0px)) * 720 / var(--panel-height, 876)), 420px));
     margin-inline: auto;
   }
-  .learn-stage[data-midi-setup] .mp { --learn-panel-reserve: 410px; }
-  .learn-stage[data-basics] .mp { --learn-panel-reserve: 380px; }
-  .learn-stage[data-basics] .mp figcaption { display: none; }
-  .learn-stage[data-midi-setup] :is(.mp figcaption, .learn-cue .eyebrow) { display: none; }
+  .learn-stage .mp:has(> div + div #power) { --panel-height: 1116; --rear-gap: 8px; }
+  .learn-stage .mp figcaption, .learn-stage[data-midi-setup] .learn-cue .eyebrow { display: none; }
+  .learn-stage .learn-support > p { margin: 0 0 8px; }
   .learn-stage[data-midi-setup] .learn-cue > p { font-size: var(--text-hint); line-height: var(--line-hint); }
   .learn-stage[data-midi-setup] .learn-midi-row { padding-block: 0; }
   .learn-stage[data-midi-setup] .learn-step-nav { padding-block: 6px; }
@@ -748,7 +746,7 @@ body:has(.practice-focus) { overflow: hidden; }
   .learn-cue .learn-expect { margin-top: var(--space-1); font-size: var(--text-hint); line-height: var(--line-hint); }
   .learn-outcome-details { display: none; }
   .learn-step-nav { margin: 0; gap: 8px; }
-  .learn-step-nav button { flex: 1 1 auto; padding-inline: var(--space-1); font-size: var(--text-button); line-height: var(--line-button); }
+  .learn-step-nav button { flex: 1 1 0; min-width: 0; padding-inline: var(--space-1); font-size: var(--text-button); line-height: var(--line-button); }
   .learn-step-nav .learn-continue { min-height: 32px; font-size: .85rem; }
   .learn-stage :is(.learn-sequence-progress, .learn-support) { order: 1; margin: 0; }
   .learn-support .learn-details { margin-top: 0; }
@@ -765,27 +763,16 @@ body:has(.practice-focus) { overflow: hidden; }
 }
 
 @media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
-  .learn-stage:not([data-basics]) .learn-outcome { display: none; }
-  .learn-stage:not([data-basics]) .learn-outcome-details { display: block; }
+  .learn-stage:not([data-basics], [data-song-practice]) .learn-outcome { display: none; }
+  .learn-stage:not([data-basics], [data-song-practice]) .learn-outcome-details { display: block; }
   /* 短視窗多留給提示與換頁列，面板等比縮小，換步與換課按鈕仍在同屏。 */
   .learn-stage { gap: 4px 16px; }
   .learn-stage :is(.learn-cue, .learn-step-nav) { padding: 6px 8px; }
   .learn-stage .learn-step-nav { padding-block: 4px; }
-  /* SEQ 過門練習多一列試聽與複製按鈕，預留三行英文提示。 */
-  .learn-stage[data-basics]:has(.learn-fill) .mp { --learn-panel-reserve: 414px; --learn-panel-min: 200px; }
   .learn-stage[data-midi-setup] .learn-step-nav { padding-block: 4px; }
-  /* 英文提示較長時，面板可再縮 20 px，換步與換課仍留在同屏。 */
-  .learn-stage[data-midi-setup] { --learn-panel-min: 200px; }
-  .learn-stage[data-midi-setup] .mp { --learn-panel-reserve: 424px; }
-}
-
-@media (max-width: 760px) and (orientation: portrait) and (min-height: 701px) {
-  /* 較高的手機多顯示預期結果，說明變高；面板縮小換取換步列仍同屏。 */
-  .learn-stage[data-midi-setup] .mp { --learn-panel-reserve: 470px; }
 }
 
 @media (max-width: 760px) and (orientation: portrait) and (max-height: 620px) {
-  .learn-stage .mp { --learn-panel-reserve: 282px; }
   .learn-cue .eyebrow { font-family: inherit; font-size: .75rem; letter-spacing: .02em; }
   .learn-cue h2 { font-size: .95rem; }
   .learn-cue .learn-press { font-family: inherit; line-height: 1.35; }
