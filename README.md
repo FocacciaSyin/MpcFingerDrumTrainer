@@ -2,6 +2,13 @@
 
 **繁體中文** ｜ [English](README.en.md)
 
+<p align="center">
+  <a href="https://raw.githubusercontent.com/FocacciaSyin/MpcFingerDrumTrainer/main/docs/media/videos/mpc-intro.mp4">
+    <img src="docs/media/videos/mpc-intro.jpg" width="640" alt="戴著面具的血滴小怪物提著電鋸，轉頭看向 MPC 和筆電"><br>
+    ▶ 觀看 25 秒動畫｜小怪物的第一堂手指鼓課
+  </a>
+</p>
+
 直接敲網頁上的 Pad 練節奏，或跟著機身圖學操作 **Akai MPC Sample**。手邊有 MPC，也可以接上 USB-C 跟打。
 
 **[四週課程](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/)** · **[Lofi 節奏](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/?course=lofi)** · **[MPC 實機教學](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/learn)**
