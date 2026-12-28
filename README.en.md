@@ -2,6 +2,12 @@
 
 [繁體中文](README.md) ｜ **English**
 
+https://github.com/user-attachments/assets/1975dbdf-4a9a-4041-8b8a-090e73e55de3
+
+**AFTERTOUCH · 36 seconds**　Unmute to hear the kick and snare alternate as you follow the laptop cues on the MPC.
+
+[High-quality MP4](docs/media/videos/aftertouch-link.mp4) · [Making of & storyboard (繁中)](studio-3d/film/black/link/README.md) · [Style keywords](studio-3d/film/black/STYLE.md)
+
 Play the on-screen pads to practice a beat, or follow the panel diagram to learn the **Akai MPC Sample**. If you have an MPC, connect it over USB-C and play along.
 
 **[Four-week course](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/)** · **[Lofi grooves](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/?course=lofi)** · **[MPC hands-on guide](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/learn)**
@@ -37,7 +43,7 @@ Open the hands-on guide and start with **chapter 01** to play the demo and try t
 
 <img src="docs/media/screenshots/mpc-midi-setup.png" width="360" alt="Chapter 00 highlights SHIFT and Pad 8 and shows the MIDI Port and two output settings">
 
-[34-second tour](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/video) · [USB MIDI troubleshooting (Traditional Chinese)](docs/guides/mpc-sample-midi.md) · [MIDI Monitor](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/midi-debug) · [Manual index (Traditional Chinese)](docs/guides/mpc-sample-guide.md)
+[USB MIDI troubleshooting (Traditional Chinese)](docs/guides/mpc-sample-midi.md) · [MIDI Monitor](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/midi-debug) · [Manual index (Traditional Chinese)](docs/guides/mpc-sample-guide.md)
 
 <details>
 <summary>Run locally and develop</summary>

@@ -1,0 +1,150 @@
+namespace bloodshot.aftertouch
+
+priv fn v(x: f32,y: f32,z: f32) -> bloodshot.V3 { bloodshot.v3(x,y,z) }
+priv fn at(x: f32,y: f32,z: f32) -> bloodshot.Transform3D { bloodshot.Transform3D.at(v(x,y,z)) }
+@derive(Copy)
+priv struct Rig {
+    priv card: bloodshot.MeshId
+    priv body: bloodshot.MeshId
+    priv pad: bloodshot.MeshId
+    priv dial: bloodshot.MeshId
+    priv bar: bloodshot.MeshId
+    priv panel: bloodshot.Map3D
+}
+
+priv fn hits() -> Vec<(u64,u64)> {
+    [(60,6),(69,11),(72,7),(78,10),(87,6),(90,7),(93,11),(96,1),(102,12),(108,3),(117,9),(120,1),(126,12),(132,3),(135,4),(144,1)]
+}
+
+priv fn draw_shot(r: Rig, mut s: bloodshot.Scene3D, t: f32) {
+    let f = t*24.0+0.001
+    let u = (f-36.0)/24.0
+    let p = (f-60.0)/36.0
+    let a = (f-96.0)/96.0
+    let glide = 1.0-std.f32.exp(-3.4*std.f32.max(0.0,a))
+    let (eye,aim) = if f < 36.0 {
+        (v(-0.5+t*0.56,-1.38,0.31+t*0.38),v(-0.27+t*0.31,0.38,0.081))
+    } else if f < 60.0 {
+        (v(1.42-0.45*u,-0.92+0.43*u,0.77+0.36*u),v(0.71,-0.19+0.08*u,0.05))
+    } else if f < 96.0 {
+        (v(-0.94+1.6*p,-1.53+0.35*p,0.82+0.83*p),v(0.0,-0.32,0.04))
+    } else {
+        (v(2.95-3.6*glide,-3.3+3.1*glide,2.28+4.82*glide),v(-0.05-1.09*glide*glide,0.0,0.0))
+    }
+    let cam = bloodshot.Camera3D.photograph(eye,aim,aim.sub(eye).length(),0.24,0.55,8.0)
+    s.begin_shutter(cam,cam,bloodshot.Trace3D {
+        spp: 8u32, bounces: 2u32, denoise_passes: 3u32, sample_key: .Some(7u64)
+        environment: v(0.003,0.003,0.004), exposure: 1.12
+    })
+    let up = v(0.0,1.0,0.0)
+    let center = v(0.0,0.0,0.0)
+    let key = if f < 36.0 { 0.018+0.38*t*t } else if f < 96.0 { 0.45 } else { 0.4+0.53*glide }
+    s.area_light(r.card,v(-2.8+0.85*std.f32.sin(t*1.9),2.7,2.35),center,up,2.1,2.8,v(92.0,88.0,81.0).mul(key))
+    s.area_light(r.card,v(2.9,1.3,0.42+0.3*std.f32.sin(t*3.0)),center,up,0.36,2.3,v(48.0,61.0,82.0))
+    s.area_light(r.card,v(-2.3,-0.9,0.04),center,up,0.27,2.2,v(81.0,2.7,1.2))
+    let cream = bloodshot.Material3D { albedo: v(0.74,0.715,0.645), roughness: 0.35 }
+    let graphite = bloodshot.Material3D { albedo: v(0.064,0.077,0.088), roughness: 0.38 }
+    s.instance(r.body,at(0.0,0.0,-0.155),graphite)
+    s.instance(r.body,at(0.0,0.0,-0.099).scaled(1.012,1.01,0.83),cream)
+    s.instance(r.card,at(0.0,0.0,0.0).scaled(2.0,2.433,1.0),bloodshot.Material3D {
+        albedo: v(0.78,0.78,0.78), albedo_map: r.panel, roughness: 0.46
+    })
+    let events = hits()
+    for i in 0..16 {
+        let pulse = 0.0f32
+        for event in events {
+            let (frame,pad) = event
+            let d = f-frame.to_f32()
+            if i+1 == pad && d >= 0.0 && d < 7.0 { pulse = std.f32.exp(-0.44*d) }
+        }
+        let x = -0.377+0.249*(i%4).to_f32()
+        let y = -0.674+0.258*(i/4).to_f32()
+        s.instance(r.pad,at(x,y,0.021-0.021*pulse),bloodshot.Material3D {
+            albedo: v(0.178,0.19,0.196), roughness: 0.58
+            emission: if pulse > 0.0 { v(0.065,0.064,0.064).add(v(2.4,0.072,0.012).mul(pulse)) } else { center }
+        })
+    }
+    for x in [-0.731f32,-0.375,0.0,0.369] {
+        let y = if x < -0.6 { 0.858 } else { 0.394 }
+        s.instance(r.dial,at(x,y,0.06).pitch(1.5707963),cream)
+        s.instance(r.dial,at(x,y,0.116).pitch(1.5707963).scaled(0.78,0.10,0.78),graphite)
+        s.instance(r.bar,at(x,y+0.038,0.123).scaled(0.012,0.074,0.004),cream)
+    }
+    s.instance(r.dial,at(0.725,-0.158,0.042).pitch(1.5707963).scaled(1.3,0.72,1.3),cream)
+    for i in 0..56 {
+        let angle = i.to_f32()*std.f32.TAU/56.0
+        s.instance(r.bar,at(0.725+0.101*std.f32.cos(angle),-0.158+0.101*std.f32.sin(angle),0.043).scaled(0.008,0.008,0.066),cream)
+    }
+    s.instance(r.pad,at(-0.733,-0.292,0.034).scaled(0.56,0.98,1.58),cream)
+    for y in [-0.371f32,-0.36,-0.292,-0.224,-0.213] {
+        s.instance(r.bar,at(-0.733,y,0.071).scaled(0.099,0.005,0.004),graphite)
+    }
+}
+
+impl bloodshot.Painter for Rig {
+    fn draw(r: Rig, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut view: ui.View<bloodshot.PreviewMsg>) {
+        view.stack("black",ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
+            draw_shot(r,mut stage.scene3d,bloodshot.secs(sample.t_ns))
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade { vignette: 0.21, bloom_intensity: 0.056, bloom_threshold: 1.2, bloom_radius_px: 16.0 })
+        }
+    }
+}
+
+priv fn film(panel: [u8]) -> bloodshot.Scene<Rig> needs { std.sys.Fs } fails { bloodshot.Error } {
+    let g = bloodshot.Geometry3D {}
+    let rig = Rig {
+        card: g.add(bloodshot.Mesh3D.panel())
+        body: g.add(bloodshot.Mesh3D.slab(v(2.01,2.44,0.23),0.037))
+        pad: g.add(bloodshot.Mesh3D.slab_segs(v(0.212,0.213,0.046),0.013,3))
+        dial: g.add(bloodshot.Mesh3D.ring(0.0001,0.079,0.12,0.006,64))
+        bar: g.add(bloodshot.Mesh3D.slab(v(1.0,1.0,1.0),0.16))
+        panel: g.encoded_image(panel)?
+    }
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Edge")
+    seq.seek(bloodshot.ms(1500))
+    let _ = seq.beat("Teeth")
+    seq.seek(bloodshot.ms(2500))
+    let _ = seq.beat("Pressure")
+    seq.seek(bloodshot.ms(4000))
+    let _ = seq.beat("Release")
+    seq.seek(bloodshot.ms(8000))
+    let track = audio.sfx.Track.new(bloodshot.ms(8000),48000u32)
+    track.add_anticipation_riser(1.5,1.48,-18.0)
+    for i in 0..6 {
+        track.add_harmonic_tick(1.5+i.to_f64()*0.075,710.0+65.0*i.to_f64(),0.28,-14.0-i.to_f32())
+    }
+    track.add_anticipation_riser(2.5,0.43,-23.0)
+    for event in hits() {
+        let (frame,pad) = event
+        let t = frame.to_f64()/24.0
+        if pad == 6 || pad == 1 {
+            track.add_cinema_impact(t,if frame == 144 { 0.72 } else { 1.08 },-7.0)
+            track.add_harmonic_tick(t,145.0,-0.1,-14.0)
+        } else if pad == 7 || pad == 3 {
+            track.add_cinema_impact(t,2.0,-13.0)
+            track.add_harmonic_tick(t,385.0,0.16,-11.0)
+        } else {
+            track.add_harmonic_tick(t,920.0+pad.to_f64()*71.0,if pad == 9 { -0.36 } else { 0.32 },-15.0)
+        }
+    }
+    track.add_early_reflections(0.11)
+    bloodshot.write_wav_i16("/film/pulse.wav",track.master_clean(-17.0,-2.5))?
+    bloodshot.Scene<Rig> {
+        title: "Aftertouch", duration_ns: bloodshot.ms(8000), rig: move rig, geometry: move g
+        spec: bloodshot.CanvasSpec { fps: bloodshot.Fps(24u32), deep: true, ..bloodshot.CanvasSpec.hd1080p60() }
+        cuts: [bloodshot.ms(1500),bloodshot.ms(2500),bloodshot.ms(4000)]
+        tl: seq.compile_timeline()?, audio: [bloodshot.AudioClip.single("/film/pulse.wav")]
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        let panel = std.sys.Fs.read("/film/panel.png") catch {
+            _ => { std.sys.Stdio.eprintln("無法讀取 /film/panel.png"); return 2u8 }
+        }
+        try { bloodshot.run_cli(film(panel)?) } catch {
+            e => { std.sys.Stdio.eprintln(e.detail); 1u8 }
+        }
+    }
+}

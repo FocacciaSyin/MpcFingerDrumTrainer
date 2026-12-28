@@ -1,0 +1,86 @@
+namespace flow
+
+fn sat(x:f32) -> f32 { std.num.clamp(x,0.0,1.0) }
+fn sq(x:f32) -> f32 { x*x }
+fn glow(x:f32) -> f32 { 1.0/(1.0+x*x) }
+fn merge(a:f32,b:f32,k:f32) -> f32 {
+    let h=sat(0.5+0.5*(b-a)/k)
+    b+(a-b)*h-k*h*(1.0-h)
+}
+fn front(x:f32,t:f32) -> f32 {
+    let ridge=std.f32.sin(x*0.019+t*0.82)+0.55*std.f32.sin(x*0.029-t*1.2)
+    let depth=37.0+14.0*ridge+68.0*glow((x-956.0)/208.0)
+    depth*(1.0-std.f32.exp(-t*1.1))-30.0*std.f32.exp(-t*3.5)
+}
+fn stream(x:f32,y:f32,t:f32,level:f32,width:f32,breaks:bool) -> f32 {
+    let u=sat(t/2.92)
+    let bottom=level*(u*(1.45-0.45*u))-45.0
+    let split=if breaks { sat((t-2.17)/0.65) } else { 0.0 }
+    let end=bottom-70.0*split
+    let drop=bottom+480.0*sq(std.f32.max(0.0,t-2.57))
+    let drift=3.7*std.f32.sin(y*0.026+t)+2.2*std.f32.sin(y*0.043-t*1.9)
+    let x1=x+drift
+    let neck=width*(0.47+0.54*glow(y/134.0)+0.08*std.f32.sin(y*0.064-t*5.3))
+    let d=std.f32.sqrt(sq(x1)+sq(std.f32.max(0.0,y-end)))-neck
+    let bead=std.f32.sqrt(sq(x+drift*(1.0-split))+sq((y-drop)*0.82))-width*(0.89+0.12*split)
+    let filament=std.f32.max(std.f32.abs(x1)-width*(0.49-0.63*split),std.f32.abs(y-0.5*(end+drop))-0.5*(drop-end))
+    merge(merge(d,bead,width*0.92),filament,width*0.46*(1.02-split))
+}
+fn distance(x:f32,y:f32,t:f32) -> f32 {
+    let d=y-front(x,t)
+    if x<295.0 { return merge(d,stream(x-125.0,y,t-0.08,206.0,17.0,false),47.0) }
+    if x<655.0 { return merge(d,stream(x-472.0,y,t-0.42,156.0,11.0,false),33.0) }
+    d=merge(d,stream(x-782.0,y,t-0.27,284.0,22.0,false),63.0)
+    d=merge(d,stream(x-919.0,y,t,527.0,49.0,true),84.0)
+    d=merge(d,stream(x-1024.0,y,t-0.28,365.0,13.5,false),42.0)
+    d=merge(d,stream(x-1132.0,y,t+0.12,438.0,26.0,true),52.0)
+    merge(d,stream(x-1230.0,y,t-0.5,196.0,16.0,false),36.0)
+}
+fn byte(x:f32) -> u8 { std.num.clamp(x,0.0,255.0).to_u8() }
+fn picture(frame:u64) -> Vec<u8> {
+    let t=frame.to_f32()/24.0
+    let out=Vec.with_capacity<u8>(1280*720*3)
+    for j in 0..720 {
+        let y=j.to_f32()
+        for i in 0..1280 {
+            let x=i.to_f32()
+            let d=distance(x,y,t)
+            let halo=glow((x-940.0)/350.0)*glow(y/358.0)
+            let red=2.0+10.0*halo+8.0*glow(d/13.0)
+            let green=2.0+halo
+            let blue=3.0+halo
+            if d<0.65 {
+                let dx=(distance(x+0.75,y,t)-d)/0.75
+                let dy=(distance(x,y+0.75,t)-d)/0.75
+                let a=sat(0.55-d)
+                let z=std.f32.max(0.0,-d)
+                let l=std.f32.sqrt(0.00001+dx*dx+dy*dy)
+                let nx=dx/l
+                let ny=dy/l
+                let hot=glow((nx+0.97)/0.17)*glow((ny-0.16)/0.54)
+                let bounce=glow((nx-0.94)/0.23)
+                let band=std.f32.sin(0.021*y+0.015*x-2.2*t)
+                let spec=(155.0*hot+52.0*bounce+51.0*glow((ny-1.0)/0.12))*glow((z-3.4-1.6*band)/1.65)
+                let wine=48.0+83.0*glow((z-9.0)/9.0)+(45.0*ny+41.0*hot)*glow(z/11.0)+14.0*band-22.0*glow(z/1.6)
+                red+=(wine+spec-red)*a
+                green+=(2.0+spec*0.70+3.2*ny-green)*a
+                blue+=(7.0+spec*0.68+6.0*ny-blue)*a
+            }
+            out.push(byte(red))
+            out.push(byte(green))
+            out.push(byte(blue))
+        }
+    }
+    out
+}
+test "flow: suspended drop separates from the neck" {
+    assert distance(919.0,400.0,0.1)>0.0
+    assert distance(919.0,400.0,2.5)<0.0
+    assert distance(919.0,492.0,3.0)>0.0
+    assert distance(919.0,572.0,3.0)<0.0
+}
+pub fn main() needs { std.sys.Env,std.sys.Stdio } fails { std.sys.IoError } {
+    let i=std.num.parse_u64(std.os.args()[0]) ?? 96
+    assert i<96
+    std.sys.Stdio.write_out(picture(i))?
+}

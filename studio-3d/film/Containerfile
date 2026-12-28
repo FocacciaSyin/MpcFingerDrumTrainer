@@ -1,0 +1,16 @@
+FROM localhost/mpc-bloodshot:latest
+USER root
+RUN apt-get update -qq && apt-get install -y --no-install-recommends mesa-vulkan-drivers git build-essential unzip xz-utils && rm -rf /var/lib/apt/lists/*
+RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    clang glslc pkg-config libavcodec-dev libavformat-dev libavutil-dev libavfilter-dev libswscale-dev libswresample-dev \
+    libwayland-dev libxcb1-dev libxcb-randr0-dev libxkbcommon-dev libfontconfig-dev libharfbuzz-dev libfreetype-dev \
+    libfribidi-dev libicu-dev libglu1-mesa-dev libcairo2-dev libpng-dev libexif-dev zlib1g-dev fonts-liberation fonts-noto-core \
+    >/tmp/install.log && rm -rf /var/lib/apt/lists/*
+ENV BLOOD_BIN=/opt/compiler/blood BLOOD_STD_STORE=/opt/compiler/std-store WGPU_HOME=/opt/wgpu PATH=/opt/compiler:$PATH
+ADD blood-0.0.23-linux-x86_64.tar.gz /opt/compiler/
+COPY wgpu.zip /tmp/
+RUN unzip -q /tmp/wgpu.zip -d /opt/wgpu && blood --version
+WORKDIR /shot
+ADD --chown=ubuntu:ubuntu shot.tar pkg.tar /shot/
+RUN chown ubuntu:ubuntu /shot
+USER ubuntu

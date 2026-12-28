@@ -2,12 +2,11 @@
 
 **繁體中文** ｜ [English](README.en.md)
 
-<p align="center">
-  <a href="https://raw.githubusercontent.com/FocacciaSyin/MpcFingerDrumTrainer/main/docs/media/videos/mpc-intro.mp4">
-    <img src="docs/media/videos/mpc-intro.jpg" width="640" alt="戴著面具的血滴小怪物提著電鋸，轉頭看向 MPC 和筆電"><br>
-    ▶ 觀看 25 秒動畫｜小怪物的第一堂手指鼓課
-  </a>
-</p>
+https://github.com/user-attachments/assets/1975dbdf-4a9a-4041-8b8a-090e73e55de3
+
+**AFTERTOUCH · 36 秒**　開啟聲音，聽大鼓和小鼓交替，跟著筆電上的提示敲 MPC。
+
+[高畫質 MP4](docs/media/videos/aftertouch-link.mp4) · [製作方式與分鏡](studio-3d/film/black/link/README.md) · [風格關鍵字](studio-3d/film/black/STYLE.md)
 
 直接敲網頁上的 Pad 練節奏，或跟著機身圖學操作 **Akai MPC Sample**。手邊有 MPC，也可以接上 USB-C 跟打。
 
@@ -42,7 +41,7 @@
 
 <img src="docs/media/screenshots/mpc-midi-setup.png" width="360" alt="實機教學第 00 章：第一步框出 SHIFT 和 Pad 8，螢幕示意顯示 MIDI Port 與兩項輸出設定">
 
-[34 秒導覽](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/video) · [USB MIDI 排查](docs/guides/mpc-sample-midi.md) · [MIDI 監看](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/midi-debug) · [官方手冊索引](docs/guides/mpc-sample-guide.md)
+[USB MIDI 排查](docs/guides/mpc-sample-midi.md) · [MIDI 監看](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/midi-debug) · [官方手冊索引](docs/guides/mpc-sample-guide.md)
 
 <details>
 <summary>本機執行與開發</summary>

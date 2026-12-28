@@ -1,0 +1,196 @@
+namespace bloodshot.link
+
+priv fn v(x:f32,y:f32,z:f32) -> bloodshot.V3 { bloodshot.v3(x,y,z) }
+priv fn at(x:f32,y:f32,z:f32) -> bloodshot.Transform3D { bloodshot.Transform3D.at(v(x,y,z)) }
+priv struct Rig {
+    priv card:bloodshot.MeshId
+    priv body:bloodshot.MeshId
+    priv pad:bloodshot.MeshId
+    priv dial:bloodshot.MeshId
+    priv bar:bloodshot.MeshId
+    priv panel:bloodshot.Map3D
+    priv screen:bloodshot.Map3D
+    priv cable:bloodshot.MeshId
+    priv finger:bloodshot.MeshId
+    priv laptop:bloodshot.MeshId
+    priv events:Vec<(u64,u64)>
+}
+priv fn mat(x:f32,y:f32,z:f32,rough:f32) -> bloodshot.Material3D {
+    bloodshot.Material3D { albedo:v(x,y,z),roughness:rough }
+}
+priv fn machine(r:Rig,mut s:bloodshot.Scene3D,f:f32) {
+    let center=v(0.0,0.0,0.0)
+    // MPC
+}
+priv fn cable_mesh() -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    let path:Vec<bloodshot.Sweep3D>=[]
+    for p in [v(-0.635,1.42,-0.147),v(-0.635,1.69,-0.147),v(-0.42,1.96,-0.188),
+              v(0.22,1.97,-0.22),v(0.88,1.66,-0.234),v(1.17,1.18,-0.215),
+              v(1.23,0.78,-0.206),v(1.39,0.68,-0.206),v(1.61,0.68,-0.206)] {
+        path.push(bloodshot.section3d(p,0.022,0.022))
+    }
+    m.sweep(path.view_of(),v(1.0,0.0,0.0),18,10)
+    m
+}
+// 插頭的局部 +Y 指向線身。兩端共用相同的套筒、金屬舌和應力消除套。
+priv fn plug(r:Rig,mut s:bloodshot.Scene3D,f:f32,pc:bool) {
+    let base=if pc { v(1.80,0.68,-0.206) } else { v(-0.635,1.235,-0.147) }
+    let rot=if pc { 1.5707963 } else { 0.0 }
+    let travel=ui.clamp01((25.0-f)/25.0)
+    let gap=0.29*travel*(1.65-0.65*travel)
+    let metal=bloodshot.Material3D { albedo:v(0.62,0.64,0.69),metallic:0.78,roughness:0.245 }
+    let jacket=mat(0.036,0.039,0.049,0.36)
+    for (d,w,l,h,c) in [(-0.001f32,0.111f32,0.011f32,0.046f32,metal.clone()),(0.005,0.103,0.005,0.039,mat(0.002,0.002,0.003,0.64)),
+        (0.008,0.074,0.002,0.008,mat(0.22,0.21,0.205,0.46)),(gap-0.022,0.085,0.069,0.025,metal),
+        (gap-0.057,0.073,0.001,0.015,mat(0.003,0.004,0.006,0.5)),(gap+0.101,0.132,0.181,0.072,jacket.clone()),
+        (gap+0.215,0.073,0.079,0.055,jacket.clone()),(gap+0.195,0.076,0.009,0.058,mat(0.014,0.015,0.018,0.33))] {
+        let pos=base.add(if pc { v(-d,0.0,0.0) } else { v(0.0,d,0.0) })
+        s.instance(r.bar,bloodshot.Transform3D.at(pos).rotated_about(v(0.0,0.0,1.0),rot).scaled(w,l,h),c)
+    }
+    if gap>0.0 || f<36.0 {
+        let pos=base.add(if pc { v(-gap-0.72,0.0,0.0) } else { v(0.0,gap+0.72,0.0) })
+        s.instance(r.dial,bloodshot.Transform3D.at(pos).rotated_about(v(0.0,0.0,1.0),rot).scaled(0.28,8.0,0.28),jacket)
+    }
+}
+priv fn computer(r:Rig,mut s:bloodshot.Scene3D,f:f32) {
+    let slate=mat(0.057,0.064,0.079,0.33)
+    let black=mat(0.015,0.017,0.022,0.44)
+    s.instance(r.laptop,at(3.39,0.0,-0.207),slate)
+    s.instance(r.bar,at(1.798,0.91,-0.206).scaled(0.009,0.146,0.054),black)
+    s.instance(r.bar,at(1.791,0.91,-0.204).scaled(0.007,0.123,0.014),slate)
+    s.instance(r.dial,at(1.795,0.53,-0.206).yaw(1.57).pitch(1.57).scaled(0.27,0.12,0.27),black)
+    for i in 0..6 {
+        for j in 0..15 {
+            s.instance(r.bar,at(2.06+0.19*j.to_f32(),0.92-i.to_f32()*0.171,-0.138).scaled(0.168,0.149,0.026),black)
+        }
+    }
+    s.instance(r.bar,at(3.39,-0.111,-0.138).scaled(1.033,0.149,0.026),black)
+    s.instance(r.bar,at(3.39,-0.65,-0.145).scaled(1.19,0.75,0.012),mat(0.042,0.048,0.06,0.4))
+    s.instance(r.laptop,at(3.39,1.33,0.863).pitch(1.37).scaled(1.0,0.93,0.46),slate)
+    s.instance(r.card,at(3.39,1.294,0.87).pitch(1.37).scaled(3.12,2.065,1.0),black)
+    if f>=72.0 {
+        s.instance(r.card,at(3.39,1.29,0.871).pitch(1.37).scaled(2.59,1.9425,1.0),bloodshot.Material3D {
+            albedo:v(0.64,0.64,0.64),albedo_map:r.screen,roughness:0.88
+        })
+    }
+}
+priv fn fingers(r:Rig,mut s:bloodshot.Scene3D,f:f32) {
+    for i in 0..4 {
+        let down=0.0f32
+        for event in r.events {
+            let (frame,pad)=event
+            if (pad-1)%4!=i { continue }
+            let dt=f-frame.to_f32()
+            if dt> -4.0 && dt<6.0 {
+                let phase=if dt<0.0 { -dt/4.0 } else { dt/6.0 }
+                down=std.f32.max(down,0.5+0.5*std.f32.cos(phase*std.f32.PI))
+            }
+        }
+        let side=if i<2 { -1.0 } else { 1.0 }
+        let lift=1.0-down
+        let x= -0.377+0.249*i.to_f32()+side*0.038*lift
+        let y= -0.674-(0.224+0.043*std.f32.sin(i.to_f32()*4.2))*lift+(if i==3 { 0.258*ui.clamp01((f-224.0)/10.0) } else { 0.0 })
+        let z=0.087+0.171*lift
+        let glove=mat(0.045,0.049,0.059,0.53)
+        s.instance(r.finger,at(x,y,z).scaled(side,1.0,1.0+lift*0.07),glove)
+    }
+}
+priv fn photograph(r:Rig,mut s:bloodshot.Scene3D,t:f32) {
+    let f=t*24.0+0.001
+    let play=f>=168.0 && f<408.0
+    let phase=if f<408.0 { (f-72.0)/48.0 } else { (f-408.0)/72.0 }
+    let (eye,aim)=if f<36.0 {
+        (v(-1.29+0.005*f,1.74,0.035),v(-0.635,1.333,-0.142))
+    } else if f<72.0 {
+        (v(1.26,0.126+0.005*(f-36.0),-0.015),v(1.69,0.68,-0.203))
+    } else if f>=120.0 && f<168.0 {
+        // 鏡頭最後垂直對準面板，保留鍵盤，方便銜接逐拍課程畫面。
+        let q=std.f32.pow(ui.clamp01((167.0-f)/47.0),2.3)
+        let target=v(3.39,1.271,0.777)
+        let front=target.add(v(0.0,-std.f32.sin(1.37),std.f32.cos(1.37)).mul(5.341875))
+        (front.add(v(-1.03,-2.49,6.46).mul(q)),target.add(v(-1.50,-0.841,-0.467).mul(q)))
+    } else if play {
+        let u=(f-168.0)/240.0
+        (v(-0.36+0.72*u,-1.80+0.5*u,3.09-0.48*u),v(0.0,-0.333,0.0))
+    } else {
+        let k=ui.clamp01(phase)
+        (v(0.87+1.49*k,-6.45,6.5+k*1.8),v(1.89,0.43,0.31))
+    }
+    let cam=bloodshot.Camera3D.photograph(eye,aim,aim.sub(eye).length(),0.24,0.55,if f>=120.0 && f<168.0 { 0.0 } else if f<72.0 { 24.0 } else { 10.0 }).with_up(v(0.0,0.0,1.0))
+    s.begin_shutter(cam,cam,bloodshot.Trace3D {
+        spp:6u32,bounces:2u32,denoise_passes:3u32,sample_key:.Some(7u64)
+        environment:v(0.004,0.004,0.006),exposure:1.12
+    })
+    let up=v(0.0,1.0,0.0)
+    let zero=v(0.0,0.0,0.0)
+    s.area_light(r.card,v(-2.7+0.42*std.f32.sin(t*1.8),2.7,2.35),zero,up,2.1,2.8,v(75.0,74.0,69.0))
+    s.area_light(r.card,v(2.9,1.3,0.66),zero,up,0.36,2.3,v(48.0,61.0,82.0))
+    s.area_light(r.card,v(-2.3,-0.9,0.18),zero,up,0.27,2.2,v(81.0,2.7,1.2))
+    if !play {
+        s.area_light(r.card,v(3.9,-1.8,2.33),v(3.4,1.3,0.56),up,2.1,2.5,v(118.0,126.0,139.0))
+        s.area_light(r.card,v(0.52,2.84,0.7),v(0.0,1.4,0.0),up,0.24,1.65,v(45.0,1.6,0.7))
+        s.area_light(r.card,v(0.95,-0.58,0.6),v(1.75,0.7,-0.15),up,0.18,1.5,v(31.0,1.2,0.5).mul(if f<72.0 { 1.0 } else { 0.14 }))
+    }
+    if f<36.0 || f>=72.0 { machine(r,mut s,if play { f-168.0 } else { -20.0 }) }
+    if play { fingers(r,mut s,f-168.0); return }
+    if f<36.0 || f>=72.0 {
+        s.instance(r.bar,at(0.0,1.231,-0.146).scaled(1.924,0.009,0.156),mat(0.48,0.46,0.42,0.46))
+        for x in [-0.793f32,-0.45] {
+            s.instance(r.dial,at(x,1.242,-0.147).scaled(0.84,0.23,0.84),mat(0.019,0.021,0.025,0.41))
+        }
+        s.instance(r.bar,at(-0.45,1.257,-0.122).scaled(0.004,0.003,0.047),mat(0.8,0.8,0.8,0.4))
+        plug(r,mut s,f,false)
+    }
+    if f>=36.0 {
+        computer(r,mut s,f)
+        plug(r,mut s,f-36.0,true)
+    }
+    if f>=72.0 { s.instance(r.cable,at(0.0,0.0,0.0),mat(0.058,0.062,0.07,0.29)) }
+}
+impl bloodshot.Painter for Rig {
+    fn draw(r:Rig,sample:bloodshot.Sample,mut stage:bloodshot.Stage,mut view:ui.View<bloodshot.PreviewMsg>) {
+        view.stack("studio",ui.Box {w:ui.Sizing.Fill,h:ui.Sizing.Fill}) {mut _v =>
+            photograph(r,mut stage.scene3d,bloodshot.secs(sample.t_ns))
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade {vignette:0.21,bloom_intensity:0.056,bloom_threshold:1.2,bloom_radius_px:16.0})
+        }
+    }
+}
+priv fn film(panel:[u8],screen:[u8]) -> bloodshot.Scene<Rig> fails { bloodshot.Error } {
+    let g=bloodshot.Geometry3D {}
+    let m=bloodshot.Mesh3D {}
+    m.sweep([bloodshot.section3d(v(0.0,0.096,0.01),0.007,0.006),bloodshot.section3d(v(0.0,0.086,0.007),0.038,0.029),
+        bloodshot.section3d(v(0.0,0.055,0.004),0.068,0.051),bloodshot.section3d(v(0.0,0.0,0.0),0.081,0.064),
+        bloodshot.section3d(v(0.004,-0.063,0.011),0.082,0.065),bloodshot.section3d(v(0.014,-0.14,0.045),0.078,0.066),
+        bloodshot.section3d(v(0.02,-0.19,0.072),0.086,0.076),bloodshot.section3d(v(0.023,-0.206,0.08),0.084,0.072),
+        bloodshot.section3d(v(0.031,-0.24,0.099),0.088,0.076),bloodshot.section3d(v(0.081,-0.51,0.191),0.099,0.086),
+        bloodshot.section3d(v(0.17,-1.4,0.27),0.105,0.095)],v(1.0,0.0,0.0),24,6)
+    let rig=Rig {
+        card:g.add(bloodshot.Mesh3D.panel()),body:g.add(bloodshot.Mesh3D.slab(v(2.01,2.44,0.23),0.037))
+        pad:g.add(bloodshot.Mesh3D.slab_segs(v(0.212,0.213,0.046),0.013,3))
+        dial:g.add(bloodshot.Mesh3D.ring(0.0001,0.079,0.12,0.006,64)),bar:g.add(bloodshot.Mesh3D.slab(v(1.0,1.0,1.0),0.16))
+        panel:g.encoded_image(panel)?,screen:g.encoded_image(screen)?,cable:g.add(cable_mesh()),finger:g.add(move m)
+        laptop:g.add(bloodshot.Mesh3D.slab(v(3.18,2.30,0.124),0.029))
+        events:[// EVENTS
+        ]
+    }
+    let seq=bloodshot.Seq.new()
+    for (ms,name) in [(0u64,"MPC"),(1500,"Laptop"),(3000,"Link"),(5000,"MIDI"),(7000,"Play"),(11000,"Ghost Jam"),(17000,"Release")] {
+        seq.seek(bloodshot.ms(ms))
+        let _=seq.beat(name)
+    }
+    seq.seek(bloodshot.ms(20000))
+    bloodshot.Scene<Rig> {
+        title:"Aftertouch / Link",duration_ns:bloodshot.ms(20000),rig:move rig,geometry:move g
+        spec:bloodshot.CanvasSpec {fps:bloodshot.Fps(24u32),deep:true,..bloodshot.CanvasSpec.hd1080p60()}
+        cuts:[bloodshot.ms(1500),bloodshot.ms(3000),bloodshot.ms(5000),bloodshot.ms(7000),bloodshot.ms(11000),bloodshot.ms(17000)]
+        tl:seq.compile_timeline()?,audio:[]
+    }
+}
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        let panel=std.sys.Fs.read("/film/panel.png") catch { _=>{std.sys.Stdio.eprintln("無法讀取 panel.png");return 2u8} }
+        let screen=std.sys.Fs.read("/film/ready.png") catch { _=>{std.sys.Stdio.eprintln("無法讀取 ready.png");return 3u8} }
+        try { bloodshot.run_cli(film(panel,screen)?) } catch { e=>{std.sys.Stdio.eprintln(e.detail); 1u8} }
+    }
+}

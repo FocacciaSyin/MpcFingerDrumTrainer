@@ -1,0 +1,9 @@
+FROM docker.io/library/ubuntu:26.04
+RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    curl jq ca-certificates openssl ffmpeg libglu1-mesa libwayland-client0 libxkbcommon0 \
+    libxcb-randr0 libexif12 libcairo2 fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
+USER ubuntu
+ENV BLOODSHOT_INSTALL_DIR=/home/ubuntu/.local/bin
+ENV PATH="/home/ubuntu/.local/bin:${PATH}"
+RUN curl -fsSL https://anoma.ly/release/bloodshot/cli/stable/install -o /tmp/install && sh /tmp/install && bloodshot --version
+WORKDIR /film
