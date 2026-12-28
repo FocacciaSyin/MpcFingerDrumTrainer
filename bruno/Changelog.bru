@@ -1,0 +1,19 @@
+meta {
+  name: Changelog
+  type: http
+  seq: 4
+}
+
+get {
+  url: http://127.0.0.1:5278/changelog.html
+  body: none
+  auth: none
+}
+
+tests {
+  test("保留操作短片的歷史紀錄，移除下架頁面連結", () => {
+    expect(res.status).to.equal(200);
+    expect(res.body).to.include("<h3>操作短片</h3>");
+    expect(res.body).not.to.include('href="./video');
+  });
+}

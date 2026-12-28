@@ -1,0 +1,17 @@
+meta {
+  name: Removed Video
+  type: http
+  seq: 5
+}
+
+get {
+  url: http://127.0.0.1:5278/video
+  body: none
+  auth: none
+}
+
+tests {
+  test("舊導覽網址已下架", () => {
+    expect(res.status).to.equal(404);
+  });
+}

@@ -10,7 +10,7 @@ const changelogPages = new Map([
   ["實機教學", "./learn.html"],
   ["MIDI 監看", "./midi-debug.html"],
   ["更新紀錄", null],
-  ["操作短片", "./video.html"],
+  ["操作短片", null],
   ["使用指南", "https://github.com/FocacciaSyin/MpcFingerDrumTrainer/tree/main/docs"],
   ["全站", null],
 ]);
@@ -114,6 +114,7 @@ function renderChangelog() {
 
 export default defineConfig({
   root: path("./wwwroot"),
+  appType: "mpa",
   base: "./",
   plugins: [{
     name: "changelog",
@@ -143,7 +144,7 @@ export default defineConfig({
     outDir: path("./dist"),
     emptyOutDir: true,
     rollupOptions: {
-      input: ["index.html", "midi-debug.html", "midi-flow.html", "learn.html", "lcd.html", "video.html", "changelog.html"].map((page) => path(`./wwwroot/${page}`)),
+      input: ["index.html", "midi-debug.html", "midi-flow.html", "learn.html", "lcd.html", "changelog.html"].map((page) => path(`./wwwroot/${page}`)),
     },
   },
 });
