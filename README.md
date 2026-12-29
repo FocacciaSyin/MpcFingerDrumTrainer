@@ -8,6 +8,10 @@ https://github.com/user-attachments/assets/1975dbdf-4a9a-4041-8b8a-090e73e55de3
 
 [高畫質 MP4](docs/media/videos/aftertouch-link.mp4) · [製作方式與分鏡](studio-3d/film/black/link/README.md) · [風格關鍵字](studio-3d/film/black/STYLE.md)
 
+<img src="docs/media/screenshots/boom-classic.png" width="32%" alt="Boom Bap 原版：米白機身與深綠 Pad"> <img src="docs/media/screenshots/boom-blood.png" width="32%" alt="Blood 黑紅版：深色機身與紅色液流"> <img src="docs/media/screenshots/boom-vintage.png" width="32%" alt="Vintage 復古版：泛黃機身與磨舊鍵面">
+
+點 [Boom Bap](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/?course=boom-bap) 右上角的血滴切換風格。由左至右：**原版、Blood、Vintage**。
+
 直接敲網頁上的 Pad 練節奏，或跟著機身圖學操作 **Akai MPC Sample**。手邊有 MPC，也可以接上 USB-C 跟打。
 
 **[四週課程](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/)** · **[Lofi 節奏](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/?course=lofi)** · **[Boom Bap](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/?course=boom-bap)** · **[MPC 實機教學](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/learn)**

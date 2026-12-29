@@ -8,6 +8,10 @@ https://github.com/user-attachments/assets/1975dbdf-4a9a-4041-8b8a-090e73e55de3
 
 [High-quality MP4](docs/media/videos/aftertouch-link.mp4) · [Making of & storyboard (繁中)](studio-3d/film/black/link/README.md) · [Style keywords](studio-3d/film/black/STYLE.md)
 
+<img src="docs/media/screenshots/boom-classic.png" width="32%" alt="Classic: ivory housing with dark green pads"> <img src="docs/media/screenshots/boom-blood.png" width="32%" alt="Blood: a dark housing edged in flowing red"> <img src="docs/media/screenshots/boom-vintage.png" width="32%" alt="Vintage: aged housing and worn pads">
+
+Tap the drop at the top right of [Boom Bap](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/?course=boom-bap) to switch themes. From left to right: **Classic, Blood, Vintage**.
+
 Play the on-screen pads to practice a beat, or follow the panel diagram to learn the **Akai MPC Sample**. If you have an MPC, connect it over USB-C and play along.
 
 **[Four-week course](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/)** · **[Lofi grooves](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/?course=lofi)** · **[Boom Bap](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/?course=boom-bap)** · **[MPC hands-on guide](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/learn)**
