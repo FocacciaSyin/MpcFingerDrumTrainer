@@ -73,6 +73,7 @@ export const messages = {
   boomBapTitle: ["Boom Bap", "Boom Bap"],
   boomBapTiming: ["原始律動（關閉即為基礎版）", "Original groove (off for straight timing)"],
   boomBapSource: ["影片來源", "Source"],
+  bloodTheme: ["切換風格：原版 → Blood → 復古", "Cycle theme: Classic → Blood → Vintage"],
   suggestedFingers: ["建議指法", "Suggested fingering"],
   coursePicker: ["選課", "Choose a lesson"],
   barCount: ["{bars} 小節", "{bars} bars"],

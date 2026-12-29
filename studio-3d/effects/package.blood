@@ -1,0 +1,7 @@
+Package {
+    name: "effects"
+    ffi: Ffi {
+        symbols: ["draw", "strike", "phase", "pixels", "edges", "impulse", "energy"]
+        common: Link { ld_flags: ["--allow-undefined"] }
+    }
+}

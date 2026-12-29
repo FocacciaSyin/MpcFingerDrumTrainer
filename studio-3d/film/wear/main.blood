@@ -1,0 +1,46 @@
+namespace wear
+
+// 固定種子的週期雜訊，讓接縫兩側共用採樣點。
+priv fn grain(x:u64,y:u64) -> f32 {
+    let n=(x*7919+y*104729+1531)%65521
+    let m=(n*n+127*n+37)%65521
+    (m*m%65521).to_f32()/65521.0
+}
+
+priv fn dirt(x:u64,y:u64,size:u64) -> f32 {
+    let a=(x%512)/size
+    let b=(y%512)/size
+    let c=(a+1)%(512/size)
+    let d=(b+1)%(512/size)
+    let u=(x%size).to_f32()/size.to_f32()
+    let v=(y%size).to_f32()/size.to_f32()
+    let top=grain(a,b)*(1.0-u)+grain(c,b)*u
+    let bottom=grain(a,d)*(1.0-u)+grain(c,d)*u
+    top*(1.0-v)+bottom*v
+}
+
+priv fn texture() -> Vec<u8> {
+    let pixels=Vec.with_capacity<u8>(512*512*3)
+    for y in 0..512 {
+        for x in 0..512 {
+            let dust=grain(x,y)
+            let stain=dirt(x,y,32)*0.48+dirt(x,y,8)*0.28+dirt(x,y,2)*0.24
+            let scratch=if grain((x+y)%64,(y+x/4)%512)>0.994 { 0.42f32 } else { 0.0f32 }
+            let depth=std.num.clamp((stain-0.51)*1.65+dust*0.37-0.17+scratch,0.0,1.0)
+            for tint in [170.0f32,207.0f32,240.0f32] {
+                pixels.push((255.0-depth*tint).to_u8())
+            }
+        }
+    }
+    pixels
+}
+
+test "seamless dirt and RGB output" {
+    assert dirt(512,73,32)==dirt(0,73,32)
+    assert dirt(83,512,8)==dirt(83,0,8)
+    assert texture().len()==512*512*3
+}
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out(texture())?
+}

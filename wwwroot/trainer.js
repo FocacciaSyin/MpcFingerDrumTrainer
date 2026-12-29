@@ -7,6 +7,7 @@ import { mountStudio } from "./studio.jsx";
 import { BarFeedback, barsPerPage } from "./practice-bar-feedback.js";
 import { flashPad, setupMidi } from "./midi.js";
 import { mountPractice } from "./practice.jsx";
+import { effects } from "./practice-effects.js";
 import { lessonScore } from "./beat-score.js";
 import { setupDiagnostics } from "./diagnostics.js";
 import { loadSoundBank } from "./audio/sound-bank.js";
@@ -575,7 +576,9 @@ function showPadCues(state, position) {
   const step = position % steps;
   const pads = byId("pads").children;
   for (const [soundIndex, padNumber] of padMap.entries()) {
-    pads[padNumbers.indexOf(padNumber)].classList.toggle("hit", bar !== null && bar[soundIndex].includes(step));
+    const hit = bar !== null && bar[soundIndex].includes(step);
+    pads[padNumbers.indexOf(padNumber)].classList.toggle("hit", hit);
+    if (hit) effects.current?.cue(state.lesson.fingers[soundIndex], state.duration * 1000);
   }
 }
 
@@ -744,7 +747,11 @@ function startRun(focusStop, kit, bank) {
   state.cancel = scheduleAudio(audio, schedule, draw);
 }
 
-function showHitFeedback(pad, timeStamp, source) {
+function showHitFeedback(pad, timeStamp, source, velocity = 92) {
+  if (effects.current) {
+    const lane = padMap.indexOf(pad);
+    if (lane >= 0) effects.current.hit(lane, lessons[current].fingers[lane], velocity, pad);
+  }
   if (!run) return;
   const receivedAt = audio.currentTime - (performance.now() - timeStamp) / 1000;
   const elapsed = receivedAt - run.start - steps * run.duration;

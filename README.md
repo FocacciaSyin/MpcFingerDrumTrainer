@@ -10,22 +10,31 @@ https://github.com/user-attachments/assets/1975dbdf-4a9a-4041-8b8a-090e73e55de3
 
 直接敲網頁上的 Pad 練節奏，或跟著機身圖學操作 **Akai MPC Sample**。手邊有 MPC，也可以接上 USB-C 跟打。
 
-**[四週課程](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/)** · **[Lofi 節奏](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/?course=lofi)** · **[MPC 實機教學](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/learn)**
+**[四週課程](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/)** · **[Lofi 節奏](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/?course=lofi)** · **[Boom Bap](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/?course=boom-bap)** · **[MPC 實機教學](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/learn)**
 
 ## 選課、按 PLAY、跟著亮燈敲
 
-點 **選課**，在「四週課程」和「Lofi 節奏」之間切換。瀏覽分頁不會換課，點課名才會切換。按 **PLAY**，等四拍預備結束，跟著亮燈敲 Pad。同一欄有兩個鼓點時，兩顆 Pad 要一起敲。
+點 **選課** 瀏覽三個系列，點課名才會切換。按 **PLAY**，等四拍預備結束，跟著亮燈敲 Pad。同一欄有兩個鼓點時，兩顆 Pad 要一起敲。
 
 | 系列 | 怎麼練 | 一輪怎麼算 |
 | --- | --- | --- |
 | 四週課程 · 12 堂 | 從大鼓、小鼓開始，逐週加入 Hi-hat、大鼓移位和過門。每拍分兩格，數 `1 & 2 & 3 & 4 &`。 | 每兩小節一輪 |
 | Lofi 節奏 · 10 堂 | 從 Ghost Jam 到 Quarter Pocket，用四指跟打四軌或五軌鼓譜。每拍分四格，數 `1 e & a 2 e & a …`。 | 完整跟打兩小節或四小節才算一輪，分段練習不計分 |
+| Boom Bap · 6 堂 | 點影片來源看 Janaé E. 的對應示範。可在設定中關閉「原始律動」，先按等距拍點練習。 | 完整跟打一遍才算一輪，分段練習不計分 |
 
 <img src="docs/media/screenshots/course-picker.png" width="320" alt="四週課程與 Lofi 雙分頁，展開第 3 週查看課程與速度"> <img src="docs/media/screenshots/lofi-ghost-jam.png" width="320" alt="Ghost Jam：五軌鼓譜、16 顆 Pad 和播放列在同一畫面">
 
 - **課名旁的 ⓘ**：查看本課提示與 Lofi 預設指法。想單練難打的地方，點「範圍」選小節。
-- **過關燈旁的 !**：查看達標次數與規則。一輪內每小節準確率都達 90% 就亮一燈，累積三燈過關，不必連續。兩個系列各自保存進度。
+- **過關燈旁的 !**：查看達標次數與規則。一輪內每小節準確率都達 90% 就亮一燈，累積三燈過關，不必連續。各系列分開保存進度。
 - **設定**：停播後調整 BPM，也可開關節拍聲與示範鼓聲、試聽音色或調整 Pad 配置。手動勾選可直接過關，取消勾選會清空本課燈數。
+
+## Boom Bap 的血滴按鈕
+
+在 [Boom Bap 練習頁](https://mpc-finger-drum-trainer.bonjour-playground.workers.dev/?course=boom-bap) 點影片來源旁的血滴，依序切換 **原版 → Blood 黑紅版 → Vintage 復古版 → 原版**。播放中也能切換，重新整理後回到原版。
+
+兩種特效都沿用《AFTERTOUCH》的光影。試著敲大鼓看底部震波、敲小鼓看兩側飛濺，再敲 Hi-hat 看液面反光。接上 MPC 後，敲得越重，反應越明顯；點螢幕使用固定力度。力度不影響計分。
+
+[Blood WASM 即時特效](studio-3d/effects/render.blood) · [Blood 仿舊材質](studio-3d/film/wear/main.blood)
 
 ## 跟著紅框學操作
 

@@ -1,0 +1,197 @@
+namespace effects
+
+pub extern service Screen {
+    fn pixels(layer:u32, rgba:[u8]) = "pixels";
+}
+
+priv fn sat(x:f32) -> f32 { std.f32.clamp(x,0.0,1.0) }
+priv fn sq(x:f32) -> f32 { x*x }
+priv fn glow(x:f32) -> f32 { 1.0/(1.0+x*x) }
+priv fn byte(x:f32) -> u8 { std.f32.clamp(x,0.0,255.0).to_u8() }
+
+// 小節內液膜先伸長，再斷開。邊緣用距離場梯度算反光。
+priv fn film(x:f32,y:f32,t:f32) -> f32 {
+    let height=5.0+2.4*std.f32.sin(x*0.069+t*6.283185)+1.8*std.f32.cos(x*0.17)
+    let dx=x-11.0-1.2*std.f32.sin(y*0.13+t)
+    let split=sat((t-0.54)*6.0)
+    let end=10.0+42.0*sat(t*1.6)-42.0*split
+    let drop=10.0+42.0*sat(t*1.6)+530.0*sq(std.f32.max(0.0,t-0.58))
+    let neck=std.f32.sqrt(dx*dx+sq(std.f32.max(y-end,0.0)))-3.6+split*2.0*sat((1.0-t)*6.0)
+    let bead=std.f32.sqrt(dx*dx+sq((y-drop)*0.79))-7.1*sat(t*8.0)
+    let d=std.f32.min(neck,bead)
+    let rim=y-height-8.0*glow((x-11.0)/12.0)-6.0*glow((x-74.0)/3.5)
+    std.f32.min(d,rim)-sq(std.f32.max(0.0,5.0-std.f32.abs(d-rim)))*0.05
+}
+
+priv fn liquid(mut out:Vec<u8>,t:f32,dry:bool) {
+    for j in 0..112 {
+        let y=j.to_f32()
+        for i in 0..208 {
+            let x=i.to_f32()
+            if y>18.0 && x>22.0 { continue }
+            let d=film(x,y,t)
+            let offset=(j*208+i)*4
+            if dry {
+                let fleck=std.f32.sin(x*17.2+y*61.7)*std.f32.sin(y*27.2-x*7.7)
+                if d<fleck*4.0 || (d<11.0 && fleck>0.95) {
+                    out[offset]=101
+                    out[offset+1]=24
+                    out[offset+2]=15
+                    out[offset+3]=byte(160.0+fleck*90.0)
+                }
+            } else if d<0.6 {
+                let nx=film(x+1.0,y,t)-d
+                let ny=film(x,y+1.0,t)-d
+                let spec=glow((d+1.8)/0.66)*(168.0*glow((nx+0.93)/0.24)+78.0*glow((ny-1.0)/0.18))
+                out[offset]=byte(72.0+97.0*glow((d+4.1)/1.9)+spec)
+                out[offset+1]=byte(3.0+spec*0.76)
+                out[offset+2]=byte(13.0+spec*0.68)
+                out[offset+3]=byte(255.0*sat(0.6-d)*sat((208.0-x)/54.0))
+            }
+        }
+    }
+}
+
+// 正交投影關節膠囊，沿視線取球面前半部的深度和法線。
+priv fn finger(mut out:Vec<u8>,index:f32,middle:f32) {
+    for j in 0..160 {
+        let y=j.to_f32()
+        for i in 0..160 {
+            let x=i.to_f32()
+            let zmax=0.0f32
+            let light=0.0f32
+            let rim=0.0f32
+            for digit in 0..2 {
+                let k=digit.to_f32()
+                let press=if digit==0 { index } else { middle }
+                let joint=61.0-31.0*k+12.0*press
+                let bend=64.0+51.0*k-13.0*press
+                let tip=joint+36.0+21.0*press
+                let r=21.0-3.0*k
+                if x>tip+r || y<bend-r-2.0 { continue }
+                for part in 0..2 {
+                    let ax=if part==0 { -12.0 } else { joint }
+                    let ay=if part==0 { bend+40.0 } else { bend }
+                    let bx=if part==0 { joint } else { tip }
+                    let by=if part==0 { bend } else { bend+7.0+25.0*press }
+                    let u=sat(((x-ax)*(bx-ax)+(y-ay)*(by-ay))/(sq(bx-ax)+sq(by-ay)))
+                    let radius=r+2.4*(1.0-u)-1.6*glow((x-joint+3.0)/1.6)
+                    let nx=(x-ax-u*(bx-ax))/radius
+                    let ny=(y-ay-u*(by-ay))/radius
+                    let depth=1.0-nx*nx-ny*ny
+                    if depth<=0.0 { continue }
+                    let nz=std.f32.sqrt(depth)
+                    let z=nz*radius+7.0*(1.0-k)
+                    if z<=zmax { continue }
+                    zmax=z
+                    let crease=glow((x-joint-ny*4.0)/1.2)+0.6*glow((x-joint+5.0-ny*3.0)/1.4)
+                    light=(14.0+47.0*sat(0.45*nz-0.8*ny)+53.0*glow((ny+0.87)/0.12))*(1.0-0.54*crease)
+                    rim=150.0*glow((nz-0.32)/0.23)*sat(nx+ny+0.3)
+                }
+            }
+            if zmax>0.0 {
+                let offset=(j*160+i)*4
+                let c=light+((i*31+j*43+i*j)%11).to_f32()-5.0
+                out[offset]=byte(c+rim)
+                out[offset+1]=byte(c+rim*0.13)
+                out[offset+2]=byte(c*1.12+rim*0.11)
+                out[offset+3]=byte(255.0*sat((160.0-y)/25.0)*sat(x/32.0))
+            }
+        }
+    }
+}
+
+@export("strike")
+pub fn strike(age:f32,step:f32) -> f32 {
+    if age<0.0 { return 0.0 }
+    let u=sat(age/std.f32.clamp(step*1.28,120.0,290.0))
+    if u<0.18 { u/0.18 } else { sq((1.0-u)/0.82) }
+}
+
+@export("phase")
+pub fn phase(ms:f32) -> f32 {
+    ms/5300.0+0.35
+}
+
+// 三軌分開衰減，連打只疊加尚未消退的能量。
+@export("energy")
+pub fn energy(lane:u32,age:f32,peak:f32) -> f32 {
+    let duration=if lane==0 { 450.0f32 } else if lane==1 { 220.0f32 } else { 120.0f32 }
+    peak*sat(1.0-age/duration)
+}
+
+@export("impulse")
+pub fn impulse(residual:f32,velocity:f32) -> f32 {
+    sat(residual+sat(velocity/127.0))
+}
+
+// 每條邊只畫 512 × 10 像素，左右兩側交換橫縱座標。
+@export("edges")
+pub fn edges(ms:f32,kick:f32,age:f32,snare:f32,splash:f32,hat:f32) needs { Screen } {
+    let t=ms*0.001
+    let out=Vec.filled<u8>(512*10*4,0)
+    for layer in 4..8 {
+        let side=layer>=6
+        for i in 0..512 {
+            let x=i.to_f32()
+            let flow=x-t*(if layer==6 { 39.0 } else { 52.0 })
+            let wave=std.f32.sin(flow*0.064)+0.52*std.f32.sin(x*0.123-t*2.1)
+            let silver=hat*glow(std.f32.sin(x*0.13-t*31.0)*2.0)
+            let h=3.2+wave+silver
+            let heat=0.0f32
+            if layer==5 {
+                let radius=std.f32.abs(x-256.0)
+                heat=kick*glow((radius-age*0.64)/24.0)
+                h+=1.4+4.2*heat
+            } else if side {
+                let u=flow/131.0
+                h+=3.2*glow((u-std.f32.floor(u)-0.5)*19.0)
+            }
+            for j in 0..10 {
+                let y=j.to_f32()
+                let d=h-y
+                if side && snare>0.0 {
+                    let p=x-splash*splash*0.0009+layer.to_f32()*11.0
+                    let dx=p-std.f32.floor(p/83.0)*83.0-41.5
+                    let dy=y-4.0-4.0*sat(splash/95.0)
+                    d=std.f32.max(d,2.7*snare-std.f32.sqrt(dx*dx*0.45+dy*dy))
+                }
+                let shine=glow((d-1.2)/0.62)*(48.0+wave*19.0+heat*108.0+silver*225.0)
+                let offset=(if side { i*10+j } else { j*512+i })*4
+                out[offset]=byte(94.0+wave*23.0+shine+heat*85.0)
+                out[offset+1]=byte(4.0+shine*0.82)
+                out[offset+2]=byte(12.0+shine*0.93)
+                out[offset+3]=byte(250.0*sat(d+0.6))
+            }
+        }
+        Screen.pixels(layer.to_u32(),out)
+    }
+}
+
+@export("draw")
+pub fn draw(layer:u32,time:f32,middle:f32) needs { Screen } {
+    let out=Vec.filled<u8>(if layer<2 { 208*112*4 } else { 160*160*4 },0)
+    if layer<2 {
+        liquid(mut out,if layer==1 { 0.28 } else { time-std.f32.floor(time) },layer==1)
+    } else {
+        finger(mut out,time,middle)
+    }
+    Screen.pixels(layer,out)
+}
+
+test "drop detaches and strike rebounds" {
+    assert film(11.0,40.0,0.5)<0.0
+    assert film(11.0,40.0,0.84)>0.0
+    assert strike(35.0,160.0)>0.8
+    assert strike(300.0,160.0)==0.0
+    assert phase(5300.0)-phase(0.0)>0.99
+}
+
+test "velocity and overlapping envelopes" {
+    assert impulse(0.0,16.0)<impulse(0.0,110.0)
+    assert impulse(0.7,100.0)==1.0
+    assert energy(0,220.0,1.0)>0.5
+    assert energy(0,450.0,1.0)==0.0
+    assert energy(1,220.0,1.0)==0.0
+    assert energy(2,120.0,1.0)==0.0
+}

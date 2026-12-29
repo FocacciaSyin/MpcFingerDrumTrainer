@@ -1,0 +1,169 @@
+.practice-source { display: flex; align-items: center; flex-basis: 100%; gap: 4px; }
+.blood-fx { position: absolute; pointer-events: none; z-index: 3; }
+.fx-liquid { top: 0; left: 0; width: 112px; }
+.fx-stain { bottom: 0; right: 0; transform: rotate(180deg); width: 108px; }
+.fx-top, .fx-bottom { left: 0; width: 100%; height: 10px; }
+.fx-west, .fx-east { top: 0; height: 100%; width: 10px; }
+.fx-top { top: 0; }
+.fx-bottom { bottom: 0; transform: scaleY(-1); }
+.fx-west { left: 0; }
+.fx-east { right: 0; transform: scaleX(-1); }
+.practice-pad-area:has(.blood-fx) { position: relative; }
+.fx-left, .fx-right {
+  width: 30px; top: 48%; filter: drop-shadow(0 4px 3px #0009);
+}
+.fx-left { left: -12px; }
+.fx-right { right: -12px; transform: scaleX(-1); }
+@media (min-width: 900px) and (min-height: 560px) {
+  .fx-liquid { width: 196px; }
+  .fx-left, .fx-right { position: fixed; width: clamp(42px, calc(50vw - 570px), 164px); top: 52%; }
+  .fx-left { left: max(0px, calc(50vw - 730px)); }
+  .fx-right { right: max(0px, calc(50vw - 730px)); }
+}
+.practice-page:has(#blood-theme:not([data-theme="classic"])) .practice-pads button.pad.flash:not(.hit) {
+  outline: none;
+  box-shadow: inset 0 calc(6px * var(--impact, 0)) 6px #0005,
+    inset 0 0 18px rgb(255 84 41 / var(--impact, 0)),
+    0 0 calc(15px * var(--impact, 0)) rgb(255 40 18 / var(--impact, 0)), 0 3px 2px #000;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .practice-pads button.pad:is(.hit,.flash,:active) { transform: none !important; }
+}
+.practice-source #chapter-link { flex: 1; order: 0; }
+#blood-theme {
+  display: grid; place-items: center; flex: none; width: 44px; height: 44px;
+  padding: 0; background: transparent; border: none; box-shadow: none;
+}
+#blood-theme[data-theme="blood"] svg {
+  border-radius: 22%; box-shadow: 0 0 0 1px #ff575c, 0 0 16px #e20c3266;
+}
+@media (min-width: 900px) and (min-height: 560px) {
+  .practice-source { order: 1; flex-basis: auto; }
+}
+
+/* AFTERTOUCH：左紅右銀，鍵面留暗，敲下才透光。 */
+.practice-page:has(#blood-theme:not([data-theme="classic"])) {
+  background: radial-gradient(ellipse at left, #31080a, transparent 52%), #050507;
+  color: #f6f0e6;
+
+  .practice-machine {
+    position: relative; isolation: isolate;
+    background: radial-gradient(ellipse at 105% 0%, #46505f70, transparent 54%),
+      linear-gradient(110deg, #301315, #100e10 30%, #111216 75%, #1d2026);
+    border-color: #676772;
+    box-shadow: inset 2px 0 2px #fd3b32aa, inset -2px 1px 2px #d4e4ff99, 0 22px 60px #000;
+    color: inherit;
+  }
+  #chapter-link, #lesson-info > [aria-hidden], .practice-barhint,
+  .practice-bar-tabs .bar-tag, .practice-info-card :is(h3,.snd,.where,.tip,b),
+  .practice-now-card :is(.kicker,.beat) { color: #cdd0d6; }
+  #chapter-link span:first-child, .practice-title .eyebrow, .practice-learn-link,
+  .practice-now-card strong, .notice { color: #ff8982; }
+  .practice-title .eyebrow { font-family: var(--mono); letter-spacing: .12em; }
+  .practice-top-actions button, .practice-bar-tabs button, #practice-range-open,
+  #practice-challenge-help, #stop {
+    color: #f4eee7; border-color: #575860; background: linear-gradient(#383941, #202126);
+    box-shadow: inset 0 1px #ffffff1a, 0 2px 3px #0009;
+  }
+  #practice-midi-chip[data-state="connected"] .status-dot { background: #78dfb3; }
+  #practice-midi-chip[data-state="error"] .status-dot { background: #ff6464; }
+  .practice-bar-tabs button[aria-selected="true"], #practice-range-open[data-limited="true"] {
+    background: linear-gradient(#522428, #281517); border-color: #ec6057;
+    box-shadow: inset 0 -2px #ff7066, 0 3px 12px #e414182e;
+  }
+  .practice-bar-tabs button[aria-selected="true"] .bar-tag { color: #ffaaa0; }
+  .practice-grid, .practice-now-card, .practice-info-card {
+    background: #09090bea; border-color: #46454c; box-shadow: inset 0 3px 8px #000;
+  }
+  .practice-info-card .padrow { background: #212228; }
+  .practice-grid :is(.lane-label .padno,.lane-label .snd,.col-label) { color: #e2ded9; }
+  .practice-grid .col-label.accent { background: #863334; box-shadow: 0 0 0 2px #863334; }
+  .practice-grid .col-label.now { color: #ff837a; }
+  .practice-grid .grid-step { background: #25252a; border-color: #393a40; }
+  .practice-grid .grid-step.now { outline-color: white; }
+  :is(.kick,[data-sound="kick"]) { --tone: #f47c70; }
+  :is(.snare,[data-sound="snare"]) { --tone: #e8cdab; }
+  :is(.hat,[data-sound="hat"]) { --tone: #a4bcdb; }
+  .practice-grid .grid-step.hit { background: var(--tone); border-color: #fff2; }
+
+  .practice-pads {
+    padding: 6px; border-radius: 10px;
+    background: linear-gradient(#0b090b,#110d0f) padding-box,
+      linear-gradient(115deg,#af3b31,#e2c9ae 24%,#867d76 64%,#dae5f1) border-box;
+    border: 4px solid transparent; box-shadow: -4px 4px 18px #bd15142e, 0 5px 6px #000b;
+  }
+  .practice-pads .pad {
+    background: linear-gradient(140deg,#444349,#262529);
+    border-color: #ffffff12; color: #c3bfc0;
+    box-shadow: inset 1px 1px 2px #fff2, inset -1px 0 #ccdfff33, -2px 2px 1px #621514, 0 4px 2px #000;
+    transition: box-shadow .24s, transform .12s;
+  }
+  .practice-pads .pad:nth-child(4n+1) { background: linear-gradient(110deg,#67312e,#383032 40%,#28252a); }
+  .practice-pads .pad:nth-child(4n) { background: linear-gradient(225deg,#5f6875,#313238 70%); }
+  .practice-pads button.pad {
+    color: var(--tone); border-bottom: 3px solid currentColor;
+    background: linear-gradient(145deg,color-mix(in srgb,var(--tone) 24%,#29282a),#201e20);
+  }
+  .practice-pads button.pad:is(.hit,:active) {
+    color: #340907; background: #ff9183; border-color: #ffb5a7; outline: none;
+    box-shadow: inset 0 0 18px #ff4433, 0 0 19px #ff3025ad;
+    transform: translateY(2px); transition: none;
+  }
+  #play { background: linear-gradient(#d03936,#8d1519); box-shadow: inset 0 1px #ff9687, 0 3px #530e10; }
+  :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+}
+
+/* 復古版：以同一張紋理覆在機殼與鍵面，避免每顆鍵重複相同刮痕。 */
+.practice-page:has(#blood-theme[data-theme="vintage"]) {
+  background: radial-gradient(ellipse at 35% 0%, #543927, #130f0c 80%);
+  .practice-machine {
+    background: radial-gradient(ellipse at 0 100%, #76401c99, transparent 32%),
+      radial-gradient(ellipse at 80% 5%, #fff3c849, transparent 34%),
+      linear-gradient(125deg,#b89768,#dfcca4 28%,#b49b74 72%,#897353);
+    color: #261b13; border-color: #917652;
+    box-shadow: inset 2px 2px 3px #ffefc3, inset -3px -4px 6px #563b24, inset 0 0 32px #49251280, 0 10px 0 #483525, 0 24px 60px #000;
+  }
+  .practice-machine::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    z-index: 2; background: url("./practice-wear.jpg") repeat; mix-blend-mode: multiply; opacity: .78;
+  }
+  #blood-theme svg { border-radius: 22%; box-shadow: 0 1px 2px #fff2c4, 0 -2px 3px #422916; }
+  #blood-theme path { fill: #d43325; }
+  #chapter-link, #lesson-info > [aria-hidden], .practice-barhint { color: #2e2017; }
+  #chapter-link span:first-child, .practice-title .eyebrow, .practice-learn-link, .notice { color: #631e0b; }
+  .practice-title h1 { font-style: italic; }
+  .practice-top-actions button, .practice-bar-tabs button, #practice-range-open, #practice-challenge-help, #stop {
+    background: linear-gradient(#494439,#23201c); border-color: #312219; color: #fff1cf;
+    box-shadow: inset 0 2px 2px #fff3, 0 2px 1px #291b12, 0 3px 4px #4a2f18aa;
+  }
+  .practice-bar-tabs button[aria-selected="true"], #practice-range-open[data-limited="true"], #play {
+    background: linear-gradient(#bd5432,#882d15); border-color: #592512; color: #fff3d8;
+    box-shadow: inset 1px 2px 2px #ffb17b88, 0 3px 1px #512414, 0 4px 5px #31190688;
+  }
+  .practice-bar-tabs button[aria-selected="true"] .bar-tag { color: #ffe3a9; }
+  .practice-grid, .practice-now-card, .practice-info-card {
+    background: #1f211b; color: #f7e2b6; border-color: #342819;
+    box-shadow: inset 1px 3px 8px #080601, 0 1px 1px #f7e4bd;
+  }
+  .practice-info-card .padrow, .practice-grid .grid-step { background: #38392e; border-color: #494a3a; }
+  .practice-now-card strong, .practice-grid .col-label.now { color: #ffb45a; }
+  :is(.kick,[data-sound="kick"]) { --tone: #ff9266; }
+  :is(.snare,[data-sound="snare"]) { --tone: #ffd16a; }
+  :is(.hat,[data-sound="hat"]) { --tone: #9ad5ba; }
+  .practice-pads {
+    background: #211c17; border-color: #685137;
+    box-shadow: inset 2px 4px 9px #090602, 0 2px 2px #ffe5ad;
+  }
+  .practice-pads .pad:nth-child(n) {
+    background: radial-gradient(ellipse at var(--wear-x,40%) 58%,#81786777,transparent 66%),
+      linear-gradient(150deg,#554e44,#34312a 85%);
+    color: #e3d6ba; border-color: #807565 #4b4338 #2c241d;
+    box-shadow: inset 1px 1px 3px #e8d7af40,inset 0 -3px 6px #231d1680, 0 4px 2px #0f0c09;
+  }
+  .practice-pads .pad:nth-child(3n) { --wear-x: 73%; }
+  .practice-pads button.pad:nth-child(n) { color: var(--tone); border-bottom-color: currentColor; }
+  .practice-pads button.pad:is(.hit,:active) {
+    background: #ffae62; color: #35170b; box-shadow: inset 0 0 16px #fb5912,0 0 14px #fe7115;
+  }
+}

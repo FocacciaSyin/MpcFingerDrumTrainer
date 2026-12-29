@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { challengeTarget, padNumbers } from "./lessons.js";
@@ -7,6 +7,8 @@ import { initLanguage, refreshCopy, setCopy, t } from "./i18n.js";
 import { SoundAtlas } from "./sound-atlas.jsx";
 import "./style.css";
 import "./practice-single.css";
+import "./practice-blood.css";
+import { attachEffects } from "./practice-effects.js";
 
 const { counts, sounds } = course;
 
@@ -71,10 +73,13 @@ function Machine() {
   return (
     <section className={`machine practice-machine${multiBar ? " lofi" : ""}`} data-copy-label="machine">
       <header className="practice-header" id="lesson-display">
-        {course.id === "boom-bap" && <a id="chapter-link" target="_blank" rel="noopener noreferrer">
-          <span data-copy="boomBapSource" />
-          <span>Janaé E. · 6 Easy Boom Bap Drum Patterns ↗</span>
-        </a>}
+        {course.id === "boom-bap" && <div className="practice-source">
+          <a id="chapter-link" target="_blank" rel="noopener noreferrer">
+            <span data-copy="boomBapSource" />
+            <span>Janaé E. · 6 Easy Boom Bap Drum Patterns ↗</span>
+          </a>
+          <BloodToggle />
+        </div>}
         <div className="practice-title">
           <p className="eyebrow"><span id="lesson-number" /> <span>· 4/4</span></p>
           <h1 aria-live="polite"><button id="lesson-info" type="button" aria-haspopup="dialog" aria-controls="lesson-info-dialog" data-copy-title="lessonInfo">
@@ -276,6 +281,22 @@ function Machine() {
       {atlas && <SoundAtlas withPreviewAudio={runPreviewAudio} onClose={() => setAtlas(false)} />}
     </section>
   );
+}
+
+function BloodToggle() {
+  const themes = ["classic", "blood", "vintage"];
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    if (index) return attachEffects(themes[index]);
+  }, [index]);
+  return <button id="blood-theme" type="button" data-theme={themes[index]} onClick={() => setIndex((index + 1) % themes.length)}
+    data-copy-label="bloodTheme" data-copy-title="bloodTheme">
+    <svg aria-hidden="true" width="44" height="44" viewBox="0 0 1024 1024">
+      <rect width="1024" height="1024" rx="224" fill="#0e0e0e" />
+      <path transform="translate(512 488) scale(1.5) translate(-512 -513)" fill="#dc1f3a"
+        d="M494.75 307.37A20 20 0 0 1 529.25 307.37L648.24 509.99A158 158 0 1 1 375.76 509.99Z" />
+    </svg>
+  </button>;
 }
 
 function PracticePage() {

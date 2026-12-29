@@ -279,7 +279,7 @@ export function setupMidi(sounds, transport, onPadHit, diagnostics) {
       channel, note, velocity, detail: `${location}${sound ? ` · ${t(sound.id)}` : ""}`,
     }));
     if (pad) {
-      onPadHit(padNumber, inputMs, "midi");
+      onPadHit(padNumber, inputMs, "midi", velocity);
       flashPad(pad);
       diagnostics.record("pad-flash", { source: "midi", pad: padNumber, inputMs });
     }
