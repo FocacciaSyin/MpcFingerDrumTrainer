@@ -1,0 +1,19 @@
+meta {
+  name: Boom Bap
+  type: http
+  seq: 7
+}
+
+get {
+  url: http://127.0.0.1:5278/?course=boom-bap&pick=pattern-6
+  body: none
+  auth: none
+}
+
+tests {
+  test("可直接開啟 Boom Bap 末課的練習頁", () => {
+    expect(res.status).to.equal(200);
+    expect(res.body).to.include('id="root"');
+    expect(res.body).to.include('data-copy="practiceTitle"');
+  });
+}

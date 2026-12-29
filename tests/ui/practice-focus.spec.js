@@ -7,6 +7,85 @@ test.setTimeout(90000);
 const play = (page) => page.locator("#play");
 const stop = (page) => page.locator("#stop");
 
+test("Boom Bap 六章逐節預覽、局部練習與跨系列進度", async ({ page }, info) => {
+  await page.goto("/");
+  await page.locator("#practice-course").click();
+  await page.locator("#tab-basic").press("End");
+  await expect(page.locator("#tab-boom-bap")).toBeFocused();
+  await expect(page.locator("#weeks button")).toHaveCount(6);
+  await page.screenshot({ path: info.outputPath("boom-list.png") });
+  const bars = page.locator("#practice-bar-tabs button");
+  for (const [i, count] of [2, 2, 4, 2, 4, 4].entries()) {
+    if (i) await page.locator("#practice-course").click();
+    await page.locator("#weeks button").nth(i).click();
+    await expect(page.locator("#lesson-title")).toHaveText(`Pattern ${i + 1}`);
+    await expect(bars).toHaveCount(count);
+    for (let bar = 0; bar < count; bar++) {
+      await bars.nth(bar).click();
+      await expect(bars.nth(bar)).toHaveAttribute("aria-selected", "true");
+      await expect(page.locator("#practice-grid .hit").first()).toBeVisible();
+    }
+    await expect(page.locator("#play")).toBeInViewport();
+    const source = page.locator("#lesson-display #chapter-link");
+    await expect(source).toBeInViewport();
+    await expect(source).toContainText("Janaé E. · 6 Easy Boom Bap Drum Patterns");
+    await expect(source).toHaveAttribute("target", "_blank");
+    await expect(source).toHaveAttribute("href", `https://youtu.be/-lZxNa63SFM?t=${[19, 58, 110, 157, 196, 230][i]}`);
+    await page.locator("#lesson-info").click();
+    if (!i) await page.screenshot({ path: info.outputPath("boom-info.png") });
+    await closeDialog(page.locator("#lesson-info-dialog"));
+  }
+  await expect(page.locator('.grid-step.hit[data-sound="snare"]')).toHaveCount(3);
+  await page.screenshot({ path: info.outputPath("boom-bars.png") });
+  await page.locator("#practice-range-open").click();
+  await page.locator('#practice-range-list [data-start="3"]').click();
+  const settings = await openSettings(page);
+  await settings.locator("#groove").uncheck();
+  await settings.locator("#demo").check();
+  await closeDialog(settings);
+  await play(page).click();
+  await expect(page.locator("#pads .hit").first()).toBeVisible();
+  await expect(bars.last()).toHaveAttribute("aria-selected", "true");
+  await stop(page).click();
+  await page.reload();
+  await expect(page.locator("#lesson-title")).toHaveText("Pattern 6");
+  await page.setViewportSize({ width: 1210, height: 686 });
+  await bars.last().click();
+  await page.screenshot({ path: info.outputPath("boom-desktop.png") });
+  await page.locator("#practice-course").click();
+  await page.locator("#tab-lofi").click();
+  await expect(page.locator("#weeks button")).toHaveCount(10);
+});
+
+for (const [index, length] of [32, 32, 64, 32, 64, 64].entries()) {
+  test(`Boom Bap ${index + 1} 原始律動示範、跟打和進度`, async ({ page }) => {
+    await page.goto(`/?course=boom-bap&pick=pattern-${index + 1}`);
+    const settings = await openSettings(page);
+    await settings.locator("#demo").check();
+    await expect(settings.locator("#groove")).toBeChecked();
+    await closeDialog(settings);
+    const sequence = await playLoop(page, length);
+    if (index === 0) {
+      expect(sequence[14].pads).toEqual([3]);
+      expect(sequence[30].pads).toEqual([]);
+      expect(sequence[31].pads).toEqual([1]);
+    }
+    if (index === 3) {
+      expect(sequence[28].pads).toEqual([2, 3]);
+      const cues = await page.evaluate(() => JSON.parse(localStorage.getItem("mpc-diagnostics-v1"))
+        .filter(entry => entry.event === "audio-cue" && entry.position === 44));
+      const click = cues.find(entry => entry.source === "metronome");
+      const drums = cues.filter(entry => entry.source === "demo");
+      expect(drums.map(entry => click.scheduledAudioMs - entry.scheduledAudioMs)).toEqual([96, 96]);
+    }
+    if (index === 5) {
+      expect(sequence[48].pads).toEqual([3]);
+      expect(sequence[61].pads).toEqual([2]);
+      expect(sequence[62].pads).toEqual([2]);
+    }
+  });
+}
+
 test("Ghost Jam 五軌：兩小節、同敲、最後一格與回到原課", async ({ page }, info) => {
   await page.addInitScript(() => {
     if (!localStorage.getItem("mpc-finger-drums-v1")) {

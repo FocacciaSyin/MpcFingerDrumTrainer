@@ -9,6 +9,7 @@ import { canUseControl, controlsForLesson, interactiveLessons, lessonControls, l
 import { messages } from "../wwwroot/messages.js";
 import { challengeSteps, createChallenge, getBar, judgeHit, lessons, sounds, weeks, lessonTargets } from "../wwwroot/lessons.js";
 import { lofiLessons, lofiProgress } from "../wwwroot/lessons/lofi.js";
+import { boomBapLessons, grooveClock } from "../wwwroot/lessons/boom-bap.js";
 import { readdirSync } from "node:fs";
 
 const folder = new URL("../wwwroot/lessons/lofi/", import.meta.url);
@@ -17,6 +18,39 @@ for (const file of readdirSync(folder).filter(name => name.endsWith(".js"))) {
   files[file] = (await import(new URL(file, folder))).default;
 }
 const ghost = lofiLessons(files).find(lesson => lesson.id === "ghost-jam");
+
+assert.deepEqual(boomBapLessons.map(item => item.bars.length), [2, 2, 4, 2, 4, 4]);
+for (const lesson of boomBapLessons) {
+  const clock = grooveClock(lesson, 0, lesson.bars.length - 1);
+  const challenge = createChallenge(lesson);
+  const length = lesson.bars.length * 16;
+  const duration = 15 / lesson.bpm;
+  for (let step = 0; step < length; step++) {
+    const time = clock.timeAt(step);
+    assert.ok(time < clock.timeAt(step + 1));
+    assert.equal(clock.stepAt(time), step);
+    if (step % 4 === 0) {
+      const offset = lesson.id === "pattern-4" && step === 28 ? -96 : 0;
+      assert.equal(Math.round((time - step) * duration * 1000), offset);
+    }
+    const bar = Math.floor(step / 16);
+    const single = grooveClock(lesson, bar, bar);
+    assert.ok(Math.abs(single.timeAt(16 + step % 16) - (time - bar * 16 + 16)) < 1e-9);
+    for (const [lane, hits] of lesson.bars[bar].entries()) {
+      if (!hits.includes(step % 16)) continue;
+      const pad = lesson.defaultPads[lane];
+      const hit = judgeHit(lesson, lesson.defaultPads, pad, time * duration, duration, bar, clock);
+      assert.equal(hit.result, "correct");
+      assert.ok(Math.abs(hit.offsetMs) === 0);
+      challenge.record(step, pad, true);
+    }
+  }
+  assert.deepEqual(challenge.finish(length), { accuracy: 100, passedRounds: 1 });
+}
+assert.deepEqual(boomBapLessons[0].bars.map(bar => bar[2].includes(14)), [true, false]);
+assert.deepEqual(boomBapLessons[5].bars[3][1], [4, 13, 14]);
+const doubleClock = grooveClock(boomBapLessons[0], 0, 1);
+assert.equal(Math.round((doubleClock.timeAt(8) - doubleClock.timeAt(7)) * 15000 / 95), 122);
 
 const extra = { ...ghost, id: "other", bars: [...ghost.bars, ghost.bars[0]] };
 const [other, ghostJam] = lofiLessons({ "02": ghost, "01": extra });

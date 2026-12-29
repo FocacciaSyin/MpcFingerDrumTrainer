@@ -17,7 +17,7 @@ export function lofiLessons(files) {
     }
     check(Number.isInteger(bpm) && bpm >= 40 && bpm <= 140, "bpm");
     const voices = typeof kit === "string" ? practiceKits[kit] : kit;
-    check(Array.isArray(defaultPads) && [4, 5].includes(defaultPads.length) && new Set(defaultPads).size === defaultPads.length &&
+    check(Array.isArray(defaultPads) && [3, 4, 5].includes(defaultPads.length) && new Set(defaultPads).size === defaultPads.length &&
       defaultPads.every(n => Number.isInteger(n) && n >= 1 && n <= 16), "defaultPads");
     const sounds = lofiSounds.slice(0, defaultPads.length);
     check(sounds.every(sound => Object.hasOwn(soundLibrary, voices?.[sound.id])), "kit");

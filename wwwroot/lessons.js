@@ -113,14 +113,16 @@ export function createChallenge(lesson, initialPassedRounds = 0) {
   };
 }
 
-export function judgeHit(lesson, padMap, pad, elapsed, stepDuration, barIndex) {
-  const position = Math.round(elapsed / stepDuration);
+export function judgeHit(lesson, padMap, pad, elapsed, stepDuration, barIndex, clock) {
+  const step = elapsed / stepDuration;
+  const position = Math.round(clock ? clock.stepAt(step) : step);
   if (position < 0) return null;
 
   const steps = (lesson.counts ?? counts).length;
   const bar = getBar(lesson, barIndex ?? Math.floor(position / steps));
   const expected = padMap.filter((_, index) => bar[index].includes(position % steps));
-  const offsetMs = Math.round((elapsed - position * stepDuration) * 1000);
+  const target = clock ? clock.timeAt(position) : position;
+  const offsetMs = Math.round((elapsed - target * stepDuration) * 1000);
   if (!expected.length) return { result: "rest", expected };
   if (!expected.includes(pad)) return { result: "wrong-pad", expected };
 

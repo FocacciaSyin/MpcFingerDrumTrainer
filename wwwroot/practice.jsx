@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { challengeTarget, padNumbers } from "./lessons.js";
-import { course, hasLofi, lofi } from "./practice-course.js";
+import { catalogs, course, multiBar } from "./practice-course.js";
 import { initLanguage, refreshCopy, setCopy, t } from "./i18n.js";
 import { SoundAtlas } from "./sound-atlas.jsx";
 import "./style.css";
@@ -37,7 +37,7 @@ function CourseList({ catalog, active, done, choose }) {
         <span className="lesson-index">{String(index + 1).padStart(2, "0")}</span>
         <span>{t(lesson.title)}</span>
         {done.has(index) ? <span className="lesson-done" aria-label={t("complete")}>✓</span>
-          : <small>{weeks ? `${lesson.bpm} BPM` : t("barCount", { bars: lesson.bars.length })}</small>}
+          : <small>{lesson.chapter && `${lesson.bpm} BPM · `}{weeks ? `${lesson.bpm} BPM` : t("barCount", { bars: lesson.bars.length })}</small>}
       </button>
     );
   }
@@ -46,7 +46,7 @@ function CourseList({ catalog, active, done, choose }) {
       <span id="progress-label">{t("lessonTally", { total: done.size, count: lessons.length })}</span>
       <progress id="progress" aria-label={t("courseProgress")} max={lessons.length} value={done.size} />
     </div>
-    <nav id="weeks" aria-label={t(weeks ? "fourWeeks" : "lofiTitle")}>
+    <nav id="weeks" aria-label={t(catalog.title)}>
       {weeks ? weeks.map((title, index) => {
         const start = index * 3;
         const group = lessons.slice(start, start + 3);
@@ -69,8 +69,12 @@ function Machine() {
   }
 
   return (
-    <section className={`machine practice-machine${lofi ? " lofi" : ""}`} data-copy-label="machine">
+    <section className={`machine practice-machine${multiBar ? " lofi" : ""}`} data-copy-label="machine">
       <header className="practice-header" id="lesson-display">
+        {course.id === "boom-bap" && <a id="chapter-link" target="_blank" rel="noopener noreferrer">
+          <span data-copy="boomBapSource" />
+          <span>Janaé E. · 6 Easy Boom Bap Drum Patterns ↗</span>
+        </a>}
         <div className="practice-title">
           <p className="eyebrow"><span id="lesson-number" /> <span>· 4/4</span></p>
           <h1 aria-live="polite"><button id="lesson-info" type="button" aria-haspopup="dialog" aria-controls="lesson-info-dialog" data-copy-title="lessonInfo">
@@ -85,7 +89,7 @@ function Machine() {
           </button>
           <button id="practice-course" type="button" aria-haspopup="dialog" aria-controls="practice-course-dialog" data-copy="chooseLesson" />
           <button id="practice-settings" type="button" aria-haspopup="dialog" aria-controls="practice-settings-dialog" data-copy="practiceSettings" />
-          {!lofi && <a className="repo-link" href="https://github.com/FocacciaSyin/MpcFingerDrumTrainer" target="_blank" rel="noopener noreferrer"
+          {!multiBar && <a className="repo-link" href="https://github.com/FocacciaSyin/MpcFingerDrumTrainer" target="_blank" rel="noopener noreferrer"
             data-copy-label="repository" data-copy-title="repository">
             <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656" />
@@ -145,11 +149,10 @@ function Machine() {
       <div id="hit-feedback" className="sr-only" role="group" data-copy-label="hitFeedback" />
 
       <Sheet id="practice-course-dialog" className="practice-course" titleId="practice-course-title" titleKey="coursePicker">
-        {hasLofi && <div className="course-tabs" role="tablist" aria-labelledby="practice-course-title">
-          <button id="tab-basic" type="button" role="tab" aria-controls="course-list" data-copy="fourWeeks" />
-          <button id="tab-lofi" type="button" role="tab" aria-controls="course-list" data-copy="lofiTitle" />
-        </div>}
-        <div id="course-list" role={hasLofi ? "tabpanel" : undefined} />
+        <div className="course-tabs" role="tablist" aria-labelledby="practice-course-title">
+          {catalogs.map(({ id, title }) => <button key={id} id={`tab-${id}`} type="button" role="tab" aria-controls="course-list" data-copy={title} />)}
+        </div>
+        <div id="course-list" role="tabpanel" />
         <p id="storage-error" className="notice" role="status" />
       </Sheet>
       <Sheet id="lesson-info-dialog" className="lesson-info" titleId="lesson-info-title" titleKey="lessonInfo">
@@ -159,7 +162,7 @@ function Machine() {
           <p className="practice-section-label" data-copy="howToPractice" />
           <p id="practice-guide-tip" className="practice-tip" />
         </section>
-        {lofi && <><strong data-copy="lofiFingers" /><div id="lofi-fingers" /></>}
+        {multiBar && <><strong data-copy={course.id === "boom-bap" ? "suggestedFingers" : "lofiFingers"} /><div id="lofi-fingers" /></>}
       </Sheet>
       <div id="notation" hidden />
 
@@ -186,6 +189,7 @@ function Machine() {
           <div className="modes">
             <label><input id="click" type="checkbox" defaultChecked /> <span data-copy="metronome" /></label>
             <label><input id="demo" type="checkbox" /> <span data-copy="demoDrums" /></label>
+            {course.id === "boom-bap" && <label><input id="groove" type="checkbox" defaultChecked /> <span data-copy="boomBapTiming" /></label>}
             <button id="practice-atlas" type="button" data-copy="soundAtlas" onClick={openAtlas} />
           </div>
           <label className="volume" htmlFor="volume"><span data-copy="volume" />
@@ -194,7 +198,7 @@ function Machine() {
           <p className="practice-tempo-locked" data-copy="stopToChangeTempo" />
           <details className="mapping">
             <summary data-copy="padMapping" />
-            <p data-copy={lofi ? "lofiMapping" : "padMappingHelp"} />
+            <p data-copy={multiBar ? "lofiMapping" : "padMappingHelp"} />
             <div id="mapping-fields">
               {sounds.map(({ id }) => (
                 <label key={id}><span data-copy={id} />
@@ -244,10 +248,10 @@ function Machine() {
       </Sheet>
 
       <Sheet id="practice-range-dialog" className="practice-range" titleId="practice-range-title" titleKey="practiceRangeTitle">
-        <p className="practice-tip" data-copy={lofi ? "lofiRangeTip" : "practiceRangeTip"} />
+        <p className="practice-tip" data-copy={multiBar ? "lofiRangeTip" : "practiceRangeTip"} />
         <div className="practice-range-list" id="practice-range-list" />
         <div className="practice-range-custom">
-          <h3 data-copy={lofi ? "practiceRange" : "practiceRangeCustomTitle"} />
+          <h3 data-copy={multiBar ? "practiceRange" : "practiceRangeCustomTitle"} />
           <div className="practice-range-row">
             <strong data-copy="practiceRangeStart" />
             <span className="tempo-controls">
@@ -376,7 +380,7 @@ export function mountPractice() {
     renderNotation(lesson) {
       flushSync(() => notationRoot.render(
         <>
-          {lesson.bars ? lesson.bars.map((bar, i) => <Notation key={i} bar={bar} title="lofiTitle" />)
+          {lesson.bars ? lesson.bars.map((bar, i) => <Notation key={i} bar={bar} title={course.title} />)
             : <Notation bar={lesson.beat} title={lesson.fill ? "barsOneToThree" : "loopBar"} />}
           {lesson.fill && <Notation bar={lesson.fill} title="barFourFill" />}
         </>,

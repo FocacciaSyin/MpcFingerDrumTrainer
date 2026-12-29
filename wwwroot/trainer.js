@@ -1,5 +1,6 @@
 import { challengeAccuracy, challengeBars, challengeTarget, createChallenge, padNumbers, getBar, judgeHit, lessonTargets, sixteenths as BAR_COUNTS } from "./lessons.js";
-import { basicCourse, course, hasLofi, lofi, lofiCourse } from "./practice-course.js";
+import { catalogs, course, multiBar } from "./practice-course.js";
+import { grooveClock } from "./lessons/boom-bap.js";
 import { lofiProgress } from "./lessons/lofi.js";
 import { ppqn, toMs, scheduleAudio } from "./rhythm.js";
 import { mountStudio } from "./studio.jsx";
@@ -30,8 +31,13 @@ function readProgress(catalog) {
 }
 
 const saved = readProgress(course);
-const progress = lofi ? lofiProgress(saved) : null;
-let current = lofi ? Math.max(0, lessons.findIndex(item => item.id === progress.lesson))
+function courseProgress(catalog, data) {
+  if (catalog.weeks) return null;
+  if (catalog.id === "lofi") return lofiProgress(data);
+  return data.byId && typeof data.byId === "object" && !Array.isArray(data.byId) ? data : { byId: {} };
+}
+const progress = courseProgress(course, saved);
+let current = multiBar ? Math.max(0, lessons.findIndex(item => item.id === progress.lesson))
   : Number.isInteger(saved.lesson) && lessons[saved.lesson] ? saved.lesson : 0;
 let lastBar = (lessons[current].bars?.length ?? 4) - 1;
 let selectedBar = 0;
@@ -52,14 +58,14 @@ function completedLessons(catalog, data, byId) {
 }
 const completed = completedLessons(course, saved, progress?.byId);
 const challengeRounds = lessons.map(({ id }, index) => {
-  const rounds = lofi ? progress.byId[id]?.rounds : saved.challengeRounds?.[index];
+  const rounds = multiBar ? progress.byId[id]?.rounds : saved.challengeRounds?.[index];
   if (completed.has(index) || !Number.isInteger(rounds) || rounds <= 0) return 0;
   return rounds;
 });
 const smallTouchScreen = navigator.maxTouchPoints > 0 && matchMedia("(max-width: 960px)").matches;
 const mobilePads = [1, 2, 7];
 function lessonPads(lesson) {
-  const pads = lofi ? progress.byId[lesson.id]?.pads : saved.pads;
+  const pads = multiBar ? progress.byId[lesson.id]?.pads : saved.pads;
   const count = lesson.defaultPads?.length ?? sounds.length;
   if (Array.isArray(pads) && pads.length === count && new Set(pads).size === count &&
       pads.every(number => padNumbers.includes(number))) return [...pads];
@@ -69,6 +75,7 @@ let padMap = lessonPads(lessons[current]);
 
 const stepStrip = byId("steps");
 const tempo = byId("tempo");
+const groove = byId("groove");
 const play = byId("play");
 const stop = byId("stop");
 const hitFeedback = byId("hit-feedback");
@@ -92,7 +99,7 @@ let runId = 0;
 
 function save() {
   try {
-    if (lofi) {
+    if (multiBar) {
       progress.lesson = lessons[current].id;
       progress.byId[progress.lesson] = {
         completed: completed.has(current), rounds: challengeRounds[current], pads: [...padMap],
@@ -148,7 +155,7 @@ function renderPads() {
 
 const STEP_NAMES = counts.map((value, i) => i % division ? `${Math.floor(i / division) + 1}${value}` : value);
 const lanes = sounds.map((sound, index) => ({ ...sound, index }));
-if (!lofi) lanes.reverse();
+if (!multiBar) lanes.reverse();
 let gridLanes = lanes.slice(0, padMap.length);
 const padTwo = (number) => String(number).padStart(2, "0");
 
@@ -165,7 +172,7 @@ function barHintText(lesson, index) {
   const prefix = rangeStart === rangeEnd
     ? t("practiceBarSinglePrefix", { bar: index + 1 })
     : (rangeStart !== 0 || rangeEnd !== lastBar ? t("practiceBarRangePrefix", { start: rangeStart + 1, end: rangeEnd + 1 }) : "");
-  if (lofi) return rangeStart === 0 && rangeEnd === lastBar
+  if (multiBar) return rangeStart === 0 && rangeEnd === lastBar
     ? t("lofiLoop", { bars: lastBar + 1 }) : t("lofiPartial");
   const hasFill = Boolean(lesson.fill) && JSON.stringify(lesson.fill) !== JSON.stringify(lesson.beat);
   const base = !hasFill ? t("practiceBarHintSame")
@@ -180,7 +187,7 @@ function padBeatLabel(lesson, barIndex, padNumber, compact = false) {
   if (!lane) return "";
   const positions = [...getBar(lesson, barIndex)[lane.index]].map(Number);
   if (!positions.length) return "";
-  if (positions.length === steps) return lofi ? "1～4a" : "1&～4&";
+  if (positions.length === steps) return multiBar ? "1～4a" : "1&～4&";
   if (compact && positions.length >= 5) return `${STEP_NAMES[positions[0]]}～${STEP_NAMES[positions[positions.length - 1]]}`;
   return positions.map((pos) => STEP_NAMES[pos]).join("・");
 }
@@ -245,7 +252,7 @@ function updatePadSummary(lesson, barIndex) {
 function renderPracticeBarArea(lesson, activeBar) {
   const tabs = byId("practice-bar-tabs");
   if (!tabs) return;
-  if (lofi) tabs.style.setProperty("--bar-count", lastBar + 1);
+  if (multiBar) tabs.style.setProperty("--bar-count", lastBar + 1);
   // 播放跨小節時保留按鈕，避免鍵盤焦點掉回頁面。
   if (tabs.childElementCount !== lastBar + 1) {
     tabs.innerHTML = Array.from({ length: lastBar + 1 }, (_, index) =>
@@ -258,7 +265,7 @@ function renderPracticeBarArea(lesson, activeBar) {
     button.lastElementChild.textContent = barTagLabel(lesson, index);
   });
   tabs.setAttribute("aria-label", t("practiceBars"));
-  if (lofi && lastBar >= 4) {
+  if (multiBar && lastBar >= 4) {
     const active = tabs.children[activeBar];
     tabs.scrollLeft = active.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - active.clientWidth) / 2;
   }
@@ -272,7 +279,7 @@ function renderRangeDialog() {
   const list = byId("practice-range-list");
   if (!list) return;
   const bar = selectedBar;
-  const options = lofi ? [
+  const options = multiBar ? [
     ...(lastBar ? [{ start: bar, end: bar, label: t("practiceRangeSingle", { bar: bar + 1 }) }] : []),
     { start: 0, end: lastBar, label: t("lofiLoop", { bars: lastBar + 1 }) },
   ] : [
@@ -332,7 +339,8 @@ function selectLesson(index) {
   lastBar = (lesson.bars?.length ?? 4) - 1;
   rangeDraft.start = 0;
   rangeDraft.end = lastBar;
-  if (lofi) {
+  if (lesson.chapter) byId("chapter-link").href = `https://youtu.be/-lZxNa63SFM?t=${lesson.chapter}`;
+  if (multiBar) {
     padMap = lessonPads(lesson);
     gridLanes = lanes.slice(0, padMap.length);
     syncPadMapping();
@@ -374,17 +382,14 @@ function selectLesson(index) {
 
 function renderCatalog(catalog) {
   browsing = catalog;
-  const isLofi = catalog === lofiCourse;
-  const selected = isLofi ? "tab-lofi" : "tab-basic";
-  if (hasLofi) {
-    for (const tab of courseDialog.querySelectorAll('[role="tab"]')) {
-      tab.setAttribute("aria-selected", String(tab.id === selected));
-      tab.tabIndex = tab.id === selected ? 0 : -1;
-    }
-    byId("course-list").setAttribute("aria-labelledby", selected);
+  const selected = `tab-${catalog.id}`;
+  for (const tab of courseDialog.querySelectorAll('[role="tab"]')) {
+    tab.setAttribute("aria-selected", String(tab.id === selected));
+    tab.tabIndex = tab.id === selected ? 0 : -1;
   }
+  byId("course-list").setAttribute("aria-labelledby", selected);
   const data = catalog === course ? saved : readProgress(catalog);
-  const done = catalog === course ? completed : completedLessons(catalog, data, isLofi ? lofiProgress(data).byId : null);
+  const done = catalog === course ? completed : completedLessons(catalog, data, courseProgress(catalog, data)?.byId);
   view.renderCourse({ catalog, done, active: catalog === course ? current : -1, choose(index) {
     if (catalog === course) {
       switchLesson(index);
@@ -392,7 +397,7 @@ function renderCatalog(catalog) {
       return;
     }
     const url = new URL(location.href);
-    if (isLofi) url.searchParams.set("course", "lofi");
+    if (!catalog.weeks) url.searchParams.set("course", catalog.id);
     else url.searchParams.delete("course");
     url.searchParams.set("pick", catalog.lessons[index].id ?? index);
     location.assign(url);
@@ -412,17 +417,17 @@ byId("practice-course").addEventListener("click", () => {
   courseDialog.showModal();
   showCatalog(course);
 });
-if (hasLofi) {
-  byId("tab-basic").addEventListener("click", () => showCatalog(basicCourse));
-  byId("tab-lofi").addEventListener("click", () => showCatalog(lofiCourse));
-  courseDialog.querySelector(".course-tabs").addEventListener("keydown", event => {
-    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-    event.preventDefault();
-    const basic = event.key === "Home" || (event.key !== "End" && browsing === lofiCourse);
-    showCatalog(basic ? basicCourse : lofiCourse);
-    byId(basic ? "tab-basic" : "tab-lofi").focus();
-  });
+for (const catalog of catalogs) {
+  byId(`tab-${catalog.id}`).addEventListener("click", () => showCatalog(catalog));
 }
+courseDialog.querySelector(".course-tabs").addEventListener("keydown", event => {
+  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+  event.preventDefault();
+  const next = catalogs.indexOf(browsing) + (event.key === "ArrowLeft" ? -1 : 1);
+  const index = event.key === "Home" ? 0 : event.key === "End" ? -1 : next % catalogs.length;
+  showCatalog(catalogs.at(index));
+  byId(`tab-${browsing.id}`).focus();
+});
 
 function switchLesson(index) {
   if (index === current || !lessons[index]) return;
@@ -453,7 +458,7 @@ function syncPadMapping() {
     select.parentElement.hidden = index >= padMap.length;
     select.value = padMap[index] ?? "";
   });
-  setCopy(applyMobilePads, lofi ? "lofiReset" : mobilePads.every((pad, index) => padMap[index] === pad)
+  setCopy(applyMobilePads, multiBar ? "lofiReset" : mobilePads.every((pad, index) => padMap[index] === pad)
     ? "mobilePadsApplied" : "applyMobilePads");
 }
 
@@ -592,7 +597,7 @@ function renderScore(position) {
     }
   }
   const score = lessonScore(lesson, barIndex, padMap, position < 0 ? undefined : step);
-  const bar = (lofi ? barIndex : barIndex % 4) + 1;
+  const bar = (multiBar ? barIndex : barIndex % 4) + 1;
   const key = position < 0 ? "practiceBar" : position < steps ? "practiceCountIn"
     : score.fill ? "practiceFill" : score.preview ? "practicePreview" : "practiceBar";
   view.renderScore(score, t(key, { bar }));
@@ -627,10 +632,10 @@ function showStep(state, position) {
   }
   const tables = byId("notation").querySelectorAll("table");
   for (const [index, table] of tables.entries()) {
-    table.classList.toggle("measure-current", !countIn && index === (lofi ? measure : Number(bar === state.lesson.fill)));
+    table.classList.toggle("measure-current", !countIn && index === (multiBar ? measure : Number(bar === state.lesson.fill)));
   }
   setCopy(byId("playhead"), position < 0 ? "ready" : countIn ? "countIn" : "playingBar", {
-    bar: (lofi ? measure : measure % barsPerPage) + 1, count: lofi ? STEP_NAMES[step] : `${Math.floor(step / 2) + 1}${step % 2 ? " &" : ""}`,
+    bar: (multiBar ? measure : measure % barsPerPage) + 1, count: multiBar ? STEP_NAMES[step] : `${Math.floor(step / 2) + 1}${step % 2 ? " &" : ""}`,
   });
 }
 
@@ -646,13 +651,19 @@ function startRun(focusStop, kit, bank) {
     id: ++runId,
     lesson: lessons[current], output, clickOutput, start: audio.currentTime + 0.06,
     duration: toMs(ppqn / division, tempo.valueAsNumber) / 1000, next: 0, visibleStep: -1, cuePosition: -1,
-    challenge: !lofi || (rangeStart === 0 && rangeEnd === lastBar)
+    clock: groove?.checked ? grooveClock(lessons[current], rangeStart, rangeEnd) : null,
+    challenge: !multiBar || (rangeStart === 0 && rangeEnd === lastBar)
       ? createChallenge(lessons[current], challengeRounds[current]) : null,
     feedback: new BarFeedback(hitFeedback, lessons[current], rangeStart, rangeEnd),
     rangeStart, rangeEnd, rangeBars: rangeEnd - rangeStart + 1,
   };
-  // 跟打提示在整個八分音符期間保持亮起，讓 Pad 上的亮框清楚可見。
-  const cueDuration = state.duration * 0.92;
+  if (groove) groove.disabled = true;
+  const timeAt = position => state.start + state.duration *
+    (state.clock ? steps + state.clock.timeAt(position - steps) : position);
+  const stepAt = time => {
+    const elapsed = (time - state.start) / state.duration;
+    return state.clock ? steps + state.clock.stepAt(elapsed - steps) : elapsed;
+  };
   run = state;
   diagnostics.record("play", {
     runId: state.id, source: focusStop ? "screen" : "midi",
@@ -666,17 +677,19 @@ function startRun(focusStop, kit, bank) {
   if (focusStop) stop.focus();
   const schedule = (now, horizon) => {
     // 音訊時鐘負責節拍；跳過延遲時已經錯過的拍，避免背景切回時一次發聲。
-    const next = Math.ceil((now - state.start - 0.02) / state.duration);
+    const next = Math.ceil(stepAt(now - 0.02));
     if (next > state.next) {
       diagnostics.record("schedule-skip", { runId: state.id, from: state.next, to: next });
       state.next = next;
     }
-    while (state.start + state.next * state.duration < horizon) {
+    while (timeAt(state.next) < horizon) {
       const position = state.next++;
       const step = position % steps;
-      const time = Math.max(now, state.start + position * state.duration);
+      const time = Math.max(now, timeAt(position));
       if (step % division === 0 && metronome.checked) {
-        playSound(bank, step === 0 ? metronomeKit.downbeat : metronomeKit.beat, time, clickOutput, "metronome", position);
+        // 鼓聲可以搶拍，節拍器仍落在原本的四分音符上。
+        const clickTime = Math.max(now, state.start + position * state.duration);
+        playSound(bank, step === 0 ? metronomeKit.downbeat : metronomeKit.beat, clickTime, clickOutput, "metronome", position);
       }
       if (position >= steps && byId("demo").checked) {
         const barIndex = mapRunStep(state, position).actualBar;
@@ -697,9 +710,9 @@ function startRun(focusStop, kit, bank) {
     }
     lastFrame = frameTime;
     const audioTime = audio.currentTime;
-    const elapsed = audioTime - state.start;
-    const position = Math.floor(elapsed / state.duration);
-    const cuePosition = position >= steps && elapsed - position * state.duration < cueDuration ? position : -1;
+    const elapsed = stepAt(audioTime);
+    const position = Math.floor(elapsed);
+    const cuePosition = position >= steps && elapsed - position < 0.92 ? position : -1;
     if (cuePosition !== state.cuePosition) {
       state.cuePosition = cuePosition;
       showPadCues(state, cuePosition);
@@ -735,15 +748,15 @@ function showHitFeedback(pad, timeStamp, source) {
   if (!run) return;
   const receivedAt = audio.currentTime - (performance.now() - timeStamp) / 1000;
   const elapsed = receivedAt - run.start - steps * run.duration;
-  const judgedPosition = Math.max(0, Math.round(elapsed / run.duration));
+  const step = elapsed / run.duration;
+  const position = Math.round(run.clock ? run.clock.stepAt(step) : step);
   const hit = judgeHit(run.lesson, padMap, pad, elapsed, run.duration,
-    mapRunStep(run, judgedPosition + steps).actualBar);
+    mapRunStep(run, Math.max(0, position) + steps).actualBar, run.clock);
   diagnostics.record("hit-judge", {
     runId: run.id, source, pad, inputMs: timeStamp, position: run.visibleStep,
     playbackMs: Math.round(elapsed * 1000), result: hit?.result ?? null, offsetMs: hit?.offsetMs,
   });
   if (!hit || (elapsed < 0 && hit.result !== "correct")) return;
-  const position = Math.round(elapsed / run.duration);
   if (!completed.has(current) && hit.result !== "early" && hit.result !== "late") {
     run.challenge?.record(position, pad, hit.result === "correct");
   }
@@ -771,6 +784,7 @@ function stopRun() {
   renderPracticeUI();
   for (const control of [play, tempo, byId("slower"), byId("faster")]) control.disabled = false;
   stop.disabled = true;
+  if (groove) groove.disabled = false;
 }
 
 async function requestStart(fromMidi = false) {
@@ -857,7 +871,7 @@ byId("range-apply").addEventListener("click", () => {
   rangeDialog.close();
 });
 
-if (!lofi) renderPads();
+if (!multiBar) renderPads();
 selectLesson(current);
 // 跨系列選課只在首次載入套用，重新整理仍從原有進度恢復。
 const entryUrl = new URL(location.href);

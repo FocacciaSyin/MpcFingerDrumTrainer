@@ -26,6 +26,12 @@ body:has(.practice-page) { height: 100dvh; overflow: hidden; background: #e9e6da
 }
 #info-name { font-size: 18px; }
 #info-meta { color: #52625e; }
+#chapter-link {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; flex-basis: 100%;
+  color: #284c40; font-size: 12px; font-weight: 700; text-decoration: none;
+}
+#chapter-link span:first-child { flex: none; color: #66542f; }
+#chapter-link span:last-child { text-decoration: underline; text-underline-offset: 3px; }
 #lofi-fingers > div { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid #e3dfd3; }
 #lofi-fingers strong { white-space: pre; font-family: var(--mono); }
 .practice-top-actions #practice-course, .practice-top-actions #practice-settings {
@@ -171,7 +177,7 @@ body:has(.practice-page) { height: 100dvh; overflow: hidden; background: #e9e6da
 .practice-course { width: min(480px, calc(100vw - 32px)); }
 .practice-course .practice-sheet-body { padding: 10px 14px 16px; gap: 10px; }
 .course-tabs { display: flex; flex: none; padding: 3px; border-radius: 10px; background: #ebe8dd; }
-.course-tabs button { flex: 1; min-height: 44px; border: none; border-radius: 8px; font-weight: 700; color: #43534d; background: transparent; }
+.course-tabs button { flex: 1; min-width: 0; padding: 4px; min-height: 44px; border: none; border-radius: 8px; font-size: 13px; font-weight: 700; color: #43534d; background: transparent; }
 .course-tabs button[aria-selected="true"] { background: #284c40; color: #fff; }
 #course-list { min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 #course-list .course-heading { flex: none; }
@@ -273,6 +279,8 @@ body:has(.practice-page) { height: 100dvh; overflow: hidden; background: #e9e6da
       "pads info" "pads scratch";
   }
   .practice-header { grid-area: head; min-height: 48px; }
+  #chapter-link { flex-basis: auto; order: 1; margin-inline: 12px; }
+  .practice-header:has(#chapter-link) .practice-top-actions { order: 2; }
   .practice-top-actions { flex: none; }
   .practice-title h1 { font-size: 20px; }
   .practice-top-actions button { min-height: 44px; padding: 0 14px; font-size: 13px; }
